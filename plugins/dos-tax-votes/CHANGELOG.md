@@ -5,6 +5,21 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-tax-votes-v<version>`.
 
+## 0.6.1
+
+2025-26 data only (`data/2025-26.json`), no code changes.
+
+- SHB 2077, the new tax on automakers that sell or bank surplus zero-emission
+  vehicle credits (+$475M over six years), is now counted: 18 increases, all
+  signed by Gov. Bob Ferguson. It was missing because the pull matched only
+  cites to existing sections ("82.xx"), and a bill that adds a new chapter is
+  listed as a bare "82". Ryan approved it as an increase on 2026-11-29.
+- ESSB 5801, the 2025 transportation package, showed +$785M, the Department of
+  Revenue's part of the fiscal note. It now shows +$2.40B, adding the fuel tax
+  the Department of Licensing collects (Title 82). Its Title 46 fees and other
+  transportation receipts stay outside the record; a How we counted note says
+  so. The bill was already counted as an increase, so no score moves from it.
+
 ## 0.6.0
 
 2017-18 added (`data/2017-18.json`): 12 counted bills, 6 increases (the 2017

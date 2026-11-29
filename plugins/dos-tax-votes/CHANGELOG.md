@@ -5,6 +5,19 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-tax-votes-v<version>`.
 
+## 0.6.2
+
+2021-22 data only (`data/2021-22.json`), no code changes.
+
+The pull fix from 0.6.1 (bills that add a new Title 82 chapter are listed as a
+bare "82" and had been skipped) found four more 2021-22 bills. Ryan approved
+the drafted calls on 2026-11-29: E2SHB 1477, the 988 behavioral health crisis
+line tax on phone and VoIP lines (+$239M over six years), is an increase; the
+sales and use tax deferrals for clean technology manufacturing (2SHB 1988,
+-$18M), solar canopies (ESSB 5714, -$47M) and multifamily housing on underused
+land (E2SSB 5755, -$6M) are cuts. 2021-22 now counts 20 bills: 3 increases and
+17 cuts. Gov. Jay Inslee signed all four.
+
 ## 0.6.1
 
 2025-26 data only (`data/2025-26.json`), no code changes.

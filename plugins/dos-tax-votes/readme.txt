@@ -3,7 +3,7 @@ Contributors: departmentofsearch
 Requires at least: 6.6
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 0.6.1
+Stable tag: 0.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,9 @@ The page is rendered on the server; the small script only filters, sorts and swi
 Data lives in `data/<biennium>.json`, written by `electedorappointed/tax-votes/export_public.py` in the deptofsearch/Claude repository from reviewed bill classifications.
 
 == Changelog ==
+
+= 0.6.2 =
+* 2021-22: four bills that add new tax chapters are now counted: E2SHB 1477 (988 phone-line tax, an increase) and three sales tax deferrals (2SHB 1988, ESSB 5714, E2SSB 5755, cuts). 20 counted bills.
 
 = 0.6.1 =
 * 2025-26: SHB 2077 (tax on zero-emission vehicle credits) added as an 18th counted increase; ESSB 5801 now shows its fuel tax (+$2.40 billion over six years); a How we counted note on ESSB 5801.

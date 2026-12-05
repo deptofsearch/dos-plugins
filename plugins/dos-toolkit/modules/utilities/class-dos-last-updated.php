@@ -201,6 +201,13 @@ final class DOS_Last_Updated {
 			return $the_date;
 		}
 
+		// Only the post the page is about. A singular page can print other
+		// posts' dates too (related posts, a "From the Blog" list), and those
+		// are usually escaped as plain text, so the span would show as markup.
+		if ( (int) $post->ID !== (int) get_queried_object_id() ) {
+			return $the_date;
+		}
+
 		return '<span class="dos-updated-date">' . esc_html( self::label( $post, $format ) ) . '</span> | ' . $the_date;
 	}
 

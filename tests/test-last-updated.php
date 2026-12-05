@@ -29,6 +29,7 @@ function add_action() {} function add_filter() {} function apply_filters( $t, $v
 function is_admin() { return false; }
 function is_feed() { return false; }
 function is_singular( $t = '' ) { return $GLOBALS['singular']; }
+function get_queried_object_id() { return $GLOBALS['queried'] ?? ( $GLOBALS['current'] ?? 0 ); }
 function get_post_types( $a = array(), $b = 'names' ) { return array( 'post' => 'post', 'page' => 'page', 'attachment' => 'attachment', 'product' => 'product' ); }
 function get_post( $p = null ) {
     if ( is_object( $p ) ) { return $p; }
@@ -99,6 +100,16 @@ check( 'leaves a post that was never edited alone', 'January 1, 2026' === $out, 
 $iso = '2026-01-01T10:00:00+00:00';
 $out = DOS_Last_Updated::filter_get_the_date( $iso, DATE_W3C, 4 );
 check( 'never touches an ISO timestamp, even on an edited post', $iso === $out, $out );
+
+// A singular page that lists other posts (related posts, "From the Blog"):
+// their dates are often escaped as text, so only the page's own post is decorated.
+$GLOBALS['queried'] = 2;
+$out = DOS_Last_Updated::filter_get_the_date( 'January 1, 2026', 'F j, Y', 4 );
+check( 'leaves another edited post on the page alone', 'January 1, 2026' === $out, $out );
+$GLOBALS['queried'] = 4;
+$out = DOS_Last_Updated::filter_get_the_date( 'January 1, 2026', 'F j, Y', 4 );
+check( '  but still decorates the page\'s own post', false !== strpos( $out, 'Updated:' ), $out );
+unset( $GLOBALS['queried'] );
 
 $GLOBALS['singular'] = false;
 $out = DOS_Last_Updated::filter_get_the_date( 'January 1, 2026', 'F j, Y', 4 );

@@ -5,6 +5,19 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-toolkit-v<version>`.
 
+## 0.22.1
+
+"Updated:" dates only go on the post the page is about.
+
+With **Utilities → Show updated date** on, every `get_the_date()` call on a
+single page was decorated, including the dates of other posts that page
+lists. Open Houses in Phoenix city pages list recent blog posts with their
+dates escaped as text, so an edited post's card read
+`<span class="dos-updated-date">Updated: October 8, 2026</span> | October 8, 2026`.
+A related-posts block in any theme would do the same. Now the date is
+decorated only when it belongs to the queried post; the post's own byline
+still gets the "Updated:" line.
+
 ## 0.21.1
 
 A setting to drop the site name from page titles: **SEO → Page titles → Add

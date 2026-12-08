@@ -5,6 +5,24 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-gallery-v<version>`.
 
+## 0.1.1
+
+The first dry run on shotandabeer.com (2026-12-08) read all 214 FooGallery
+galleries and 6,519 photos correctly, but linked only 30 to a restaurant page.
+The restaurant pages carry fuller names than the 2017 album: "J. Bookwalter
+Winery & Richland Tasting Room" for "Bookwalter", "Bin No. 20 Wine Bar &
+Restaurant" for "Bin 20", "Eatz Pizzeria" for "Eatz Pizzeria & Deli".
+
+- **Word matching.** After an exact match, a page matches when every word of
+  the gallery's name is in the page's name, or every word of the page's name
+  (two words or more) is in the gallery's. Only a single match links. When two
+  pages fit ("Bookwalter": the winery, and Fiction @ J. Bookwalter) nothing is
+  linked and the dry run names both, because a wrong restaurant link is worse
+  than none.
+- **Galleries outside the album import as drafts.** 214 galleries exist but the
+  Photo Galleries page shows 204. The other 10 were never public on the album,
+  so they should not become public pages by being imported.
+
 ## 0.1.0
 
 Phase 1 of replacing FooGallery and FooBox on shotandabeer.com

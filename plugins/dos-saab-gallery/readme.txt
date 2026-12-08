@@ -3,7 +3,7 @@ Contributors: departmentofsearch
 Requires at least: 6.6
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 0.1.2
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,11 @@ Alt text is the photo's own alt text when it has one, otherwise only the restaur
 Untick the switch at any point before step 6 and FooGallery answers again.
 
 == Changelog ==
+
+= 0.2.0 =
+* Autofill: Media Library photos go in the gallery their title, file name or review points to; new uploads too (setting).
+* Photo galleries > Needs a decision: photos and galleries that fit more than one restaurant, with a button per choice.
+* Media Library scan with a dry run first.
 
 = 0.1.2 =
 * Old [foogallery] shortcodes show their photos again when the gallery was imported as a draft (the Maple Counter Cafe review and the Bloody Marys page).

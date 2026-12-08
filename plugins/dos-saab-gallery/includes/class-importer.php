@@ -80,26 +80,36 @@ final class Importer {
 		if ( isset( $restaurants[ $key ] ) ) {
 			return array( (int) $restaurants[ $key ], array() );
 		}
-		$g = self::tokens( $key );
+		$found = self::fits( $name, $restaurants );
+		if ( 1 === count( $found ) ) {
+			return array( $found[0], array() );
+		}
+		$out = array();
+		foreach ( $found as $rid ) {
+			$out[] = $names[ $rid ] ?? (string) array_search( $rid, $restaurants, true );
+		}
+		return array( 0, $out );
+	}
+
+	/** Restaurant page IDs whose words fit the name either way (see match()). The "Needs a decision" screen uses it. */
+	public static function fits( $name, array $restaurants ) {
+		$g = self::tokens( self::normalize( $name ) );
 		if ( ! $g ) {
-			return array( 0, array() );
+			return array();
 		}
 		$found = array();
 		foreach ( $restaurants as $rkey => $rid ) {
-			$r = self::tokens( $rkey );
+			$r = self::tokens( (string) $rkey );
 			if ( ! $r ) {
 				continue;
 			}
 			$forward = ! array_diff( $g, $r );
 			$reverse = count( $r ) >= 2 && ! array_diff( $r, $g );
 			if ( $forward || $reverse ) {
-				$found[ (int) $rid ] = $names[ $rid ] ?? $rkey;
+				$found[ (int) $rid ] = (int) $rid;
 			}
 		}
-		if ( 1 === count( $found ) ) {
-			return array( (int) array_key_first( $found ), array() );
-		}
-		return array( 0, array_values( $found ) );
+		return array_values( $found );
 	}
 
 	/**
@@ -390,7 +400,7 @@ final class Importer {
 	 * gives a city, the album's " - Seattle" suffix is used, but only if a saab_city term of that name already exists:
 	 * the importer never adds terms to the site's taxonomies.
 	 */
-	private static function copy_terms( $post_id, $place ) {
+	public static function copy_terms( $post_id, $place = '' ) {
 		Gallery::share_taxonomies();
 		$reviews = Gallery::reviews( $post_id );
 		foreach ( Gallery::SHARED_TAXONOMIES as $tax ) {

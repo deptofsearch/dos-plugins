@@ -59,6 +59,7 @@ final class Admin {
 			'page_id'  => absint( $in['page_id'] ?? 0 ),
 			'lightbox' => ! empty( $in['lightbox'] ),
 			'per_page' => max( 12, min( 200, (int) ( $in['per_page'] ?? 48 ) ) ),
+			'autofill' => ! empty( $in['autofill'] ),
 		);
 		if ( $out['on'] !== (bool) $old['on'] ) {
 			Gallery::request_flush();
@@ -122,6 +123,10 @@ final class Admin {
 				<?php if ( $s['lightbox'] && Lightbox::foobox_active() ) : ?>
 					<p class="description"><strong><?php esc_html_e( 'Waiting: FooBox is still active, so this lightbox stays off to avoid two viewers opening at once. Deactivate FooBox to hand over.', 'dos-saab-gallery' ); ?></strong></p>
 				<?php endif; ?></td></tr>
+			<tr><th scope="row"><?php esc_html_e( 'New photos', 'dos-saab-gallery' ); ?></th>
+				<td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[autofill]" value="1" <?php checked( $s['autofill'] ); ?>> <?php esc_html_e( 'Add new photos to galleries', 'dos-saab-gallery' ); ?></label>
+				<p class="description"><?php esc_html_e( 'A couple of minutes after a photo is uploaded, or when its title changes or a review showing it is published, it goes in the gallery its title, file name or review points to. Photos that fit more than one restaurant wait on the Needs a decision screen.', 'dos-saab-gallery' ); ?>
+				<a href="<?php echo esc_url( Decisions::url() ); ?>"><?php esc_html_e( 'Needs a decision', 'dos-saab-gallery' ); ?></a></p></td></tr>
 		</table>
 		<?php submit_button(); ?>
 	</form>

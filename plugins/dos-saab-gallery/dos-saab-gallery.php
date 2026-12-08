@@ -2,8 +2,8 @@
 /**
  * Plugin Name: DoS SAAB Gallery
  * Plugin URI:  https://github.com/deptofsearch/dos-plugins
- * Description: shotandabeer.com photo galleries: a gallery per restaurant, a searchable gallery index, a light lightbox, and an importer that brings the FooGallery album over at the same URLs. Off by default; switching it off hands the pages back to FooGallery.
- * Version:     0.1.2
+ * Description: shotandabeer.com photo galleries: a gallery per restaurant, a searchable gallery index, a light lightbox, an importer that brings the FooGallery album over at the same URLs, and autofill that puts Media Library photos in the right gallery from their titles, file names and reviews. Off by default; switching it off hands the pages back to FooGallery.
+ * Version:     0.2.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  * Author:      Department of Search
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOS_SAAB_GALLERY_VERSION', '0.1.2' );
+define( 'DOS_SAAB_GALLERY_VERSION', '0.2.0' );
 define( 'DOS_SAAB_GALLERY_FILE', __FILE__ );
 define( 'DOS_SAAB_GALLERY_URL', plugin_dir_url( __FILE__ ) );
 
@@ -25,6 +25,9 @@ require_once __DIR__ . '/includes/class-dos-github-updater.php';
 require_once __DIR__ . '/includes/class-gallery.php';
 require_once __DIR__ . '/includes/class-render.php';
 require_once __DIR__ . '/includes/class-importer.php';
+require_once __DIR__ . '/includes/class-matcher.php';
+require_once __DIR__ . '/includes/class-placer.php';
+require_once __DIR__ . '/includes/class-decisions.php';
 require_once __DIR__ . '/includes/class-shortcodes.php';
 require_once __DIR__ . '/includes/class-lightbox.php';
 require_once __DIR__ . '/includes/class-admin.php';
@@ -44,6 +47,8 @@ DOS_SAAB_Gallery\Render::hooks();
 DOS_SAAB_Gallery\Shortcodes::hooks();
 DOS_SAAB_Gallery\Lightbox::hooks();
 DOS_SAAB_Gallery\Admin::hooks();
+DOS_SAAB_Gallery\Placer::hooks();
+DOS_SAAB_Gallery\Decisions::hooks();
 
 register_activation_hook( __FILE__, array( 'DOS_SAAB_Gallery\Gallery', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'DOS_SAAB_Gallery\Gallery', 'deactivate' ) );

@@ -53,6 +53,7 @@ final class Gallery {
 			'page_id'  => 0,
 			'lightbox' => false,
 			'per_page' => 48,
+			'autofill' => false,
 		);
 	}
 

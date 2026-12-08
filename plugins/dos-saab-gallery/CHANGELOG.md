@@ -5,6 +5,37 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-gallery-v<version>`.
 
+## 0.2.0
+
+Ryan asked (2026-12-08) for galleries to fill themselves: new photos with the
+restaurant in the title should land in its gallery, every photo already in the
+Media Library that belongs in a gallery should be put there, and anything with
+more than one possible home should wait for him on a dashboard.
+
+- **Words only.** A photo is matched on what Ryan and the site already say
+  about it: the restaurant tag of a review that shows it (strongest), its title
+  (text after " at " first, so "Fried Pickles at 3 Eyed Fish" is 3 Eyed Fish),
+  then its file name. Never on what is in the picture: his rule is that food
+  and place details come from his words, not from image recognition.
+- **One clear answer or ask.** One gallery fits: the photo is added to the end
+  of it. Several fit, or the review and the title disagree: it waits on Photo
+  galleries → Needs a decision, grouped by title so one choice covers a batch.
+  Generic words that fit more than four restaurants ("burger") are left alone
+  rather than flooding the screen. Camera names (IMG_6149) and phone UUIDs say
+  nothing and are skipped.
+- **New galleries stay drafts until they have 4 photos**, so a restaurant page
+  that gets its first photo does not publish a one-photo gallery page.
+- **Left alone:** photos already in any gallery, photos marked "Not for a
+  gallery", and the pictures the toolkit fetches for restaurant pages ("Name —
+  photo"), which are not Ryan's.
+- **New uploads** are checked two minutes after upload (so a title set right
+  after upload counts), again when the title changes, and when a review that
+  shows them is published. Behind a setting, off by default.
+- **Whole-library scan** in batches of 300, dry run first; the real scan needs
+  a finished dry run from the last 24 hours, like the importer.
+- The 7 imported galleries that fit more than one restaurant page (Bookwalter,
+  Ice Harbor, …) are on the same screen with a button per page.
+
 ## 0.1.2
 
 After switching over on 2026-12-08, two pages that embed a FooGallery with

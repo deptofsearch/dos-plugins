@@ -3,7 +3,7 @@ Contributors: departmentofsearch
 Requires at least: 6.6
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,10 @@ Alt text is the photo's own alt text when it has one, otherwise only the restaur
 Untick the switch at any point before step 6 and FooGallery answers again.
 
 == Changelog ==
+
+= 0.1.1 =
+* Restaurant pages are matched on their fuller names ("Bin 20" finds "Bin No. 20 Wine Bar & Restaurant"). Names that fit two pages are left for you to pick.
+* Galleries that are not in the FooGallery album import as drafts.
 
 = 0.1.0 =
 * First release: gallery post type, FooGallery importer, gallery pages, index, lightbox, shortcodes.

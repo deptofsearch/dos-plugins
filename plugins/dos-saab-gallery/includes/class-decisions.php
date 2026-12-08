@@ -149,15 +149,29 @@ final class Decisions {
 		if ( 0 === $next ) {
 			self::done( $live ? 'scanned' : 'dry' );
 		}
-		wp_safe_redirect(
-			add_query_arg(
-				array(
-					'action'   => 'saab_gallery_scan',
-					'live'     => $live ? 1 : 0,
-					'after'    => $next,
-					'_wpnonce' => wp_create_nonce( 'saab_gallery_scan' ),
-				),
-				admin_url( 'admin-post.php' )
+		// Not an HTTP redirect: browsers give up after 20 in a row, which is 6,000 images. A page that refreshes
+		// itself has no such limit, and shows how far the scan has got.
+		$next_url = add_query_arg(
+			array(
+				'action'   => 'saab_gallery_scan',
+				'live'     => $live ? 1 : 0,
+				'after'    => $next,
+				'_wpnonce' => wp_create_nonce( 'saab_gallery_scan' ),
+			),
+			admin_url( 'admin-post.php' )
+		);
+		$state = Placer::scan_state();
+		nocache_headers();
+		header( 'Content-Type: text/html; charset=utf-8' );
+		printf(
+			'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=%1$s"><title>%2$s</title><p style="font:16px sans-serif;margin:2em">%2$s</p>',
+			esc_url( $next_url ),
+			esc_html(
+				sprintf(
+					/* translators: %d: images looked at so far */
+					__( 'Scanning the Media Library: %d images looked at so far. Keep this tab open.', 'dos-saab-gallery' ),
+					(int) ( $state['seen'] ?? 0 )
+				)
 			)
 		);
 		exit;

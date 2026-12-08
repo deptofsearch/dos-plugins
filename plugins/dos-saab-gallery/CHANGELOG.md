@@ -5,6 +5,15 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-gallery-v<version>`.
 
+## 0.2.1
+
+The first scan on shotandabeer.com (2026-12-08, about 17,000 images) stopped
+twice with a browser error and had to be restarted by hand. Each batch of 300
+handed on to the next with an HTTP redirect, and browsers give up after 20
+redirects in a row, so the chain broke at 6,000 images. Batches now hand on
+with a small page that refreshes itself, which has no such limit and shows how
+far the scan has got.
+
 ## 0.2.0
 
 Ryan asked (2026-12-08) for galleries to fill themselves: new photos with the

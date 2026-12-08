@@ -3,7 +3,7 @@ Contributors: departmentofsearch
 Requires at least: 6.6
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 0.2.1
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ Alt text is the photo's own alt text when it has one, otherwise only the restaur
 Untick the switch at any point before step 6 and FooGallery answers again.
 
 == Changelog ==
+
+= 0.3.0 =
+* Needs a decision lists galleries that may be the same place, with merge buttons. Merged galleries keep their old address working.
 
 = 0.2.1 =
 * The Media Library scan no longer stops after 6,000 images.

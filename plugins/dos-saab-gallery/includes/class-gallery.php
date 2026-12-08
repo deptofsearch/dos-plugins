@@ -317,6 +317,10 @@ final class Gallery {
 				'no_found_rows'  => true,
 			)
 		);
+		if ( ( ! $found || 'trash' === $found[0]->post_status ) && class_exists( __NAMESPACE__ . '\\Duplicates' ) ) {
+			// Merged into another gallery: an old [foogallery] embed shows that one.
+			return Duplicates::merged_into( Duplicates::META_OLD_FOO, (int) $foo_id );
+		}
 		return $found ? $found[0] : null;
 	}
 }

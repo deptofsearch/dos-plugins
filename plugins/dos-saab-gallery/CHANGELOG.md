@@ -5,6 +5,27 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-gallery-v<version>`.
 
+## 0.3.0
+
+Ryan asked (2026-12-08) for the plugin to find separate galleries that may be
+for the same place. After the first autofill scan this happens mostly where the
+2017 album used a short name ("Island View") and autofill made a new gallery
+from the restaurant page's full name ("Island View Market & Deli").
+
+- **Suggested, never automatic.** Pairs appear on Needs a decision with "Merge,
+  keep A", "Merge, keep B" and "Not the same place". A "not the same" answer is
+  remembered so the pair does not come back.
+- **What counts as a pair:** both link the same restaurant page, or the names
+  match the way the photo matcher matches them (ignoring "The", punctuation,
+  spaces and a " - City" suffix; one name's words all in the other's, with a
+  single word only when it is 5+ letters and starts the other name).
+- **Kept apart:** galleries linked to two different restaurant pages (Burger
+  Ranch on Vineyard Dr and on Oregon Ave) and galleries in different cities.
+- **Nothing is lost in a merge.** Photos are appended to the kept gallery, it
+  takes the other's restaurant link and city if it had none, the other goes to
+  the trash (restorable), its address redirects (301) to the kept gallery, and
+  an old `[foogallery]` embed of it shows the kept gallery.
+
 ## 0.2.1
 
 The first scan on shotandabeer.com (2026-12-08, about 17,000 images) stopped

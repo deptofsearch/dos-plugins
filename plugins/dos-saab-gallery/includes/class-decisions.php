@@ -23,6 +23,7 @@ final class Decisions {
 		add_action( 'admin_post_saab_gallery_pick', array( __CLASS__, 'pick' ) );
 		add_action( 'admin_post_saab_gallery_link', array( __CLASS__, 'link' ) );
 		add_action( 'admin_post_saab_gallery_scan', array( __CLASS__, 'scan' ) );
+		add_action( 'admin_post_saab_gallery_merge', array( __CLASS__, 'merge' ) );
 	}
 
 	public static function url( $args = array() ) {
@@ -75,7 +76,7 @@ final class Decisions {
 	public static function count() {
 		$n = get_transient( 'saab_gallery_decisions_n' );
 		if ( false === $n ) {
-			$n = count( self::waiting_photos() ) + count( self::waiting_galleries() );
+			$n = count( self::waiting_photos() ) + count( self::waiting_galleries() ) + count( Duplicates::find() );
 			set_transient( 'saab_gallery_decisions_n', $n, 10 * MINUTE_IN_SECONDS );
 		}
 		return (int) $n;
@@ -132,6 +133,26 @@ final class Decisions {
 		self::done( 'linked' );
 	}
 
+	/** Two galleries for one place: merge one into the other, or "not the same place". */
+	public static function merge() {
+		check_admin_referer( 'saab_gallery_merge' );
+		$a    = absint( $_POST['a'] ?? 0 );
+		$b    = absint( $_POST['b'] ?? 0 );
+		$keep = absint( $_POST['keep'] ?? 0 );
+		if ( ! $a || ! $b || ! current_user_can( 'edit_post', $a ) || ! current_user_can( 'edit_post', $b ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'dos-saab-gallery' ), 403 );
+		}
+		if ( ! $keep ) {
+			Duplicates::mark_not_same( $a, $b );
+			self::done( 'notsame' );
+		}
+		if ( $keep !== $a && $keep !== $b ) {
+			self::done( 'nothing' );
+		}
+		Duplicates::merge( $keep, $keep === $a ? $b : $a );
+		self::done( 'merged' );
+	}
+
 	/** Media Library scan, one batch per request, chained by redirects. */
 	public static function scan() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -185,6 +206,8 @@ final class Decisions {
 			'placed'  => array( 'success', __( 'Added to the gallery.', 'dos-saab-gallery' ) ),
 			'ignored' => array( 'success', __( 'Marked as not for a gallery. The plugin will leave these photos alone.', 'dos-saab-gallery' ) ),
 			'linked'  => array( 'success', __( 'Gallery updated.', 'dos-saab-gallery' ) ),
+			'merged'  => array( 'success', __( 'Merged. The other gallery is in the trash (restorable), and its address now goes to the one you kept.', 'dos-saab-gallery' ) ),
+			'notsame' => array( 'success', __( 'Noted: those two will not be suggested again.', 'dos-saab-gallery' ) ),
 			'dry'     => array( 'info', __( 'Dry run finished. Nothing was changed. Check the numbers below, then run the real scan.', 'dos-saab-gallery' ) ),
 			'scanned' => array( 'success', __( 'Scan finished. Photos with one clear gallery were added; the rest are listed below.', 'dos-saab-gallery' ) ),
 			'stale'   => array( 'error', __( 'Not run: the real scan needs a finished dry run from the last 24 hours. Run the dry run again.', 'dos-saab-gallery' ) ),
@@ -219,6 +242,64 @@ final class Decisions {
 	<h1><?php esc_html_e( 'Photo galleries: needs a decision', 'dos-saab-gallery' ); ?></h1>
 	<p><?php esc_html_e( 'The plugin puts a photo in a gallery only when its title, its file name or the review it is in points to one restaurant. It never looks at what is in the picture. Everything it could not settle is here.', 'dos-saab-gallery' ); ?></p>
 	<?php self::notice(); ?>
+
+	<?php $dupes = Duplicates::find(); ?>
+	<h2><?php
+		/* translators: %d: count */
+		echo esc_html( sprintf( __( 'Galleries that may be the same place (%d)', 'dos-saab-gallery' ), count( $dupes ) ) );
+	?></h2>
+	<?php if ( ! $dupes ) : ?>
+		<p><em><?php esc_html_e( 'None.', 'dos-saab-gallery' ); ?></em></p>
+	<?php else : ?>
+	<p class="description"><?php esc_html_e( 'Merging moves every photo into the gallery you keep. The other goes to the trash (restorable), and its address and any old embed of it show the kept gallery.', 'dos-saab-gallery' ); ?></p>
+	<table class="widefat striped" style="max-width:1100px">
+		<thead><tr><th><?php esc_html_e( 'Gallery', 'dos-saab-gallery' ); ?></th><th><?php esc_html_e( 'Gallery', 'dos-saab-gallery' ); ?></th><th><?php esc_html_e( 'Same place?', 'dos-saab-gallery' ); ?></th></tr></thead>
+		<tbody>
+		<?php foreach ( $dupes as $d ) : ?>
+			<tr>
+				<?php foreach ( array( $d['a'], $d['b'] ) as $gid ) : ?>
+				<td>
+					<div style="display:flex;gap:8px;align-items:flex-start">
+						<?php echo wp_get_attachment_image( Gallery::cover( $gid ), array( 72, 72 ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<div><a href="<?php echo esc_url( get_edit_post_link( $gid ) ); ?>"><strong><?php echo esc_html( get_the_title( $gid ) ); ?></strong></a><br>
+						<?php
+						$r = Gallery::restaurant( $gid );
+						echo esc_html(
+							sprintf(
+								/* translators: 1: photos, 2: published or draft, 3: restaurant page */
+								__( '%1$d photos, %2$s%3$s', 'dos-saab-gallery' ),
+								count( Gallery::ids( $gid ) ),
+								'publish' === get_post_status( $gid ) ? __( 'published', 'dos-saab-gallery' ) : __( 'draft', 'dos-saab-gallery' ),
+								$r ? ', ' . get_the_title( $r ) : ''
+							)
+						);
+						?></div>
+					</div>
+				</td>
+				<?php endforeach; ?>
+				<td>
+					<span class="description"><?php echo esc_html( $d['why'] ); ?></span><br>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:4px">
+						<input type="hidden" name="action" value="saab_gallery_merge">
+						<input type="hidden" name="a" value="<?php echo esc_attr( (string) $d['a'] ); ?>">
+						<input type="hidden" name="b" value="<?php echo esc_attr( (string) $d['b'] ); ?>">
+						<?php wp_nonce_field( 'saab_gallery_merge' ); ?>
+						<?php foreach ( array( $d['a'], $d['b'] ) as $gid ) : ?>
+							<button class="button" name="keep" value="<?php echo esc_attr( (string) $gid ); ?>">
+								<?php
+								/* translators: %s: gallery title */
+								echo esc_html( sprintf( __( 'Merge, keep "%s"', 'dos-saab-gallery' ), get_the_title( $gid ) ) );
+								?>
+							</button>
+						<?php endforeach; ?>
+						<button class="button-link" name="keep" value="0"><?php esc_html_e( 'Not the same place', 'dos-saab-gallery' ); ?></button>
+					</form>
+				</td>
+			</tr>
+		<?php endforeach; ?>
+		</tbody>
+	</table>
+	<?php endif; ?>
 
 	<h2><?php
 		/* translators: %d: count */

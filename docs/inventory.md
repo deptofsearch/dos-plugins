@@ -57,7 +57,7 @@ pieces are listed here as build work.
 | Site Kit by Google | realestatevaluesnearme | Toolkit: Analytics tag | Site Kit is mostly a GA/GSC tag plus dashboards; a tag-only module is small |
 | WPConsent cookie banner | bestrealestateagentsnearme | DoS - Consent | Small, but legal behaviour matters; ties into the analytics tag |
 | Google Reviews widget | kenmoreteam | DoS - Reviews | Needs Places API key and caching |
-| FooBox / FooGallery | shotandabeer | Toolkit: Images lightbox | Depends how galleries are used |
+| FooBox / FooGallery | shotandabeer | DoS SAAB Gallery (`plugins/dos-saab-gallery`) | 204 galleries in one album at /photo-galleries/ plus at least 2 posts with `[foogallery]`. 0.1.0 imports them at the same addresses and replaces FooBox; remove this row once both plugins are deleted |
 | TablePress Premium | realestatevaluesnearme, outdoorseatingnearme | DoS - Tables | **Ryan wants to build this (roadmap).** Standalone plugin since it owns data. Needs: inventory of which TablePress features the sites use (sorting, search, responsive, imports), an importer for existing tables, and shortcode compatibility so pages don't break on swap |
 | UserFeedback | outdoorseatingnearme | — | Probably just remove |
 | WPForms, Contact Form 7, Formidable Pro | several | DoS - Forms (later) | Bigger job: spam, email delivery, entries; consolidate to one form plugin first |

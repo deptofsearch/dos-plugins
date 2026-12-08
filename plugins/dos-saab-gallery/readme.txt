@@ -1,0 +1,38 @@
+=== DoS SAAB Gallery ===
+Contributors: departmentofsearch
+Requires at least: 6.6
+Tested up to: 6.8
+Requires PHP: 8.1
+Stable tag: 0.1.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+shotandabeer.com photo galleries: a gallery per restaurant, a searchable gallery index, a light lightbox, and an importer that brings the FooGallery album over at the same addresses.
+
+== Description ==
+
+Replaces FooGallery and FooBox on shotandabeer.com.
+
+* **Galleries** (Photo galleries in the admin menu): one per restaurant, an ordered list of Media Library photos. No image is copied or re-cropped.
+* **Gallery pages** at /photo-galleries/gallery/<slug>/, the same addresses FooGallery's album used, with a real title ("Bookwalter photos, Richland"), links to the review and the restaurant page, a masonry grid with WordPress's own image sizes, and ImageGallery schema.
+* **Gallery index** on the Photo Galleries page: cards with a cover, city and photo count, a search box and city and cuisine filters. Galleries outside the Tri-Cities group under "Out of town".
+* **Lightbox**: swipe, arrow keys, double-tap zoom, and a shareable address for each photo (#photo-12). Optional for linked photos in posts, where it replaces FooBox.
+* **[saab_gallery slug="bookwalter" limit="12"]** embeds a gallery in a post. Once FooGallery is gone, the old **[foogallery id="…"]** shortcodes keep working.
+
+Alt text is the photo's own alt text when it has one, otherwise only the restaurant, city and photo number. Nothing guesses what food is in a photo.
+
+== Switching over ==
+
+1. Settings → SAAB Gallery → **Dry run**. Check the table: every gallery, its address, photo count and the restaurant page it matched.
+2. **Import for real** (allowed within 24 hours of a dry run of the same plan).
+3. Open a few galleries with their "View" link and the **Preview the gallery index** button. Only editors can see them while the switch is off.
+4. Tick **Serve the photo galleries from this plugin** and save.
+5. Deactivate FooGallery and FooBox; tick **Lightbox in posts**.
+6. After 30 days with no problems, delete FooGallery and FooBox.
+
+Untick the switch at any point before step 6 and FooGallery answers again.
+
+== Changelog ==
+
+= 0.1.0 =
+* First release: gallery post type, FooGallery importer, gallery pages, index, lightbox, shortcodes.

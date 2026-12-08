@@ -156,6 +156,10 @@ $GLOBALS['shortcodes'] = array();
 Shortcodes::register();
 check( 'on, FooGallery gone: we answer [foogallery]', is_array( $GLOBALS['shortcodes']['foogallery'] ?? null ) );
 check( 'an embed of nothing prints nothing', '' === Shortcodes::embed( null, 0 ) );
+$draft = (object) array( 'ID' => 900, 'post_type' => 'saab_gallery', 'post_status' => 'draft', 'post_name' => 'maple-counter-cafe-09032017' );
+check( '[saab_gallery] never shows a draft', '' === Shortcodes::embed( $draft, 12 ) );
+$trash = (object) array( 'ID' => 901, 'post_type' => 'saab_gallery', 'post_status' => 'trash', 'post_name' => 'x' );
+check( '[foogallery] never shows a trashed gallery', '' === Shortcodes::embed( $trash, 0, true ) );
 
 echo "\nLightbox hand-over\n";
 saab_req( array( 'lightbox' => true, 'plugins' => array( 'foobox-image-lightbox/foobox-free.php' ) ) );

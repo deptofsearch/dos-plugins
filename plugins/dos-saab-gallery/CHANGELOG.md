@@ -5,6 +5,17 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-gallery-v<version>`.
 
+## 0.1.2
+
+After switching over on 2026-12-08, two pages that embed a FooGallery with
+`[foogallery id]` showed nothing: the Maple Counter Cafe review (gallery 4513)
+and the Bloody Marys page (gallery 11511). Neither gallery was in the album, so
+0.1.1 imported both as drafts, and the embed only showed published galleries.
+The page embedding them was public and showed the photos under FooGallery, so
+the `[foogallery]` fallback now shows a draft gallery too. `[saab_gallery]`
+still shows published galleries only, and a draft gets no "See all" link,
+since it has no public page.
+
 ## 0.1.1
 
 The first dry run on shotandabeer.com (2026-12-08) read all 214 FooGallery

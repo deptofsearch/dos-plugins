@@ -3,7 +3,7 @@
  * Plugin Name: DoS SAAB Gallery
  * Plugin URI:  https://github.com/deptofsearch/dos-plugins
  * Description: shotandabeer.com photo galleries: a gallery per restaurant, a searchable gallery index, a light lightbox, and an importer that brings the FooGallery album over at the same URLs. Off by default; switching it off hands the pages back to FooGallery.
- * Version:     0.1.1
+ * Version:     0.1.2
  * Requires at least: 6.6
  * Requires PHP: 8.1
  * Author:      Department of Search
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOS_SAAB_GALLERY_VERSION', '0.1.1' );
+define( 'DOS_SAAB_GALLERY_VERSION', '0.1.2' );
 define( 'DOS_SAAB_GALLERY_FILE', __FILE__ );
 define( 'DOS_SAAB_GALLERY_URL', plugin_dir_url( __FILE__ ) );
 

@@ -44,19 +44,19 @@ body.saab-home-on .post-image { display: none !important; }
 
 /* ---------- Hero + search ---------- */
 .saab-hero { background: var(--_soft); border-bottom: 1px solid var(--_line); margin: 0 calc(50% - 50vw); padding: 0 16px; }
-.saab-hero__in { max-width: 860px; margin: 0 auto; padding: 64px 0 56px; text-align: center; }
-.saab-eyebrow { margin: 0 0 10px; font-family: var(--_head); font-weight: 500; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; color: #555555; }
+.saab-hero__in { max-width: 860px; margin: 0 auto; padding: 36px 0 32px; text-align: center; }
+.saab-eyebrow { margin: 0 0 6px; font-family: var(--_head); font-weight: 500; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; color: #555555; }
 .saab-home .saab-hero__title { font-size: clamp(2.2rem, 1.4rem + 3vw, 3.8rem); line-height: 1.05; letter-spacing: .01em; }
-.saab-hero__intro { max-width: 640px; margin: 16px auto 0; font-size: 19px; color: var(--_muted); }
+.saab-hero__intro { max-width: 640px; margin: 10px auto 0; font-size: 19px; line-height: 1.5; color: var(--_muted); }
 
-.saab-scopes { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 30px; padding: 5px; background: var(--_bg); border: 1px solid var(--_line); border-radius: 999px; }
+.saab-scopes { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 18px; padding: 5px; background: var(--_bg); border: 1px solid var(--_line); border-radius: 999px; }
 .saab-scope {
 	min-height: 40px; padding: 8px 18px; border: 0; border-radius: 999px; cursor: pointer; background: transparent; color: var(--_ink);
 	font-family: var(--_head); font-size: 14px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; line-height: 1.2;
 }
 .saab-scope[aria-pressed="true"] { background: var(--_ink); color: var(--_bg); }
 
-.saab-search { position: relative; display: flex; max-width: 720px; margin: 16px auto 0; text-align: left; }
+.saab-search { position: relative; display: flex; max-width: 720px; margin: 12px auto 0; text-align: left; }
 .saab-search__input {
 	flex: 1; min-width: 0; height: 60px; margin: 0; padding: 0 22px; font: inherit; font-size: 19px; color: var(--_ink); background: var(--_bg);
 	border: 2px solid var(--_ink); border-right: 0; border-radius: 10px 0 0 10px; box-shadow: none;
@@ -135,12 +135,12 @@ body.saab-home-on .post-image { display: none !important; }
 
 /* ---------- Phones ---------- */
 @media (max-width: 600px) {
-	.saab-hero__in { padding: 36px 0 32px; }
+	.saab-hero__in { padding: 24px 0 22px; }
 	.saab-home .saab-hero__title { font-size: 38px; }
 	.saab-hero__intro { font-size: 17px; }
-	.saab-scopes { display: flex; flex-wrap: nowrap; justify-content: flex-start; margin: 22px -16px 0; padding: 0 16px 4px; overflow-x: auto; background: none; border: 0; border-radius: 0; }
+	.saab-scopes { display: flex; flex-wrap: nowrap; justify-content: flex-start; margin: 14px -16px 0; padding: 0 16px 4px; overflow-x: auto; background: none; border: 0; border-radius: 0; }
 	.saab-scope { flex: none; min-height: 44px; padding: 8px 16px; font-size: 13px; background: var(--_bg); border: 1px solid var(--_ink); }
-	.saab-search { margin-top: 12px; }
+	.saab-search { margin-top: 10px; }
 	.saab-search__input { height: 54px; padding: 0 16px; font-size: 17px; }
 	.saab-search__go { width: 58px; height: 54px; }
 	.saab-search__list { top: 60px; max-height: min(420px, 55vh); }

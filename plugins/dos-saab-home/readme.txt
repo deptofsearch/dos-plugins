@@ -3,7 +3,7 @@ Contributors: departmentofsearch
 Requires at least: 6.6
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 0.1.5
+Stable tag: 0.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,9 @@ Colours and fonts follow the DoS SAAB Child theme's --saab-* CSS variables when 
 REST: GET /wp-json/saab/v1/search?q=birria&scope= (scope r, c, d, x or empty).
 
 == Changelog ==
+
+= 0.1.6 =
+* Tighter homepage search hero: less padding above and below, and smaller gaps between the eyebrow, headline, intro, scope pills and search box.
 
 = 0.1.5 =
 * Every update rebuilds the search index: the cache is keyed by plugin version, so 0.1.4's restaurant fix no longer waits up to 12 hours behind 0.1.3's cached links.

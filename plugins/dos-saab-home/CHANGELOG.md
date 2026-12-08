@@ -5,6 +5,20 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-home-v<version>`.
 
+## 0.1.6
+
+The homepage search hero read as too airy: the eyebrow, headline, intro, scope
+pills and search box sat in a tall grey band that pushed the category cards
+below the fold. Ryan asked for it tightened.
+
+- **Hero padding** 64/56px to 36/32px on desktop, 36/32px to 24/22px on phones.
+- **Gaps between the hero's parts**: eyebrow to headline 10 to 6px, headline to
+  intro 16 to 10px, intro to pills 30 to 18px (22 to 14px on phones), pills to
+  search 16 to 12px (12 to 10px on phones). The intro gets `line-height: 1.5` so
+  its two lines sit closer too.
+
+The band drops about 80px at desktop width. Nothing else on the page changes.
+
 ## 0.1.5
 
 0.1.4's restaurant fix did not show after updating: the live search still

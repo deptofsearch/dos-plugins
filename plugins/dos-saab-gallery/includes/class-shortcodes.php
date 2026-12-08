@@ -48,12 +48,15 @@ final class Shortcodes {
 
 	public static function foogallery( $atts ) {
 		$atts = shortcode_atts( array( 'id' => 0 ), $atts, 'foogallery' );
-		return self::embed( Gallery::by_foo_id( (int) $atts['id'] ), 0 );
+		// A FooGallery that was never in the album imports as a draft (no page of its own), but the post that
+		// embeds it is public and showed its photos before, so it still shows them here.
+		return self::embed( Gallery::by_foo_id( (int) $atts['id'] ), 0, true );
 	}
 
 	/** A grid of the gallery's photos inside a post, with the lightbox, and a link to the full gallery. */
-	public static function embed( $post, $limit ) {
-		if ( ! $post || Gallery::POST_TYPE !== $post->post_type || 'publish' !== $post->post_status ) {
+	public static function embed( $post, $limit, $allow_draft = false ) {
+		$statuses = $allow_draft ? array( 'publish', 'draft' ) : array( 'publish' );
+		if ( ! $post || Gallery::POST_TYPE !== $post->post_type || ! in_array( $post->post_status, $statuses, true ) ) {
 			return '';
 		}
 		$photos = Render::photos( $post->ID );
@@ -71,7 +74,7 @@ final class Shortcodes {
 				. Render::img( $p ) . '</a></li>';
 		}
 		$html .= '</ul>';
-		if ( count( $photos ) > count( $shown ) && Gallery::is_on() ) {
+		if ( count( $photos ) > count( $shown ) && Gallery::is_on() && 'publish' === $post->post_status ) {
 			$html .= '<p class="saab-g-embed-more"><a href="' . esc_url( get_permalink( $post ) ) . '">'
 				/* translators: %d: number of photos */
 				. esc_html( sprintf( __( 'See all %d photos', 'dos-saab-gallery' ), count( $photos ) ) ) . '</a></p>';

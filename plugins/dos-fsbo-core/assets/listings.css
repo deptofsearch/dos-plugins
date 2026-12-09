@@ -1,0 +1,5060 @@
+/* For Sale By Owner: city grid, listing page, account and dashboard. Inherits the theme's fonts and colors. */
+
+.fsbo-listings,
+.fsbo-single,
+.fsbo-account,
+.fsbo-dashboard,
+.fsbo-thread {
+	margin: 1.5em 0;
+	/* Layout follows the embed's own width (themes differ, sidebars eat space), not the viewport. */
+	container-type: inline-size;
+}
+
+.fsbo-empty {
+	font-style: italic;
+}
+
+/* A city or search with no homes: a sand card shaped like the "Selling in…" boxes under it, in the
+   site's warm accent instead of blue (Ryan, 2026-12-03). Sites without the LA palette get a soft beige. */
+.fsbo-results > p.fsbo-empty {
+	margin: 0 0 1.25em;
+	padding: 1.1em 1.35em;
+	border: 1px solid #e7cdb8;
+	border: 1px solid color-mix(in srgb, var(--fsbo-sunset, #c2541f) 28%, transparent);
+	border-left-width: 4px;
+	border-left-color: var(--fsbo-sunset, #c2541f);
+	border-radius: 14px;
+	background: var(--fsbo-sand, #f6efe4);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+	color: #4a3b2f;
+	font-style: normal;
+	font-weight: 600;
+}
+
+/* Dashboard pages start close under the header: Themify pads #contentwrap ~53px, plus our margin (0.21.2). */
+body:has(.fsbo-dashboard) #contentwrap {
+	padding-top: 1rem;
+}
+
+/* My listings with nothing listed yet: three steps and the ways to start, instead of one line (0.21.2). */
+.fsbo-dashboard .fsbo-empty-card {
+	margin: 1em 0;
+	padding: 1.5em;
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 12px;
+	background: var(--fsbo-d-soft);
+}
+
+.fsbo-dashboard .fsbo-empty-title {
+	margin: 0 0 0.25em;
+	font-family: var(--fsbo-d-head);
+	font-size: 1.4em;
+}
+
+.fsbo-dashboard .fsbo-empty-lede {
+	margin: 0 0 1.1em;
+	color: var(--fsbo-d-muted);
+}
+
+.fsbo-dashboard .fsbo-empty-steps {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+	gap: 0.85em;
+	margin: 0 0 1.25em;
+	padding: 0;
+	list-style: none;
+}
+
+.fsbo-dashboard .fsbo-empty-steps li {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3em;
+	margin: 0;
+	padding: 1em;
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 10px;
+	background: var(--fsbo-d-card);
+}
+
+.fsbo-dashboard .fsbo-empty-num {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2em;
+	height: 2em;
+	border-radius: 50%;
+	background: var(--fsbo-d-accent);
+	color: #fff;
+	font-weight: 700;
+}
+
+.fsbo-dashboard .fsbo-empty-steps span:last-child {
+	color: var(--fsbo-d-muted);
+	font-size: 0.95em;
+}
+
+.fsbo-dashboard .fsbo-empty-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6em;
+	margin: 0;
+}
+
+/* Home page on phones: one swipeable row of cards instead of a long column (0.17.1). */
+.fsbo-swipe-hint {
+	display: none;
+	margin: 0 0 0.6em;
+	font-size: 0.85em;
+	opacity: 0.75;
+}
+
+@container (max-width: 519px) {
+	.fsbo-swipe-hint {
+		display: block;
+	}
+
+	.fsbo-grid.fsbo-grid--swipe {
+		display: flex;
+		gap: 0.75em;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		padding-bottom: 0.5em;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	.fsbo-grid--swipe > .fsbo-card {
+		flex: 0 0 82%;
+		scroll-snap-align: start;
+	}
+}
+
+.fsbo-hp {
+	position: absolute !important;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
+/* ---------- Cards ---------- */
+
+.fsbo-grid {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 1em;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 520px) {
+	.fsbo-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@container (min-width: 780px) {
+	.fsbo-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+/* Four smaller cards a row on wide pages (Ryan, 2026-11-12). */
+@container (min-width: 960px) {
+	.fsbo-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+.fsbo-card {
+	margin: 0;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 8px;
+	overflow: hidden;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fsbo-card:hover,
+.fsbo-card:focus-within {
+	border-color: rgba(0, 0, 0, 0.35);
+}
+
+.fsbo-card-link {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	color: inherit;
+	text-decoration: none;
+}
+
+.fsbo-card-photo {
+	position: relative;
+	display: block;
+	aspect-ratio: 4 / 3;
+	background: rgba(0, 0, 0, 0.06);
+}
+
+.fsbo-card-photo img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.fsbo-card-body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2em;
+	padding: 0.8em 0.9em 0.9em;
+}
+
+.fsbo-card-price {
+	font-size: 1.25em;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.fsbo-card-facts {
+	opacity: 0.75;
+	font-size: 0.9em;
+}
+
+.fsbo-card-address {
+	font-size: 0.95em;
+	overflow-wrap: break-word;
+}
+
+.fsbo-badge {
+	position: absolute;
+	top: 0.6em;
+	left: 0.6em;
+	padding: 0.2em 0.6em;
+	border-radius: 999px;
+	background: #fff;
+	border: 1px solid rgba(0, 0, 0, 0.2);
+	font-size: 0.8em;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.fsbo-single-price .fsbo-badge {
+	position: static;
+	margin-left: 0.5em;
+	vertical-align: middle;
+}
+
+/* Zillow cards: the city's image (or a plain panel) with a badge and a small type mark. */
+.fsbo-card--zillow .fsbo-badge {
+	max-width: calc(100% - 1.2em);
+	box-sizing: border-box;
+}
+
+.fsbo-card-type {
+	position: absolute;
+	right: 0.6em;
+	bottom: 0.6em;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.2em;
+	height: 2.2em;
+	border-radius: 999px;
+	background: #fff;
+	color: #1d2327;
+	border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+.fsbo-card-type svg {
+	display: block;
+	width: 1.3em;
+	height: 1.3em;
+}
+
+.fsbo-pager {
+	margin: 1.25em 0 0;
+	text-align: center;
+}
+
+.fsbo-pager .page-numbers {
+	display: inline-block;
+	margin: 0 0.15em;
+	padding: 0.35em 0.7em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 6px;
+	color: inherit;
+	text-decoration: none;
+}
+
+.fsbo-pager .page-numbers.current {
+	border-color: currentColor;
+	font-weight: 700;
+}
+
+/* ---------- Single listing ---------- */
+
+/* A fixed frame (16:9, 4:3 on narrow screens) so every listing has the same shape whatever photo
+   the seller uploads; the photo is cropped to fill it. The thumbnails show each whole photo. */
+.fsbo-gallery-main {
+	aspect-ratio: 16 / 9;
+	border-radius: 12px;
+	overflow: hidden;
+	background: rgba(0, 0, 0, 0.06);
+}
+
+.fsbo-gallery-main img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	max-height: none;
+	object-fit: cover;
+}
+
+@container (max-width: 600px) {
+	.fsbo-gallery-main {
+		aspect-ratio: 4 / 3;
+	}
+}
+
+.fsbo-gallery-thumbs {
+	list-style: none;
+	margin: 0.6em 0 0;
+	padding: 0;
+	display: grid;
+	gap: 0.5em;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@container (min-width: 600px) {
+	.fsbo-gallery-thumbs {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+}
+
+.fsbo-gallery-thumbs li {
+	margin: 0;
+}
+
+.fsbo-gallery-thumbs a {
+	display: block;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	overflow: hidden;
+}
+
+.fsbo-gallery-thumbs a[aria-current="true"] {
+	border-color: currentColor;
+}
+
+.fsbo-gallery-thumbs a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.fsbo-gallery-thumbs img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+}
+
+.fsbo-single-head {
+	margin: 1em 0 0.5em;
+}
+
+.fsbo-single-price {
+	margin: 0;
+	font-size: 1.8em;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.fsbo-single-address {
+	margin: 0.2em 0 0;
+	font-size: 1.1em;
+	opacity: 0.8;
+}
+
+.fsbo-facts {
+	display: grid;
+	gap: 0.6em;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin: 1em 0;
+}
+
+@container (min-width: 600px) {
+	.fsbo-facts {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+.fsbo-facts div {
+	padding: 0.7em 0.8em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 8px;
+}
+
+.fsbo-facts dt {
+	font-size: 0.78em;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	opacity: 0.6;
+}
+
+.fsbo-facts dd {
+	margin: 0.15em 0 0;
+	font-size: 1.1em;
+	font-weight: 600;
+}
+
+.fsbo-section {
+	margin: 1.5em 0;
+}
+
+.fsbo-section h2 {
+	margin: 0 0 0.5em;
+	font-size: 1.25em;
+}
+
+.fsbo-features {
+	margin: 0;
+	padding-left: 1.2em;
+	columns: 2;
+}
+
+.fsbo-scam {
+	margin: 1.5em 0;
+	padding: 0.8em 1em;
+	border: 1px solid rgba(0, 0, 0, 0.2);
+	border-radius: 8px;
+	background: rgba(0, 0, 0, 0.03);
+}
+
+.fsbo-links a {
+	color: inherit;
+}
+
+/* ---------- Forms, boxes, notices ---------- */
+
+.fsbo-box {
+	margin: 1em 0;
+	padding: 1em 1.1em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 8px;
+}
+
+.fsbo-box-title {
+	margin-top: 0;
+}
+
+.fsbo-hint {
+	opacity: 0.75;
+	font-size: 0.92em;
+}
+
+.fsbo-form p {
+	margin: 0 0 0.9em;
+}
+
+.fsbo-form label {
+	display: block;
+	margin-bottom: 0.25em;
+	font-weight: 600;
+}
+
+.fsbo-form .fsbo-check label,
+.fsbo-checks label {
+	display: inline-flex;
+	gap: 0.4em;
+	align-items: center;
+	font-weight: 400;
+}
+
+.fsbo-form input[type="text"],
+.fsbo-form input[type="email"],
+.fsbo-form input[type="password"],
+.fsbo-form input[type="tel"],
+.fsbo-form input[type="url"],
+.fsbo-form input[type="number"],
+.fsbo-form input[type="datetime-local"],
+.fsbo-form select,
+.fsbo-form textarea {
+	display: block;
+	width: 100%;
+	max-width: 32em;
+	box-sizing: border-box;
+	padding: 0.55em 0.7em;
+	border: 1px solid rgba(0, 0, 0, 0.3);
+	border-radius: 6px;
+	font: inherit;
+	color: inherit;
+	background: #fff;
+}
+
+.fsbo-form textarea {
+	max-width: 100%;
+}
+
+.fsbo-form fieldset {
+	margin: 0 0 1.25em;
+	padding: 0.9em 1em 0.2em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 8px;
+}
+
+.fsbo-form legend {
+	padding: 0 0.4em;
+	font-weight: 700;
+}
+
+.fsbo-button {
+	display: inline-block;
+	margin: 0 0.4em 0.4em 0;
+	padding: 0.6em 1.1em;
+	border: 1px solid currentColor;
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+/* Themes style bare button:hover/:focus/:active with a filled background; keep ours unfilled in every state. */
+.fsbo-button:hover,
+.fsbo-button:focus,
+.fsbo-button:active {
+	background: rgba(0, 0, 0, 0.06);
+	color: inherit;
+}
+
+.fsbo-button:focus-visible,
+.fsbo-linkbutton:focus-visible,
+.fsbo-dash-tabs button:focus-visible,
+.fsbo-tab-list button:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.fsbo-button[disabled] {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.fsbo-button-secondary {
+	border-color: rgba(0, 0, 0, 0.3);
+	font-weight: 500;
+}
+
+.fsbo-button-danger {
+	border-color: #a32020;
+	color: #a32020;
+}
+
+.fsbo-button-danger:hover,
+.fsbo-button-danger:focus {
+	color: #a32020;
+}
+
+.fsbo-linkbutton {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.fsbo-linkbutton:hover,
+.fsbo-linkbutton:focus {
+	background: none;
+	color: inherit;
+}
+
+.fsbo-notice {
+	margin: 1em 0;
+	padding: 0.7em 0.9em;
+	border: 1px solid rgba(0, 0, 0, 0.2);
+	border-radius: 8px;
+}
+
+.fsbo-notice-ok {
+	border-color: #2a7a3b;
+}
+
+.fsbo-notice-error {
+	border-color: #a32020;
+}
+
+.fsbo-form-status.fsbo-notice-ok,
+.fsbo-form-status.fsbo-notice-error {
+	padding: 0.5em 0.8em;
+	border: 1px solid;
+	border-radius: 6px;
+}
+
+/* ---------- Account tabs ---------- */
+
+.fsbo-tab-list,
+.fsbo-dash-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4em;
+	align-items: center;
+	margin: 0 0 1em;
+}
+
+.fsbo-tab-list button,
+.fsbo-dash-tabs button {
+	padding: 0.55em 1em;
+	border: 1px solid rgba(0, 0, 0, 0.2);
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.fsbo-tab-list button:hover,
+.fsbo-tab-list button:focus,
+.fsbo-dash-tabs button:hover,
+.fsbo-dash-tabs button:focus {
+	background: transparent;
+	color: inherit;
+}
+
+.fsbo-tab-list button[aria-selected="true"],
+.fsbo-dash-tabs button[aria-selected="true"] {
+	border-color: currentColor;
+	font-weight: 700;
+}
+
+.fsbo-dash-link {
+	margin-left: auto;
+	color: inherit;
+}
+
+.fsbo-unread {
+	display: inline-block;
+	min-width: 1.4em;
+	margin-left: 0.4em;
+	padding: 0 0.4em;
+	border-radius: 999px;
+	background: #a32020;
+	color: #fff;
+	font-size: 0.8em;
+	line-height: 1.6;
+	text-align: center;
+}
+
+/* ---------- Dashboard ---------- */
+
+.fsbo-dash-list,
+.fsbo-thread-list,
+.fsbo-photo-grid,
+.fsbo-checks,
+.fsbo-messages {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.fsbo-dash-row {
+	display: grid;
+	gap: 0.8em;
+	grid-template-columns: 96px minmax(0, 1fr);
+	margin: 0 0 0.8em;
+	padding: 0.8em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 8px;
+}
+
+.fsbo-row-cover img,
+.fsbo-noimg {
+	display: block;
+	width: 96px;
+	height: 72px;
+	object-fit: cover;
+	border-radius: 6px;
+	background: rgba(0, 0, 0, 0.06);
+}
+
+.fsbo-row-info {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15em;
+	min-width: 0;
+}
+
+.fsbo-row-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3em 1em;
+	font-size: 0.9em;
+	opacity: 0.85;
+}
+
+.fsbo-row-address {
+	opacity: 0.75;
+	font-size: 0.92em;
+}
+
+.fsbo-row-actions {
+	grid-column: 1 / -1;
+}
+
+.fsbo-status {
+	display: inline-block;
+	padding: 0.1em 0.6em;
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	font-size: 0.82em;
+	font-weight: 600;
+}
+
+.fsbo-reject {
+	color: #a32020;
+	font-size: 0.92em;
+}
+
+.fsbo-checks {
+	columns: 2;
+	margin-bottom: 0.9em;
+}
+
+.fsbo-checks li {
+	margin: 0 0 0.3em;
+	break-inside: avoid;
+}
+
+.fsbo-oh-row {
+	display: grid;
+	gap: 0 1em;
+	grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+	align-items: end;
+}
+
+.fsbo-drop {
+	padding: 1em;
+	border: 2px dashed rgba(0, 0, 0, 0.3);
+	border-radius: 8px;
+	text-align: center;
+}
+
+.fsbo-drop.is-over {
+	border-color: currentColor;
+	background: rgba(0, 0, 0, 0.04);
+}
+
+.fsbo-drop label {
+	display: block;
+	margin-bottom: 0.5em;
+	font-weight: 600;
+}
+
+.fsbo-photo-grid {
+	display: grid;
+	gap: 0.6em;
+	margin-top: 0.8em;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container (min-width: 600px) {
+	.fsbo-photo-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+.fsbo-photo {
+	position: relative;
+	margin: 0;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 8px;
+	overflow: hidden;
+	cursor: grab;
+}
+
+.fsbo-photo img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+}
+
+.fsbo-cover-badge {
+	position: absolute;
+	top: 0.4em;
+	left: 0.4em;
+	padding: 0.1em 0.6em;
+	border-radius: 999px;
+	background: #fff;
+	border: 1px solid rgba(0, 0, 0, 0.2);
+	font-size: 0.78em;
+	font-weight: 700;
+}
+
+.fsbo-photo-tools {
+	display: flex;
+	justify-content: space-between;
+	padding: 0.3em;
+}
+
+.fsbo-photo-tools button {
+	min-width: 2.2em;
+	min-height: 2.2em;
+	border: 1px solid rgba(0, 0, 0, 0.2);
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.fsbo-photo-tools button:hover,
+.fsbo-photo-tools button:focus {
+	background: rgba(0, 0, 0, 0.06);
+	color: inherit;
+}
+
+.fsbo-photo-tools button[disabled] {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.fsbo-thread-item {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2em 1em;
+	align-items: baseline;
+	width: 100%;
+	margin: 0 0 0.5em;
+	padding: 0.7em 0.9em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.fsbo-thread-item:hover,
+.fsbo-thread-item:focus {
+	background: rgba(0, 0, 0, 0.04);
+	color: inherit;
+}
+
+.fsbo-thread-item.is-unread {
+	border-color: currentColor;
+}
+
+.fsbo-preview {
+	flex-basis: 100%;
+	opacity: 0.75;
+	font-size: 0.92em;
+}
+
+.fsbo-message {
+	margin: 0 0 0.7em;
+	padding: 0.6em 0.8em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 8px;
+}
+
+.fsbo-message-seller {
+	background: rgba(0, 0, 0, 0.03);
+}
+
+.fsbo-message-who {
+	font-weight: 700;
+}
+
+.fsbo-message time {
+	opacity: 0.65;
+	font-size: 0.85em;
+}
+
+.fsbo-message-body p {
+	margin: 0.3em 0 0;
+}
+
+.fsbo-pre {
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+@container (max-width: 520px) {
+	.fsbo-features,
+	.fsbo-checks {
+		columns: 1;
+	}
+
+	.fsbo-oh-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* ---------- Listing builder (one step per screen) ----------
+   Colors come from the theme. A site can set --fsbo-accent (step rail, progress) and
+   --fsbo-cta (primary buttons) in its Additional CSS. */
+
+.fsbo-button-primary {
+	border-color: var(--fsbo-cta, #222);
+	background: var(--fsbo-cta, #222);
+	color: #fff;
+	font-weight: 600;
+}
+
+.fsbo-button-primary:hover,
+.fsbo-button-primary:focus,
+.fsbo-button-primary:active {
+	background: var(--fsbo-cta-dark, var(--fsbo-cta, #000));
+	border-color: var(--fsbo-cta-dark, var(--fsbo-cta, #000));
+	color: #fff;
+	filter: brightness(0.95);
+}
+
+.fsbo-account-intro h2 {
+	margin: 0 0 0.4em;
+}
+
+.fsbo-how {
+	margin: 0 0 1.5em;
+	padding-left: 1.3em;
+}
+
+.fsbo-how li {
+	margin: 0 0 0.35em;
+}
+
+.fsbo-wizard-top {
+	margin: 0 0 0.75em;
+}
+
+.fsbo-wizard {
+	border: 1px solid rgba(0, 0, 0, 0.1);
+	border-radius: 12px;
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+	background: #fff;
+	overflow: hidden;
+}
+
+.fsbo-wizard-rail {
+	display: none;
+	padding: 1.75em 1.25em;
+	background: rgba(0, 0, 0, 0.03);
+	border-right: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.fsbo-steps {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	position: relative;
+}
+
+.fsbo-step {
+	position: relative;
+	margin: 0;
+	padding: 0 0 0.9em;
+	background: none;
+}
+
+.fsbo-step::before {
+	content: none;
+}
+
+/* The line joining the step marks. */
+.fsbo-step:not(:last-child)::after {
+	content: "";
+	position: absolute;
+	left: 0.8em;
+	top: 1.7em;
+	bottom: 0.1em;
+	width: 2px;
+	background: rgba(0, 0, 0, 0.12);
+}
+
+.fsbo-step-link {
+	display: flex;
+	align-items: center;
+	gap: 0.6em;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+span.fsbo-step-link {
+	cursor: default;
+	opacity: 0.55;
+}
+
+.fsbo-step-mark {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.6em;
+	height: 1.6em;
+	border: 2px solid rgba(0, 0, 0, 0.25);
+	border-radius: 50%;
+	background: #fff;
+	font-size: 0.85em;
+	font-weight: 600;
+	line-height: 1;
+}
+
+.fsbo-step.is-done .fsbo-step-mark {
+	border-color: var(--fsbo-accent, currentColor);
+	background: var(--fsbo-accent, #222);
+	color: #fff;
+}
+
+.fsbo-step.is-current .fsbo-step-mark {
+	border-color: var(--fsbo-accent, currentColor);
+}
+
+.fsbo-step.is-current .fsbo-step-label {
+	font-weight: 700;
+}
+
+button.fsbo-step-link:hover .fsbo-step-label,
+button.fsbo-step-link:focus-visible .fsbo-step-label {
+	text-decoration: underline;
+}
+
+.fsbo-step-panel {
+	padding: 1.25em;
+}
+
+.fsbo-step-count {
+	margin: 0 0 0.4em;
+	font-size: 0.9em;
+	font-weight: 600;
+}
+
+.fsbo-step-progress {
+	display: block;
+	width: 100%;
+	height: 6px;
+	margin: 0 0 1em;
+	accent-color: var(--fsbo-accent, currentColor);
+}
+
+.fsbo-step-title {
+	margin: 0 0 0.6em;
+	padding-left: 0.5em;
+	border-left: 4px solid var(--fsbo-accent, currentColor);
+}
+
+.fsbo-step-title:focus {
+	outline: none;
+}
+
+.fsbo-step-form .fsbo-field {
+	margin: 0 0 1em;
+}
+
+.fsbo-step-form .fsbo-hint {
+	display: block;
+	margin-top: 0.3em;
+	font-size: 0.9em;
+	opacity: 0.8;
+}
+
+.fsbo-hint-error {
+	color: #a32020;
+	opacity: 1 !important;
+}
+
+.fsbo-prompts ul {
+	margin: 0.3em 0 1em;
+	padding-left: 1.3em;
+}
+
+.fsbo-prompts p {
+	margin: 0;
+}
+
+.fsbo-pair,
+.fsbo-grid-fields {
+	display: grid;
+	gap: 0 1em;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.fsbo-step-form input[readonly] {
+	background: rgba(0, 0, 0, 0.04);
+}
+
+.fsbo-step-nav {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75em;
+	margin-top: 1.5em;
+	padding-top: 1em;
+	border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.fsbo-step-nav .fsbo-button {
+	margin: 0;
+}
+
+.fsbo-step-spacer {
+	flex: 1 1 auto;
+}
+
+.fsbo-review {
+	margin: 0 0 1em;
+}
+
+.fsbo-review > div {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.2em 1em;
+	padding: 0.6em 0;
+	border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.fsbo-review dt {
+	font-weight: 600;
+}
+
+.fsbo-review dd {
+	margin: 0;
+}
+
+.fsbo-review-cover {
+	display: block;
+	width: 100%;
+	max-width: 420px;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	margin: 0 0 1em;
+	border-radius: 10px;
+}
+
+.fsbo-step-panel .fsbo-photos {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	box-shadow: none;
+}
+
+.fsbo-step-panel .fsbo-photos > h3 {
+	display: none;
+}
+
+@container (min-width: 520px) {
+	.fsbo-pair {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.fsbo-grid-fields {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.fsbo-review > div {
+		grid-template-columns: 10em minmax(0, 1fr);
+	}
+}
+
+@container (min-width: 720px) {
+	.fsbo-wizard {
+		display: grid;
+		grid-template-columns: 15em minmax(0, 1fr);
+	}
+
+	.fsbo-wizard-rail {
+		display: block;
+	}
+
+	.fsbo-step-count,
+	.fsbo-step-progress {
+		display: none;
+	}
+
+	.fsbo-step-panel {
+		padding: 1.75em 2em;
+	}
+}
+
+.fsbo-sr {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* ---------- Features step: follow-up questions under a ticked feature ----------
+   A grid (not CSS columns) so an opened feature grows its own row instead of
+   reshuffling the columns. */
+
+.fsbo-feature-list {
+	columns: auto;
+	list-style: none;
+	margin: 0 0 1em;
+	padding: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.35em 1.5em;
+	align-items: start;
+}
+
+.fsbo-feature-list li {
+	margin: 0;
+	background: none;
+}
+
+.fsbo-feature-list li::before {
+	content: none;
+}
+
+.fsbo-feature-details {
+	margin: 0.4em 0 0.6em 1.6em;
+	padding: 0.6em 0.8em;
+	border-left: 3px solid var(--fsbo-accent, rgba(0, 0, 0, 0.25));
+	background: rgba(0, 0, 0, 0.03);
+	border-radius: 0 6px 6px 0;
+}
+
+.fsbo-feature-details[hidden] {
+	display: none;
+}
+
+.fsbo-step-form .fsbo-feature-q {
+	margin: 0 0 0.5em;
+}
+
+.fsbo-feature-q label,
+.fsbo-feature-multi legend {
+	display: block;
+	margin-bottom: 0.2em;
+	font-size: 0.9em;
+	font-weight: 600;
+}
+
+.fsbo-feature-q select,
+.fsbo-feature-q input {
+	width: 100%;
+	max-width: 16em;
+}
+
+.fsbo-feature-multi {
+	margin: 0 0 0.5em;
+	padding: 0;
+	border: 0;
+}
+
+.fsbo-feature-multi label {
+	display: inline-flex;
+	gap: 0.35em;
+	align-items: center;
+	margin: 0 1em 0.3em 0;
+	font-weight: 400;
+}
+
+.fsbo-feature-more {
+	display: block;
+	font-size: 0.9em;
+	opacity: 0.8;
+}
+
+@container (min-width: 560px) {
+	.fsbo-feature-list {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.fsbo-form .fsbo-feature-details .fsbo-feature-multi {
+	margin: 0 0 0.5em;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+
+.fsbo-form .fsbo-feature-details .fsbo-feature-multi legend {
+	padding: 0;
+}
+
+/* Follow-up questions: compact controls of one size, side by side when the column has room.
+   Overrides the theme's tall form controls inside the shaded box only. */
+.fsbo-form .fsbo-feature-details:not([hidden]) {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr));
+	gap: 0.6em 0.9em;
+	align-items: end;
+	margin: 0.35em 0 0.6em 1.6em;
+	padding: 0.7em 0.9em;
+}
+
+.fsbo-form .fsbo-feature-details .fsbo-feature-q,
+.fsbo-form .fsbo-feature-details .fsbo-feature-multi {
+	margin: 0;
+}
+
+.fsbo-form .fsbo-feature-details .fsbo-feature-multi {
+	grid-column: 1 / -1;
+}
+
+.fsbo-form .fsbo-feature-q label,
+.fsbo-form .fsbo-feature-multi legend {
+	margin: 0 0 0.25em;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.fsbo-form .fsbo-feature-q select,
+.fsbo-form .fsbo-feature-q input[type="number"] {
+	width: 100%;
+	max-width: none;
+	height: 34px;
+	margin: 0;
+	padding: 4px 8px;
+	font-size: 14px;
+	line-height: 1.2;
+	border-radius: 6px;
+	box-sizing: border-box;
+}
+
+/* Dropdown arrow drawn by the plugin, 12px in from the edge, the same in every browser and theme
+   (the native arrow sits against the border). Applies to every dropdown in the listing builder. */
+.fsbo-step-form select {
+	-webkit-appearance: none;
+	appearance: none;
+	padding-right: 34px !important;
+	background-color: #fff;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23555' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 12px center;
+	background-size: 12px 8px;
+}
+
+.fsbo-form .fsbo-feature-q select {
+	padding-left: 10px;
+}
+
+/* ---------- Listing page: full width and the location map ---------- */
+
+body.fsbo-full-width #sidebar {
+	display: none;
+}
+
+/* The theme's featured image repeats the cover photo the listing gallery already shows. */
+body.fsbo-full-width article .post-image {
+	display: none;
+}
+
+body.fsbo-full-width #content {
+	float: none;
+	width: 100%;
+	max-width: none;
+}
+
+.fsbo-map {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	max-height: 460px;
+	width: 100%;
+	overflow: hidden;
+	border-radius: 12px;
+	background: rgba(0, 0, 0, 0.06);
+}
+
+.fsbo-map iframe {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+
+.fsbo-map-link {
+	margin: 0.5em 0 0;
+	font-size: 0.95em;
+}
+
+@container (max-width: 520px) {
+	.fsbo-map {
+		aspect-ratio: 4 / 3;
+	}
+}
+
+/* ---------- Listing page: depth on the photos and the map ---------- */
+
+.fsbo-gallery-main {
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.fsbo-gallery-thumbs {
+	gap: 0.8em;
+	margin-top: 1em;
+}
+
+.fsbo-gallery-thumbs a {
+	border-radius: 8px;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+	transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fsbo-gallery-thumbs a:hover,
+.fsbo-gallery-thumbs a:focus-visible {
+	transform: translateY(-2px);
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+}
+
+.fsbo-map {
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fsbo-gallery-thumbs a {
+		transition: none;
+	}
+
+	.fsbo-gallery-thumbs a:hover,
+	.fsbo-gallery-thumbs a:focus-visible {
+		transform: none;
+	}
+}
+
+/* ---------- Listing page: report form ---------- */
+
+.fsbo-report {
+	margin: 1.5em 0 0;
+	padding: 0.8em 1em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 10px;
+}
+
+.fsbo-report summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.fsbo-report[open] summary {
+	margin-bottom: 0.6em;
+}
+
+.fsbo-report-reasons {
+	margin: 0 0 1em;
+	padding: 0;
+	border: 0;
+}
+
+.fsbo-report-reasons legend {
+	margin-bottom: 0.3em;
+	font-weight: 600;
+}
+
+.fsbo-report-reasons label {
+	display: flex;
+	gap: 0.5em;
+	align-items: center;
+	margin: 0 0 0.35em;
+	font-weight: 400;
+}
+
+.fsbo-form fieldset.fsbo-report-reasons {
+	margin: 0 0 1em;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+
+.fsbo-form fieldset.fsbo-report-reasons legend {
+	padding: 0;
+}
+
+/* ---------- Contact form: signed-in line and code step ---------- */
+
+.fsbo-signed-in {
+	margin: 0 0 1em;
+	padding: 0.6em 0.8em;
+	border-radius: 8px;
+	background: rgba(0, 0, 0, 0.04);
+}
+
+.fsbo-form .fsbo-code-input {
+	width: 100%;
+	max-width: 10em;
+	font-size: 1.4em;
+	letter-spacing: 0.3em;
+	text-align: center;
+}
+
+.fsbo-guest-fields[hidden],
+.fsbo-message-fields[hidden],
+.fsbo-code-step[hidden],
+.fsbo-signed-in[hidden],
+.fsbo-guest-hint[hidden] {
+	display: none;
+}
+
+/* ---------- Zillow home analysis page ---------- */
+
+/* Header (0.30.0): icon, eyebrow, the address as the H1, chips. The theme's title and date are hidden
+   from the page head (Zillow::head_style). */
+.fsbo-az-head {
+	display: flex;
+	align-items: center;
+	gap: 1.1rem;
+	margin: 0 0 1.2rem;
+	padding-bottom: 1.1rem;
+	border-bottom: 1px solid #d9dde3;
+}
+
+.fsbo-az-head-icon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 58px;
+	height: 58px;
+	border-radius: 14px;
+	background: var(--fsbo-sand, #f4ebdd);
+	color: var(--fsbo-cta, #c2541f);
+}
+
+.fsbo-az-head-main {
+	flex: 1;
+	min-width: 0;
+}
+
+:is(#content, html) .fsbo-az-head .fsbo-az-eyebrow {
+	margin: 0;
+	color: var(--fsbo-palm, #2f6b4f);
+	font-size: 0.78em;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+:is(#content, html) .fsbo-az-head .fsbo-az-title {
+	margin: 0.15em 0 0.35em;
+	padding: 0;
+	border: 0;
+	color: #1d2733;
+	font-size: 2.1em;
+	font-weight: 600;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+}
+
+:is(#content, html) .fsbo-az-head .fsbo-az-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+	margin: 0;
+}
+
+.fsbo-az-chip {
+	padding: 0.25em 0.75em;
+	border: 1px solid #d9dde3;
+	border-radius: 999px;
+	background: #f5f7fa;
+	color: #1d2733;
+	font-size: 0.88em;
+	font-weight: 600;
+	line-height: 1.5;
+}
+
+.fsbo-az-lede {
+	display: flex;
+	gap: 0.6em;
+	align-items: flex-start;
+	margin: 0 0 1.3rem;
+	padding: 0.6em 0.9em;
+	border-radius: 8px;
+	background: #f5f7fa;
+	color: #666;
+	font-size: 0.9em;
+}
+
+.fsbo-az-lede-icon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	margin-top: 1px;
+	border-radius: 50%;
+	background: var(--fsbo-accent, #1f4e79);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 700;
+	font-style: normal;
+	line-height: 1;
+}
+
+@media (max-width: 640px) {
+	.fsbo-az-head {
+		align-items: flex-start;
+		gap: 0.8rem;
+	}
+
+	.fsbo-az-head-icon {
+		width: 44px;
+		height: 44px;
+		border-radius: 12px;
+	}
+
+	.fsbo-az-head-icon svg {
+		width: 24px;
+		height: 24px;
+	}
+
+	:is(#content, html) .fsbo-az-head .fsbo-az-title {
+		font-size: 1.6em;
+	}
+}
+
+.fsbo-zillow-cta {
+	display: inline-block;
+	padding: 0.7em 1.2em;
+	border: 1px solid currentColor;
+	border-radius: 8px;
+	font-weight: 700;
+	color: inherit;
+	text-decoration: none;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+	transition: box-shadow 0.15s ease;
+}
+
+.fsbo-zillow-cta:hover,
+.fsbo-zillow-cta:focus-visible {
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.fsbo-az-range {
+	margin: 0 0 0.2em;
+	font-size: 2em;
+	font-weight: 700;
+	line-height: 1.2;
+	overflow-wrap: break-word;
+}
+
+.fsbo-az-confidence,
+.fsbo-az-basis {
+	margin: 0.3em 0;
+}
+
+.fsbo-az-small,
+.fsbo-az-disclaimer {
+	font-size: 0.9em;
+	opacity: 0.8;
+}
+
+.fsbo-sales {
+	list-style: none;
+	margin: 0.6em 0 0;
+	padding: 0;
+	display: grid;
+	gap: 12px;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 720px) {
+	.fsbo-sales {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.fsbo-sale {
+	margin: 0;
+	padding: 0.7em 0.8em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 8px;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.fsbo-sale-top {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.3em 0.8em;
+}
+
+.fsbo-sale-where,
+.fsbo-sale-what {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	overflow-wrap: break-word;
+}
+
+.fsbo-sale-what {
+	text-align: right;
+}
+
+.fsbo-sale-city,
+.fsbo-sale-date {
+	font-size: 0.85em;
+	opacity: 0.7;
+}
+
+.fsbo-sale-price {
+	font-size: 1.2em;
+	line-height: 1.2;
+}
+
+.fsbo-sale-meta {
+	margin: 0.4em 0 0.6em;
+	font-size: 0.88em;
+	opacity: 0.85;
+}
+
+.fsbo-sale-adjusted {
+	margin: 0;
+	padding: 0.4em 0.6em;
+	border-radius: 6px;
+	background: rgba(0, 0, 0, 0.05);
+	font-size: 0.9em;
+}
+
+.fsbo-sale-adjusted strong {
+	font-weight: 600;
+}
+
+.fsbo-az-ctas {
+	display: grid;
+	gap: 1em;
+	grid-template-columns: minmax(0, 1fr);
+	margin: 1.5em 0;
+}
+
+@container (min-width: 520px) {
+	.fsbo-az-ctas {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* Call-to-action cards. Built from the theme's link color (currentColor on the <a>), so they
+   match any theme; inner text gets fixed dark tones so it stays readable on the tint. */
+.fsbo-az-cta {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.45em;
+	padding: 1.3em 1.35em 1.35em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+	border-radius: 14px;
+	background: #f5f8f6;
+	background: color-mix(in srgb, currentColor 7%, #fff);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+	text-decoration: none;
+	transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.fsbo-az-cta:hover,
+.fsbo-az-cta:focus-visible {
+	transform: translateY(-2px);
+	box-shadow: 0 8px 22px rgba(0, 0, 0, 0.09);
+	border-color: color-mix(in srgb, currentColor 55%, transparent);
+	text-decoration: none;
+}
+
+.fsbo-az-cta:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+
+.fsbo-az-cta-icon {
+	display: grid;
+	place-items: center;
+	width: 2.6em;
+	height: 2.6em;
+	margin-bottom: 0.2em;
+	border-radius: 50%;
+	background: #fff;
+	background: color-mix(in srgb, currentColor 16%, #fff);
+}
+
+.fsbo-az-cta-title {
+	color: #1d1d1b;
+	font-size: 1.2em;
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.fsbo-az-cta-text {
+	flex: 1;
+	color: #55554f;
+	font-size: 0.95em;
+	line-height: 1.5;
+}
+
+/* The pill takes the link color as its fill; the label inside is white. */
+.fsbo-az-cta-button {
+	margin-top: 0.5em;
+	padding: 0.6em 1.15em;
+	border-radius: 999px;
+	background: currentColor;
+	transition: filter 0.15s ease;
+}
+
+.fsbo-az-cta-button > span {
+	color: #fff;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.fsbo-az-cta:hover .fsbo-az-cta-button,
+.fsbo-az-cta:focus-visible .fsbo-az-cta-button {
+	filter: brightness(0.9);
+}
+
+.fsbo-az-city {
+	margin: 0.5em 0 1.5em;
+}
+
+.fsbo-az-city-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55em;
+	padding: 0.65em 1.15em;
+	border: 1.5px solid currentColor;
+	border-radius: 999px;
+	font-weight: 600;
+	text-decoration: none;
+	transition: background-color 0.15s ease;
+}
+
+.fsbo-az-city-link:hover,
+.fsbo-az-city-link:focus-visible {
+	background: color-mix(in srgb, currentColor 8%, transparent);
+	text-decoration: none;
+}
+
+/* ---------- Zillow analysis: market speed ---------- */
+
+.fsbo-speed-head {
+	margin: 0.4em 0 0.8em;
+	line-height: 1.8;
+}
+
+.fsbo-speed-pill {
+	display: inline-block;
+	padding: 0.2em 0.8em;
+	border-radius: 999px;
+	border: 1px solid rgba(0, 0, 0, 0.2);
+	font-size: 0.9em;
+	font-weight: 700;
+}
+
+.fsbo-speed-pill--fast {
+	background: rgba(70, 160, 100, 0.22);
+}
+
+.fsbo-speed-pill--balanced {
+	background: rgba(200, 160, 40, 0.24);
+}
+
+.fsbo-speed-pill--slow {
+	background: rgba(210, 90, 110, 0.2);
+}
+
+.fsbo-speed-tiles {
+	display: grid;
+	gap: 0.6em;
+	/* Fills the row whether there are 3 or 4 tiles; 2 across on phones. */
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	margin: 0 0 1em;
+}
+
+.fsbo-speed-tile {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15em;
+	padding: 0.7em 0.8em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 8px;
+}
+
+.fsbo-speed-tile-label {
+	font-size: 0.78em;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	opacity: 0.6;
+}
+
+.fsbo-speed-tile-value {
+	font-size: 1.3em;
+	line-height: 1.2;
+	overflow-wrap: break-word;
+}
+
+.fsbo-speed-tile-note {
+	font-size: 0.85em;
+	opacity: 0.75;
+}
+
+.fsbo-speed-meter {
+	margin: 0 0 1em;
+}
+
+.fsbo-speed-track {
+	position: relative;
+	padding-top: 12px;
+}
+
+.fsbo-speed-bar {
+	display: flex;
+	height: 12px;
+	border-radius: 6px;
+	overflow: hidden;
+}
+
+.fsbo-speed-zone {
+	flex: 1 1 0;
+}
+
+/* 0 to 9 months, in thirds: under 3, 3 to 6, over 6. */
+.fsbo-speed-zone--fast {
+	background: rgba(70, 160, 100, 0.28);
+}
+
+.fsbo-speed-zone--balanced {
+	background: rgba(200, 160, 40, 0.3);
+}
+
+.fsbo-speed-zone--slow {
+	background: rgba(210, 90, 110, 0.26);
+}
+
+/* A dark dot above the bar and a thin line down through it. */
+.fsbo-speed-marker {
+	position: absolute;
+	top: 0;
+	bottom: -3px;
+	width: 2px;
+	margin-left: -1px;
+	background: #1d2327;
+}
+
+.fsbo-speed-marker::before {
+	content: "";
+	position: absolute;
+	top: -1px;
+	left: 50%;
+	width: 10px;
+	height: 10px;
+	margin-left: -5px;
+	border-radius: 50%;
+	background: #1d2327;
+}
+
+.fsbo-speed-scale {
+	display: flex;
+	margin-top: 0.4em;
+	font-size: 0.8em;
+}
+
+.fsbo-speed-scale span {
+	flex: 1 1 0;
+	text-align: center;
+	opacity: 0.75;
+}
+
+.fsbo-speed-scale strong {
+	display: block;
+	opacity: 1;
+}
+
+.fsbo-speed-caption {
+	margin: 0.3em 0 0;
+	font-weight: 600;
+	text-align: center;
+}
+
+/* ---------- Analysis layout B (Ryan, 2026-12-05) ----------
+   The value range in a tinted band with its reasons beside it, the home facts as chips under it,
+   and the supply meter in its own box beside the stat tiles (2 by 2). One column on phones. */
+.fsbo-az-band {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 0.3em 2em;
+	align-items: center;
+	padding: 1.1em 1.4em;
+	border-radius: 12px;
+	background: #eaf1f8; /* fallback */
+	background: color-mix(in srgb, var(--fsbo-accent, #1f4e79) 9%, #fff);
+}
+
+.fsbo-section .fsbo-az-band h2 {
+	grid-column: 1;
+	margin: 0;
+	font-size: 1.05em;
+	color: var(--fsbo-accent, #1f4e79);
+}
+
+.fsbo-az-band .fsbo-az-range {
+	grid-column: 1;
+	margin: 0;
+	font-size: 2.2em;
+	white-space: nowrap;
+}
+
+.fsbo-az-why {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	padding-left: 1.5em;
+	border-left: 2px solid rgba(0, 0, 0, 0.1);
+}
+
+.fsbo-az-why .fsbo-az-basis {
+	font-size: 0.9em;
+	opacity: 0.8;
+}
+
+.fsbo-az-facts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em;
+	margin: -0.6em 0 1.5em;
+}
+
+.fsbo-az-facts-lead {
+	margin-right: 0.2em;
+	font-weight: 700;
+}
+
+.fsbo-az-fact {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.35em;
+	padding: 0.35em 0.8em;
+	border: 1px solid rgba(0, 0, 0, 0.14);
+	border-radius: 8px;
+	background: #fff;
+	white-space: nowrap;
+}
+
+.fsbo-az-fact b {
+	font-size: 1.1em;
+}
+
+.fsbo-az-fact-unit {
+	font-size: 0.75em;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	opacity: 0.65;
+}
+
+.fsbo-speed-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+	gap: 1em;
+	align-items: stretch;
+	margin: 0 0 0.8em;
+}
+
+.fsbo-speed-meterbox {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding: 1em 1.3em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 12px;
+	margin: 0 0 0.8em;
+}
+
+.fsbo-speed-grid .fsbo-speed-meterbox,
+.fsbo-speed-grid .fsbo-speed-tiles,
+.fsbo-speed-meterbox .fsbo-speed-meter {
+	margin: 0;
+}
+
+.fsbo-speed-grid .fsbo-speed-tiles {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fsbo-speed-meterbox .fsbo-speed-track {
+	padding-top: 40px;
+}
+
+.fsbo-speed-meterbox .fsbo-speed-marker {
+	top: 30px;
+}
+
+.fsbo-speed-meterbox .fsbo-speed-caption {
+	font-size: 1.1em;
+}
+
+/* The label on the marker; near either end it hangs inward. */
+.fsbo-speed-bubble {
+	position: absolute;
+	bottom: calc(100% + 7px);
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 0.15em 0.6em;
+	border-radius: 6px;
+	background: #1d2327;
+	color: #fff;
+	font-size: 0.8em;
+	font-weight: 700;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+
+.fsbo-speed-bubble::after {
+	content: "";
+	position: absolute;
+	top: 100%;
+	left: 50%;
+	margin-left: -5px;
+	border: 5px solid transparent;
+	border-top-color: #1d2327;
+}
+
+.fsbo-speed-bubble--start {
+	left: -6px;
+	transform: none;
+}
+
+.fsbo-speed-bubble--start::after {
+	left: 6px;
+	margin-left: -4px;
+}
+
+.fsbo-speed-bubble--end {
+	left: auto;
+	right: -6px;
+	transform: none;
+}
+
+.fsbo-speed-bubble--end::after {
+	left: auto;
+	right: 6px;
+	margin-right: -4px;
+	margin-left: 0;
+}
+
+/* Narrow by the block's own width, not the screen's: the same blocks sit in the home value tool
+   and the seller dashboard, which are narrower than the analysis page. */
+.fsbo-az-value,
+.fsbo-az-speed {
+	container-type: inline-size;
+}
+
+@container (max-width: 640px) {
+	.fsbo-az-band {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fsbo-az-band .fsbo-az-range {
+		font-size: 1.8em;
+		white-space: normal;
+	}
+
+	.fsbo-az-why {
+		grid-column: 1;
+		grid-row: auto;
+		padding: 0.6em 0 0;
+		border-left: 0;
+		border-top: 2px solid rgba(0, 0, 0, 0.1);
+	}
+
+	.fsbo-speed-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* Zillow link block, near the bottom of the analysis page (moved there 2026-11-13). */
+.fsbo-az-zillow {
+	margin: 1.5em 0 1em;
+	padding-top: 1.25em;
+	border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.fsbo-az-zillow-note {
+	margin: 0 0 0.6em;
+	color: #55554f;
+}
+
+/* ---------- Listing page: photos beside the details (2026-11-13) ----------
+   Ryan found the full-width 16:9 photo too big. On wide screens the photos take ~60% and price,
+   address, facts and a "Message the owner" button sit beside them; on phones they stack. */
+.fsbo-single-top {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1em;
+	align-items: start;
+}
+
+.fsbo-single-summary .fsbo-single-head {
+	margin-top: 0;
+}
+
+.fsbo-single-jump {
+	margin: 1em 0 0;
+}
+
+.fsbo-single-jump .fsbo-button {
+	margin: 0;
+}
+
+@container (min-width: 820px) {
+	.fsbo-single-top {
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		gap: 2em;
+	}
+
+	.fsbo-single-top--nophoto {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fsbo-single-summary .fsbo-facts {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin-top: 1.2em;
+	}
+
+	/* Keep the price and the button in view while scrolling the photos. */
+	.fsbo-single-summary {
+		position: sticky;
+		top: 1.5em;
+	}
+}
+
+/* Themes color links inside post content, some with an ID selector (staging: "#content a" in
+   Additional CSS). :is(#content, html) carries ID weight whether or not #content exists, so the
+   jump button's label stays white on the CTA color without !important. */
+:is(#content, html) .fsbo-single .fsbo-single-jump a.fsbo-button-primary,
+:is(#content, html) .fsbo-single .fsbo-single-jump a.fsbo-button-primary:hover,
+:is(#content, html) .fsbo-single .fsbo-single-jump a.fsbo-button-primary:focus,
+:is(#content, html) .fsbo-single .fsbo-single-jump a.fsbo-button-primary:visited {
+	color: #fff;
+}
+
+/* ---------- Listing page: arrows on the main photo (2026-11-13) ---------- */
+.fsbo-gallery-main {
+	position: relative;
+}
+
+.fsbo-gallery-main:focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 3px;
+}
+
+.fsbo-gallery-arrow {
+	position: absolute;
+	top: 50%;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.92);
+	color: #1d1d1b;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+	cursor: pointer;
+	transform: translateY(-50%);
+	transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.fsbo-gallery-arrow--prev {
+	left: 12px;
+}
+
+.fsbo-gallery-arrow--next {
+	right: 12px;
+}
+
+.fsbo-gallery-arrow--next svg {
+	transform: scaleX(-1);
+}
+
+.fsbo-gallery-arrow:hover {
+	background: #fff;
+	transform: translateY(-50%) scale(1.06);
+}
+
+.fsbo-gallery-arrow:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+}
+
+.fsbo-gallery-count {
+	position: absolute;
+	right: 12px;
+	bottom: 12px;
+	padding: 0.25em 0.7em;
+	border-radius: 999px;
+	background: rgba(0, 0, 0, 0.6);
+	color: #fff;
+	font-size: 0.85em;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fsbo-gallery-arrow,
+	.fsbo-gallery-arrow:hover {
+		transition: none;
+		transform: translateY(-50%);
+	}
+}
+
+/* ---------- Seller dashboard shell, overview, resources and news (0.10.0) ----------
+   Everything is scoped to .fsbo-dashboard. Themes color links inside post content ("#content a" on
+   staging), so link-styled buttons and nav items use :is(#content, html) to keep their own color. */
+
+.fsbo-dashboard,
+.fsbo-dash-disclaimer,
+.fsbo-proceeds {
+	/* The Department of Search palette. A market can change the accent with --fsbo-dash-accent
+	   (and --fsbo-dash-accent-dark for hover); nothing here reads the theme's --fsbo-cta. */
+	--fsbo-d-accent: var(--fsbo-dash-accent, #2b4c7e);
+	--fsbo-d-accent-dark: var(--fsbo-dash-accent-dark, #1f3960);
+	--fsbo-d-cream: #f2ebdd;
+	--fsbo-d-cream-2: #faf6ee;
+	--fsbo-d-cream-line: #e8dcc4;
+	--fsbo-d-ink: #1d2327;
+	--fsbo-d-muted: #5d6670;
+	--fsbo-d-line: #e2ddd2;
+	--fsbo-d-soft: #faf6ee;
+	--fsbo-d-card: #fff;
+	--fsbo-d-green: #2a7a3b;
+	--fsbo-d-green-bg: #e7f3ea;
+	--fsbo-d-amber: #9a6200;
+	--fsbo-d-amber-bg: #fdf1dc;
+	--fsbo-d-red: #a32020;
+	--fsbo-d-red-bg: #fbe9e9;
+	--fsbo-d-head: Oswald, "Arial Narrow", sans-serif;
+	--fsbo-d-body: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.fsbo-dashboard .fsbo-dash-shell {
+	display: grid;
+	gap: 1em;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.fsbo-dashboard .fsbo-dash-main {
+	min-width: 0;
+}
+
+/* Narrow: the menu is a scrolling row of pills above the content. */
+.fsbo-dashboard .fsbo-dash-side nav {
+	display: flex;
+	gap: 0.4em;
+	overflow-x: auto;
+	padding-bottom: 0.3em;
+}
+
+.fsbo-dashboard .fsbo-nav-group,
+.fsbo-dashboard .fsbo-nav-sep {
+	display: none;
+}
+
+.fsbo-dashboard .fsbo-nav-item {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.55em;
+	margin: 0;
+	padding: 0.55em 0.9em;
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	text-align: left;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.fsbo-dashboard .fsbo-nav-item:hover,
+.fsbo-dashboard .fsbo-nav-item:focus-visible {
+	background: var(--fsbo-d-soft);
+	color: inherit;
+}
+
+.fsbo-dashboard .fsbo-nav-item:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item,
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item:visited {
+	color: inherit;
+	text-decoration: none;
+}
+
+.fsbo-dashboard .fsbo-nav-item[aria-current="page"],
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item[aria-current="page"],
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item[aria-current="page"]:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item[aria-current="page"]:focus {
+	border-color: var(--fsbo-d-accent);
+	background: var(--fsbo-d-accent);
+	color: #fff;
+}
+
+.fsbo-dashboard .fsbo-nav-ico {
+	width: 1.2em;
+	text-align: center;
+	opacity: 0.8;
+}
+
+.fsbo-dashboard .fsbo-nav-badge {
+	margin-left: auto;
+}
+
+/* Themes style <button> (centered, wrapping text, big padding); the label must stay on one line, left-aligned. */
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item {
+	justify-content: flex-start;
+	text-align: left;
+	white-space: nowrap;
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+.fsbo-dashboard .fsbo-nav-label {
+	white-space: nowrap;
+}
+
+.fsbo-dashboard .fsbo-todo-where {
+	display: block;
+	font-size: 0.78em;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--fsbo-d-accent);
+}
+
+@container (min-width: 900px) {
+	.fsbo-dashboard .fsbo-dash-shell {
+		gap: 1.75em;
+		grid-template-columns: 220px minmax(0, 1fr);
+	}
+
+	.fsbo-dashboard .fsbo-dash-side {
+		position: sticky;
+		top: 1em;
+		align-self: start;
+	}
+
+	.fsbo-dashboard .fsbo-dash-side nav {
+		flex-direction: column;
+		gap: 2px;
+		overflow: visible;
+	}
+
+	.fsbo-dashboard .fsbo-nav-item {
+		width: 100%;
+		border-color: transparent;
+	}
+
+	:is(#content, html) .fsbo-dashboard .fsbo-nav-item {
+		padding: 0.55em 0.75em;
+	}
+
+	.fsbo-dashboard .fsbo-nav-group {
+		display: block;
+		margin: 0.7em 0.9em 0.2em;
+		font-size: 0.78em;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--fsbo-d-muted);
+	}
+
+	.fsbo-dashboard .fsbo-nav-sep {
+		display: block;
+		height: 1px;
+		margin: 0.6em 0.3em;
+		background: var(--fsbo-d-line);
+	}
+}
+
+/* Headings, cards, shared bits */
+.fsbo-dashboard .fsbo-dash-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 0.8em;
+	margin: 0 0 1.1em;
+}
+
+.fsbo-dashboard .fsbo-dash-title {
+	margin: 0;
+	font-size: 1.7em;
+	line-height: 1.2;
+}
+
+.fsbo-dashboard .fsbo-dash-sub {
+	margin: 0.25em 0 0;
+	color: var(--fsbo-d-muted);
+}
+
+.fsbo-dashboard .fsbo-card {
+	padding: 1.1em;
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 10px;
+	background: transparent;
+}
+
+.fsbo-dashboard .fsbo-card-title {
+	margin: 0 0 0.6em;
+	font-size: 1.15em;
+	line-height: 1.3;
+}
+
+.fsbo-dashboard .fsbo-card-more {
+	margin: 0.7em 0 0;
+}
+
+.fsbo-dashboard .fsbo-dash-body .fsbo-button {
+	margin-bottom: 0;
+}
+
+/* Status pills */
+.fsbo-dashboard .fsbo-status {
+	border-color: transparent;
+	background: rgba(0, 0, 0, 0.07);
+	color: var(--fsbo-d-muted);
+	font-size: 0.75em;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	font-weight: 700;
+}
+
+.fsbo-dashboard .fsbo-status-publish,
+.fsbo-dashboard .fsbo-status-fsbo_under_contract,
+.fsbo-dashboard .fsbo-status-fsbo_sold {
+	background: var(--fsbo-d-green-bg);
+	color: var(--fsbo-d-green);
+}
+
+.fsbo-dashboard .fsbo-status-pending,
+.fsbo-dashboard .fsbo-status-fsbo_awaiting_payment,
+.fsbo-dashboard .fsbo-status-fsbo_paused {
+	background: var(--fsbo-d-amber-bg);
+	color: var(--fsbo-d-amber);
+}
+
+.fsbo-dashboard .fsbo-status-fsbo_rejected,
+.fsbo-dashboard .fsbo-status-fsbo_expired {
+	background: var(--fsbo-d-red-bg);
+	color: var(--fsbo-d-red);
+}
+
+/* My listings rows as cards */
+.fsbo-dashboard .fsbo-dash-row {
+	border-radius: 10px;
+	border-color: var(--fsbo-d-line);
+}
+
+.fsbo-dashboard .fsbo-row-price {
+	font-weight: 700;
+}
+
+/* Featured listing */
+.fsbo-dashboard .fsbo-feat {
+	display: grid;
+	gap: 1.1em;
+	grid-template-columns: minmax(0, 1fr);
+	margin: 0 0 1.1em;
+}
+
+.fsbo-dashboard .fsbo-feat-photo {
+	align-self: start;
+	position: relative;
+	overflow: hidden;
+	min-height: 180px;
+	border-radius: 8px;
+	background: var(--fsbo-d-soft);
+}
+
+.fsbo-dashboard .fsbo-feat-photo img,
+.fsbo-dashboard .fsbo-feat-photo .fsbo-noimg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	min-height: 180px;
+	max-height: 280px;
+	object-fit: cover;
+	border-radius: 0;
+}
+
+.fsbo-dashboard .fsbo-feat-count {
+	position: absolute;
+	bottom: 8px;
+	left: 8px;
+	padding: 2px 8px;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.6);
+	color: #fff;
+	font-size: 0.78em;
+}
+
+.fsbo-dashboard .fsbo-feat-info > * {
+	margin: 0;
+}
+
+.fsbo-dashboard .fsbo-feat-title {
+	margin-top: 0.35em;
+	font-size: 1.35em;
+	line-height: 1.25;
+}
+
+.fsbo-dashboard .fsbo-feat-address,
+.fsbo-dashboard .fsbo-feat-facts {
+	color: var(--fsbo-d-muted);
+	font-size: 0.95em;
+}
+
+.fsbo-dashboard .fsbo-feat-price {
+	margin-top: 0.15em;
+	font-size: 1.7em;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.fsbo-dashboard .fsbo-feat-note {
+	margin-top: 0.4em;
+	font-size: 0.95em;
+	color: var(--fsbo-d-muted);
+}
+
+.fsbo-dashboard .fsbo-feat-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	margin-top: 0.9em;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-feat-actions a.fsbo-button,
+:is(#content, html) .fsbo-dashboard .fsbo-todo-go,
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head a.fsbo-button {
+	color: inherit;
+	text-decoration: none;
+}
+
+@container (min-width: 700px) {
+	.fsbo-dashboard .fsbo-feat {
+		grid-template-columns: 240px minmax(0, 1fr);
+	}
+}
+
+/* Status stepper */
+.fsbo-dashboard .fsbo-stages {
+	display: flex;
+	margin: 0.9em 0 0.2em;
+	padding: 0;
+	list-style: none;
+}
+
+.fsbo-dashboard .fsbo-stages li {
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0;
+	margin: 0;
+	padding-top: 22px;
+	color: var(--fsbo-d-muted);
+	font-size: 0.78em;
+	text-align: center;
+	line-height: 1.25;
+}
+
+.fsbo-dashboard .fsbo-stages li::before {
+	content: "";
+	position: absolute;
+	top: 6px;
+	left: 50%;
+	z-index: 1;
+	width: 12px;
+	height: 12px;
+	margin-left: -6px;
+	border-radius: 50%;
+	background: var(--fsbo-d-line);
+}
+
+.fsbo-dashboard .fsbo-stages li::after {
+	content: "";
+	position: absolute;
+	top: 11px;
+	left: -50%;
+	width: 100%;
+	height: 2px;
+	background: var(--fsbo-d-line);
+}
+
+.fsbo-dashboard .fsbo-stages li:first-child::after {
+	display: none;
+}
+
+.fsbo-dashboard .fsbo-stages li.is-done {
+	color: inherit;
+}
+
+.fsbo-dashboard .fsbo-stages li.is-done::before,
+.fsbo-dashboard .fsbo-stages li.is-done::after,
+.fsbo-dashboard .fsbo-stages li.is-now::before,
+.fsbo-dashboard .fsbo-stages li.is-now::after {
+	background: var(--fsbo-d-green);
+}
+
+.fsbo-dashboard .fsbo-stages li.is-now {
+	color: var(--fsbo-d-green);
+	font-weight: 700;
+}
+
+.fsbo-dashboard .fsbo-stages li.is-now::before {
+	box-shadow: 0 0 0 4px var(--fsbo-d-green-bg);
+}
+
+/* Stat tiles */
+.fsbo-dashboard .fsbo-stats {
+	display: grid;
+	gap: 0.8em;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin: 0 0 1.1em;
+}
+
+@container (min-width: 700px) {
+	.fsbo-dashboard .fsbo-stats {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+.fsbo-dashboard .fsbo-stat {
+	padding: 0.9em 1em;
+}
+
+.fsbo-dashboard .fsbo-stat b {
+	display: block;
+	font-size: 1.9em;
+	line-height: 1.15;
+}
+
+.fsbo-dashboard .fsbo-stat small {
+	color: var(--fsbo-d-muted);
+	font-size: 0.85em;
+}
+
+.fsbo-dashboard .fsbo-delta {
+	display: block;
+	color: var(--fsbo-d-green);
+	font-size: 0.85em;
+	font-weight: 600;
+}
+
+.fsbo-dashboard .fsbo-stat.is-warn {
+	border-color: var(--fsbo-d-amber);
+	background: var(--fsbo-d-amber-bg);
+}
+
+.fsbo-dashboard .fsbo-stat.is-warn .fsbo-delta {
+	color: var(--fsbo-d-amber);
+}
+
+/* Two-column rows */
+.fsbo-dashboard .fsbo-two {
+	display: grid;
+	gap: 1.1em;
+	grid-template-columns: minmax(0, 1fr);
+	margin: 0 0 1.1em;
+}
+
+@container (min-width: 760px) {
+	.fsbo-dashboard .fsbo-two {
+		grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+	}
+}
+
+/* To-do list */
+.fsbo-dashboard .fsbo-todo {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.fsbo-dashboard .fsbo-todo li {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.7em;
+	margin: 0;
+	padding: 0.7em 0;
+	border-top: 1px solid var(--fsbo-d-line);
+}
+
+.fsbo-dashboard .fsbo-todo li:first-child {
+	border-top: 0;
+}
+
+.fsbo-dashboard .fsbo-todo-box {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin-top: 0.2em;
+	border: 2px solid var(--fsbo-d-line);
+	border-radius: 5px;
+}
+
+.fsbo-dashboard .fsbo-todo-text {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.fsbo-dashboard .fsbo-todo-why {
+	display: block;
+	color: var(--fsbo-d-muted);
+	font-size: 0.88em;
+}
+
+.fsbo-dashboard .fsbo-todo-go {
+	flex: none;
+	padding: 0.4em 0.8em;
+	font-size: 0.88em;
+}
+
+/* Latest messages */
+.fsbo-dashboard .fsbo-msg {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.7em;
+	width: 100%;
+	margin: 0;
+	padding: 0.65em 0;
+	border: 0;
+	border-top: 1px solid var(--fsbo-d-line);
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.fsbo-dashboard .fsbo-msg:hover,
+.fsbo-dashboard .fsbo-msg:focus {
+	background: transparent;
+	color: inherit;
+}
+
+.fsbo-dashboard .fsbo-msg:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.fsbo-dashboard .fsbo-card-title + .fsbo-msg {
+	border-top: 0;
+}
+
+.fsbo-dashboard .fsbo-av {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 50%;
+	background: var(--fsbo-d-soft);
+	color: var(--fsbo-d-accent);
+	font-size: 0.85em;
+	font-weight: 700;
+}
+
+.fsbo-dashboard .fsbo-msg-text {
+	display: block;
+	min-width: 0;
+}
+
+.fsbo-dashboard .fsbo-msg-name,
+.fsbo-dashboard .fsbo-msg-prev {
+	display: block;
+}
+
+.fsbo-dashboard .fsbo-msg-prev {
+	overflow: hidden;
+	color: var(--fsbo-d-muted);
+	font-size: 0.88em;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.fsbo-dashboard .fsbo-msg.is-unread .fsbo-msg-name {
+	font-weight: 700;
+}
+
+.fsbo-dashboard .fsbo-dot {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 6px;
+	border-radius: 50%;
+	background: var(--fsbo-d-red);
+}
+
+/* Guides */
+.fsbo-dashboard .fsbo-for-you {
+	background: var(--fsbo-d-soft);
+}
+
+.fsbo-dashboard .fsbo-guides {
+	display: grid;
+	gap: 0.9em;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 560px) {
+	.fsbo-dashboard .fsbo-guides {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.fsbo-dashboard .fsbo-two-wide .fsbo-guides {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@container (min-width: 1000px) {
+	.fsbo-dashboard .fsbo-two-wide .fsbo-guides {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.fsbo-dashboard .fsbo-guide {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3em;
+	color: inherit;
+	text-decoration: none;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-guide,
+:is(#content, html) .fsbo-dashboard .fsbo-guide:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-guide:visited,
+:is(#content, html) .fsbo-dashboard .fsbo-mini-news a,
+:is(#content, html) .fsbo-dashboard .fsbo-mini-news a:visited {
+	color: inherit;
+	text-decoration: none;
+}
+
+.fsbo-dashboard .fsbo-guide:hover .fsbo-guide-h {
+	text-decoration: underline;
+}
+
+.fsbo-dashboard .fsbo-guide-k {
+	color: var(--fsbo-d-accent);
+	font-size: 0.75em;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.fsbo-dashboard .fsbo-guide-h {
+	font-size: 1.05em;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.fsbo-dashboard .fsbo-guide-p {
+	color: var(--fsbo-d-muted);
+	font-size: 0.9em;
+}
+
+.fsbo-dashboard .fsbo-guide-meta {
+	margin-top: auto;
+	color: var(--fsbo-d-muted);
+	font-size: 0.82em;
+}
+
+.fsbo-dashboard .fsbo-guides-grid {
+	gap: 1em;
+}
+
+@container (min-width: 560px) {
+	.fsbo-dashboard .fsbo-guides-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@container (min-width: 960px) {
+	.fsbo-dashboard .fsbo-guides-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.fsbo-dashboard .fsbo-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	margin: 0 0 1.1em;
+}
+
+.fsbo-dashboard .fsbo-chip {
+	margin: 0;
+	padding: 0.4em 0.95em;
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 999px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 0.92em;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.fsbo-dashboard .fsbo-chip:hover,
+.fsbo-dashboard .fsbo-chip:focus {
+	background: var(--fsbo-d-soft);
+	color: inherit;
+}
+
+.fsbo-dashboard .fsbo-chip:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.fsbo-dashboard .fsbo-chip[aria-pressed="true"],
+.fsbo-dashboard .fsbo-chip[aria-pressed="true"]:hover,
+.fsbo-dashboard .fsbo-chip[aria-pressed="true"]:focus {
+	border-color: var(--fsbo-d-accent);
+	background: var(--fsbo-d-accent);
+	color: #fff;
+}
+
+/* News */
+.fsbo-dashboard .fsbo-mini-news a {
+	display: block;
+	padding: 0.6em 0;
+	border-top: 1px solid var(--fsbo-d-line);
+	color: inherit;
+	text-decoration: none;
+}
+
+.fsbo-dashboard .fsbo-mini-news .fsbo-card-title + a {
+	border-top: 0;
+}
+
+.fsbo-dashboard .fsbo-mini-news a span {
+	display: block;
+	color: var(--fsbo-d-muted);
+	font-size: 0.85em;
+}
+
+.fsbo-dashboard .fsbo-news {
+	padding: 1em 0;
+	border-top: 1px solid var(--fsbo-d-line);
+}
+
+.fsbo-dashboard .fsbo-news:first-child {
+	border-top: 0;
+	padding-top: 0.2em;
+}
+
+.fsbo-dashboard .fsbo-news h3 {
+	margin: 0.15em 0 0;
+	font-size: 1.1em;
+}
+
+.fsbo-dashboard .fsbo-news-date {
+	color: var(--fsbo-d-muted);
+	font-size: 0.85em;
+}
+
+.fsbo-dashboard .fsbo-news-excerpt {
+	margin: 0.3em 0 0;
+	font-size: 0.95em;
+}
+
+.fsbo-dashboard .fsbo-news-note {
+	margin-top: 0.6em;
+	padding: 0.55em 0.8em;
+	border-left: 3px solid var(--fsbo-d-accent);
+	background: var(--fsbo-d-soft);
+	font-size: 0.92em;
+}
+
+.fsbo-dashboard .fsbo-news-note b {
+	color: var(--fsbo-d-accent);
+}
+
+/* Narrow embeds: the to-do button drops under its text instead of squeezing it. */
+@container (max-width: 520px) {
+	.fsbo-dashboard .fsbo-todo li {
+		flex-wrap: wrap;
+	}
+
+	.fsbo-dashboard .fsbo-todo-text {
+		flex-basis: calc(100% - 32px);
+	}
+
+	.fsbo-dashboard .fsbo-todo-go {
+		margin-left: 28px;
+	}
+}
+
+/* Disclaimer under the dashboard. It sits outside .fsbo-dashboard, so it is scoped on its own class. */
+.fsbo-dash-disclaimer {
+	margin: 2em 0 0;
+	padding-top: 1em;
+	border-top: 1px solid var(--fsbo-d-line);
+	color: var(--fsbo-d-muted);
+	font-size: 0.85em;
+}
+
+.fsbo-dash-disclaimer p {
+	max-width: 70ch;
+	margin: 0 0 0.6em;
+}
+
+/* ---------- Net-proceeds calculator (0.10.1) ----------
+   Everything is scoped to .fsbo-proceeds. Same card look as the dashboard; works down to 375px. */
+
+.fsbo-proceeds {
+	box-sizing: border-box;
+	max-width: 40em;
+	margin: 1.5em 0;
+	padding: 1.1em;
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 10px;
+}
+
+.fsbo-proceeds *,
+.fsbo-proceeds *::before,
+.fsbo-proceeds *::after {
+	box-sizing: border-box;
+}
+
+.fsbo-proceeds .fsbo-proceeds-title {
+	margin: 0 0 0.7em;
+	font-size: 1.15em;
+	line-height: 1.3;
+}
+
+.fsbo-proceeds .fsbo-proceeds-form {
+	display: grid;
+	gap: 0.8em;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.fsbo-proceeds .fsbo-proceeds-field label {
+	display: block;
+	margin: 0 0 0.25em;
+	font-size: 0.92em;
+	font-weight: 600;
+}
+
+.fsbo-proceeds .fsbo-proceeds-input {
+	display: flex;
+	align-items: center;
+	gap: 0.4em;
+}
+
+.fsbo-proceeds .fsbo-proceeds-input input[type="text"] {
+	flex: 1 1 auto;
+	width: 100%;
+	min-width: 0;
+	margin: 0;
+	padding: 0.5em 0.6em;
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	line-height: 1.3;
+}
+
+.fsbo-proceeds .fsbo-proceeds-input input[type="text"]:focus-visible {
+	outline: 2px solid var(--fsbo-d-accent);
+	outline-offset: 1px;
+}
+
+.fsbo-proceeds .fsbo-proceeds-input span {
+	color: var(--fsbo-d-muted);
+}
+
+.fsbo-proceeds .fsbo-proceeds-field small {
+	display: block;
+	margin-top: 0.25em;
+	color: var(--fsbo-d-muted);
+}
+
+.fsbo-proceeds .fsbo-proceeds-checks {
+	margin: 0.9em 0 0;
+}
+
+.fsbo-proceeds .fsbo-proceeds-check {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5em;
+	margin: 0.3em 0;
+	cursor: pointer;
+}
+
+.fsbo-proceeds .fsbo-proceeds-check input {
+	flex: 0 0 auto;
+	margin: 0.25em 0 0;
+}
+
+.fsbo-proceeds .fsbo-proceeds-out {
+	margin-top: 1em;
+}
+
+.fsbo-proceeds .fsbo-proceeds-empty {
+	margin: 0;
+	color: var(--fsbo-d-muted);
+}
+
+.fsbo-proceeds .fsbo-proceeds-table {
+	width: 100%;
+	margin: 0;
+	border-collapse: collapse;
+	border: 0;
+	font-size: 0.95em;
+}
+
+.fsbo-proceeds .fsbo-proceeds-table th,
+.fsbo-proceeds .fsbo-proceeds-table td {
+	padding: 0.45em 0;
+	border: 0;
+	border-bottom: 1px solid var(--fsbo-d-line);
+	background: transparent;
+	text-align: left;
+	font-weight: 400;
+	vertical-align: baseline;
+}
+
+.fsbo-proceeds .fsbo-proceeds-table td {
+	text-align: right;
+	white-space: nowrap;
+	padding-left: 0.8em;
+	font-variant-numeric: tabular-nums;
+}
+
+.fsbo-proceeds .fsbo-proceeds-table th small {
+	color: var(--fsbo-d-muted);
+}
+
+.fsbo-proceeds .fsbo-proceeds-net {
+	margin: 0.8em 0 0;
+	padding: 0.7em 0.9em;
+	border-radius: 8px;
+	background: var(--fsbo-d-cream-2);
+	font-size: 1.1em;
+}
+
+.fsbo-proceeds .fsbo-proceeds-net strong {
+	font-size: 1.25em;
+	font-variant-numeric: tabular-nums;
+}
+
+.fsbo-proceeds .fsbo-proceeds-net.is-negative strong {
+	color: #a32020;
+}
+
+.fsbo-proceeds .fsbo-proceeds-note {
+	margin: 0.8em 0 0;
+	color: var(--fsbo-d-muted);
+	font-size: 0.88em;
+}
+
+@media (min-width: 640px) {
+	.fsbo-proceeds .fsbo-proceeds-form {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.fsbo-dashboard .fsbo-proceeds {
+	max-width: none;
+	margin: 1.2em 0 0;
+}
+
+.fsbo-dashboard .fsbo-callout {
+	margin: 1em 0 0;
+	padding: 0.75em 0.9em;
+	border: 1px solid #f0d9a8;
+	border-radius: 8px;
+	background: var(--fsbo-d-amber-bg);
+	font-size: 0.92em;
+}
+
+/* ---------- Dashboard look: palette, fonts, buttons (0.10.1) ----------
+   Matches the approved mockup. Scoped to .fsbo-dashboard, the disclaimer and the calculator.
+   :is(#content, html) lifts specificity above theme button, link and heading rules. */
+
+.fsbo-dashboard {
+	margin-top: 0;
+	/* Everything in the builder that used the theme accent now follows the dashboard accent. */
+	--fsbo-accent: var(--fsbo-d-accent);
+	--fsbo-cta: var(--fsbo-d-accent);
+	--fsbo-cta-dark: var(--fsbo-d-accent-dark);
+}
+
+:is(#content, html) .fsbo-dashboard,
+:is(#content, html) .fsbo-dash-disclaimer,
+:is(#content, html) .fsbo-proceeds {
+	color: var(--fsbo-d-ink);
+	font-family: var(--fsbo-d-body);
+	font-size: 16px;
+	line-height: 1.5;
+	letter-spacing: normal;
+}
+
+/* The legal note under the dashboard: a calm full-width card with an amber edge, like the guides' attorney notice,
+   instead of loose body text in a narrow column (0.21.2). After the reset above so it wins. */
+:is(#content, html) .fsbo-dash-disclaimer {
+	margin: 1.5em 0 0;
+	padding: 1em 1.25em;
+	border: 1px solid var(--fsbo-d-line);
+	border-left: 4px solid var(--fsbo-d-amber);
+	border-radius: 10px;
+	background: var(--fsbo-d-soft);
+	color: var(--fsbo-d-muted);
+	font-size: 14px;
+	line-height: 1.55;
+}
+
+:is(#content, html) .fsbo-dash-disclaimer p {
+	max-width: none;
+	margin: 0 0 0.5em;
+	color: inherit;
+	font-size: inherit;
+}
+
+:is(#content, html) .fsbo-dash-disclaimer p:last-child {
+	margin-bottom: 0;
+}
+
+:is(#content, html) .fsbo-dash-disclaimer strong {
+	color: var(--fsbo-d-ink);
+}
+
+:is(#content, html) .fsbo-dashboard :is(p, li, label, legend, span, small, td, th, a, b, strong, select, textarea, input, button, summary) {
+	font-family: var(--fsbo-d-body);
+	letter-spacing: normal;
+}
+
+/* Oswald 500: greeting and view headings, card titles, stat numbers, prices, builder step titles. */
+:is(#content, html) .fsbo-dashboard :is(h1, h2, h3, .fsbo-dash-title, .fsbo-card-title, .fsbo-stat b, .fsbo-feat-price, .fsbo-row-price, .fsbo-step-title, .fsbo-feat-title),
+:is(#content, html) .fsbo-proceeds .fsbo-proceeds-title,
+:is(#content, html) .fsbo-proceeds .fsbo-proceeds-net strong {
+	font-family: var(--fsbo-d-head);
+	font-weight: 500;
+	letter-spacing: 0.02em;
+	text-transform: none;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-dash-title {
+	font-size: 30px;
+	line-height: 1.2;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-card-title {
+	font-size: 19px;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-stat b {
+	font-size: 28px;
+	line-height: 1.2;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-feat-price {
+	font-size: 28px;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-row-price {
+	font-size: 20px;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-step-title {
+	font-size: 22px;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-guide-h,
+:is(#content, html) .fsbo-dashboard .fsbo-news h3 {
+	font-family: var(--fsbo-d-head);
+	font-weight: 500;
+	font-size: 18px;
+	text-transform: none;
+}
+
+/* Links in the dashboard are navy, not the theme's orange. */
+:is(#content, html) .fsbo-dashboard a:not(.fsbo-button):not(.fsbo-nav-item):not(.fsbo-guide):not(.fsbo-todo-go) {
+	color: var(--fsbo-d-accent);
+}
+
+/* Sidebar: navy filled when current, cream on hover. */
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item {
+	box-sizing: border-box;
+	border-color: var(--fsbo-d-line);
+	border-radius: 8px;
+	color: var(--fsbo-d-ink);
+	font-size: 16px;
+	font-weight: 600;
+	text-transform: none;
+	letter-spacing: normal;
+	box-shadow: none;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item:focus-visible {
+	background: var(--fsbo-d-cream-2);
+	color: var(--fsbo-d-ink);
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item[aria-current="page"],
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item[aria-current="page"]:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-nav-item[aria-current="page"]:focus {
+	border-color: var(--fsbo-d-accent);
+	background: var(--fsbo-d-accent);
+	color: #fff;
+}
+
+/* Wide sidebar: plain rows like the mockup; only the current item is filled. */
+@container (min-width: 900px) {
+	:is(#content, html) .fsbo-dashboard .fsbo-nav-item:not([aria-current="page"]) {
+		border-color: transparent;
+	}
+}
+
+/* Cards. */
+.fsbo-dashboard .fsbo-card {
+	padding: 18px;
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 10px;
+	background: var(--fsbo-d-card);
+}
+
+.fsbo-dashboard .fsbo-card.fsbo-for-you,
+.fsbo-dashboard .fsbo-for-you {
+	border-color: var(--fsbo-d-cream-line);
+	background: var(--fsbo-d-cream-2);
+}
+
+.fsbo-dashboard .fsbo-dash-row {
+	border-color: var(--fsbo-d-line);
+	background: var(--fsbo-d-card);
+}
+
+.fsbo-dashboard .fsbo-stat {
+	padding: 14px 16px;
+}
+
+/* Status pills: green live, amber in review, grey draft, red rejected. */
+.fsbo-dashboard .fsbo-status {
+	padding: 2px 10px;
+	border: 0;
+	border-radius: 99px;
+	background: #eef0f3;
+	color: var(--fsbo-d-muted);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.fsbo-dashboard .fsbo-status-publish,
+.fsbo-dashboard .fsbo-status-fsbo_under_contract,
+.fsbo-dashboard .fsbo-status-fsbo_sold {
+	background: var(--fsbo-d-green-bg);
+	color: var(--fsbo-d-green);
+}
+
+.fsbo-dashboard .fsbo-status-pending,
+.fsbo-dashboard .fsbo-status-fsbo_awaiting_payment,
+.fsbo-dashboard .fsbo-status-fsbo_paused {
+	background: var(--fsbo-d-amber-bg);
+	color: var(--fsbo-d-amber);
+}
+
+.fsbo-dashboard .fsbo-status-fsbo_rejected,
+.fsbo-dashboard .fsbo-status-fsbo_expired {
+	background: var(--fsbo-d-red-bg);
+	color: var(--fsbo-d-red);
+}
+
+/* Buttons: primary navy filled, secondary white with a navy border, danger a red outline. */
+:is(#content, html) .fsbo-dashboard .fsbo-button,
+:is(#content, html) .fsbo-dashboard a.fsbo-button,
+:is(#content, html) .fsbo-dashboard a.fsbo-button:visited,
+:is(#content, html) .fsbo-dashboard button.fsbo-button {
+	display: inline-block;
+	margin: 0 6px 6px 0;
+	padding: 8px 14px;
+	border: 1px solid var(--fsbo-d-accent);
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: none;
+	color: var(--fsbo-d-accent);
+	font-family: var(--fsbo-d-body);
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: normal;
+	line-height: 1.3;
+	text-decoration: none;
+	text-shadow: none;
+	text-transform: none;
+	cursor: pointer;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-button:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-button:focus,
+:is(#content, html) .fsbo-dashboard .fsbo-button:active {
+	border-color: var(--fsbo-d-accent);
+	background: var(--fsbo-d-cream-2);
+	color: var(--fsbo-d-accent);
+	filter: none;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-button-primary,
+:is(#content, html) .fsbo-dashboard button.fsbo-button-primary,
+:is(#content, html) .fsbo-dashboard a.fsbo-button-primary,
+:is(#content, html) .fsbo-dashboard a.fsbo-button-primary:visited {
+	border-color: var(--fsbo-d-accent);
+	background: var(--fsbo-d-accent);
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-button-primary:hover,
+:is(#content, html) .fsbo-dashboard button.fsbo-button-primary:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-button-primary:focus,
+:is(#content, html) .fsbo-dashboard button.fsbo-button-primary:focus,
+:is(#content, html) .fsbo-dashboard .fsbo-button-primary:active {
+	border-color: var(--fsbo-d-accent-dark);
+	background: var(--fsbo-d-accent-dark);
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-button-danger {
+	border-color: var(--fsbo-d-red);
+	background: #fff;
+	color: var(--fsbo-d-red);
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-button-danger:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-button-danger:focus,
+:is(#content, html) .fsbo-dashboard .fsbo-button-danger:active {
+	border-color: var(--fsbo-d-red);
+	background: var(--fsbo-d-red-bg);
+	color: var(--fsbo-d-red);
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-button[disabled] {
+	opacity: 0.5;
+	cursor: default;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-button:focus-visible,
+:is(#content, html) .fsbo-dashboard .fsbo-linkbutton:focus-visible {
+	outline: 2px solid var(--fsbo-d-accent);
+	outline-offset: 2px;
+}
+
+/* Text-style buttons ("Save and finish later", "My listings", "All seller resources"). */
+:is(#content, html) .fsbo-dashboard .fsbo-linkbutton {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--fsbo-d-accent);
+	font-family: var(--fsbo-d-body);
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: normal;
+	text-decoration: underline;
+	text-transform: none;
+	cursor: pointer;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-linkbutton:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-linkbutton:focus {
+	background: none;
+	color: var(--fsbo-d-accent-dark);
+}
+
+/* Builder: step rail, progress, form controls. */
+.fsbo-dashboard .fsbo-wizard {
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 10px;
+	box-shadow: none;
+	background: var(--fsbo-d-card);
+}
+
+.fsbo-dashboard .fsbo-wizard-rail {
+	background: var(--fsbo-d-cream-2);
+	border-right-color: var(--fsbo-d-line);
+}
+
+.fsbo-dashboard .fsbo-step:not(:last-child)::after {
+	background: var(--fsbo-d-line);
+}
+
+.fsbo-dashboard .fsbo-step.is-done:not(:last-child)::after {
+	background: var(--fsbo-d-accent);
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-step-link,
+:is(#content, html) .fsbo-dashboard button.fsbo-step-link:hover,
+:is(#content, html) .fsbo-dashboard button.fsbo-step-link:focus {
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--fsbo-d-ink);
+	font-size: 15px;
+	font-weight: 600;
+	text-transform: none;
+	letter-spacing: normal;
+}
+
+.fsbo-dashboard .fsbo-step-mark {
+	border-color: var(--fsbo-d-line);
+	color: var(--fsbo-d-muted);
+}
+
+.fsbo-dashboard .fsbo-step.is-done .fsbo-step-mark {
+	border-color: var(--fsbo-d-accent);
+	background: var(--fsbo-d-accent);
+	color: #fff;
+}
+
+.fsbo-dashboard .fsbo-step.is-current .fsbo-step-mark {
+	border-color: var(--fsbo-d-accent);
+	box-shadow: 0 0 0 3px var(--fsbo-d-cream);
+	color: var(--fsbo-d-accent);
+}
+
+.fsbo-dashboard .fsbo-step.is-current .fsbo-step-label {
+	color: var(--fsbo-d-accent);
+	font-weight: 700;
+}
+
+.fsbo-dashboard .fsbo-step-progress {
+	accent-color: var(--fsbo-d-accent);
+}
+
+.fsbo-dashboard .fsbo-step-title {
+	border-left-color: var(--fsbo-d-accent);
+}
+
+.fsbo-dashboard .fsbo-step-nav {
+	border-top-color: var(--fsbo-d-line);
+}
+
+.fsbo-dashboard .fsbo-step-count {
+	color: var(--fsbo-d-muted);
+}
+
+:is(#content, html) .fsbo-dashboard :is(input[type="text"], input[type="email"], input[type="number"], input[type="tel"], input[type="url"], input[type="password"], input[type="datetime-local"], input[type="search"], select, textarea) {
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 6px;
+	background-color: #fff;
+	box-shadow: none;
+	color: var(--fsbo-d-ink);
+	font-family: var(--fsbo-d-body);
+	font-size: 16px;
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+:is(#content, html) .fsbo-dashboard :is(input, select, textarea):focus {
+	border-color: var(--fsbo-d-accent);
+	outline: 2px solid var(--fsbo-d-cream);
+	box-shadow: none;
+}
+
+.fsbo-dashboard :is(input[type="checkbox"], input[type="radio"]) {
+	accent-color: var(--fsbo-d-accent);
+}
+
+/* Chips. */
+:is(#content, html) .fsbo-dashboard .fsbo-chip {
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 99px;
+	background: #fff;
+	color: var(--fsbo-d-ink);
+	font-size: 14px;
+	font-weight: 600;
+	text-transform: none;
+	letter-spacing: normal;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-chip[aria-pressed="true"],
+:is(#content, html) .fsbo-dashboard .fsbo-chip[aria-pressed="true"]:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-chip[aria-pressed="true"]:focus {
+	border-color: var(--fsbo-d-accent);
+	background: var(--fsbo-d-accent);
+	color: #fff;
+}
+
+/* Inbox safety callout, in the mockup's amber. */
+.fsbo-dashboard .fsbo-callout {
+	margin: 18px 0 0;
+	padding: 12px 14px;
+	border: 1px solid #f0d9a8;
+	border-radius: 8px;
+	background: var(--fsbo-d-amber-bg);
+	color: var(--fsbo-d-ink);
+	font-size: 14px;
+}
+
+/* Disclaimer and calculator share the fonts and palette. */
+.fsbo-dash-disclaimer {
+	color: var(--fsbo-d-muted);
+}
+
+.fsbo-proceeds {
+	background: var(--fsbo-d-card);
+}
+
+:is(#content, html) .fsbo-proceeds .fsbo-proceeds-title {
+	font-size: 19px;
+}
+
+:is(#content, html) .fsbo-proceeds .fsbo-proceeds-net {
+	background: var(--fsbo-d-cream-2);
+	border: 1px solid var(--fsbo-d-cream-line);
+	font-size: 16px;
+}
+
+:is(#content, html) .fsbo-proceeds .fsbo-proceeds-net strong {
+	font-size: 26px;
+}
+
+:is(#content, html) .fsbo-proceeds :is(input, label, small, th, td, p) {
+	font-family: var(--fsbo-d-body);
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+:is(#content, html) .fsbo-proceeds .fsbo-proceeds-input input[type="text"] {
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: none;
+	color: var(--fsbo-d-ink);
+	font-size: 16px;
+}
+
+.fsbo-proceeds .fsbo-proceeds-check input {
+	accent-color: var(--fsbo-d-accent);
+}
+
+/* Themes uppercase links, buttons and headings; keep the dashboard's own text in normal case. The few
+   deliberate uppercase labels (status pills, guide kicker, to-do location, nav group) set it on themselves. */
+:is(#content, html) .fsbo-dashboard :is(a, button, p:not(.fsbo-nav-group), li, label, legend, td, th, summary, h1, h2, h3, h4),
+:is(#content, html) .fsbo-proceeds :is(a, button, p, label, td, th, h3) {
+	text-transform: none;
+	letter-spacing: normal;
+}
+
+:is(#content, html) .fsbo-dashboard :is(h1, h2, h3, .fsbo-dash-title, .fsbo-card-title, .fsbo-guide-h),
+:is(#content, html) .fsbo-proceeds .fsbo-proceeds-title {
+	letter-spacing: 0.02em;
+}
+
+/* ---------- Showings and offers log, and "talk to a listing agent" (0.11.0) ---------- */
+
+.fsbo-dashboard .fsbo-row-extra {
+	display: grid;
+	gap: 0.8em;
+	grid-column: 1 / -1;
+	min-width: 0;
+}
+
+.fsbo-dashboard .fsbo-act {
+	padding: 0.9em 1em 1em;
+	border: 1px solid var(--fsbo-d-cream-line);
+	border-radius: 10px;
+	background: var(--fsbo-d-cream-2);
+}
+
+.fsbo-dashboard .fsbo-act:focus {
+	outline: 2px solid var(--fsbo-d-accent);
+	outline-offset: 2px;
+}
+
+.fsbo-dashboard .fsbo-act-title {
+	margin: 0 0 0.2em;
+	font-size: 1.05em;
+}
+
+.fsbo-dashboard .fsbo-act-totals {
+	margin: 0 0 0.7em;
+	color: var(--fsbo-d-muted);
+	font-size: 0.95em;
+}
+
+.fsbo-dashboard .fsbo-act-btns,
+.fsbo-dashboard .fsbo-act-formbtns,
+.fsbo-dashboard .fsbo-act-promptbtns {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	align-items: center;
+}
+
+.fsbo-dashboard .fsbo-act-prompt {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6em 1em;
+	align-items: center;
+	margin: 0.8em 0 0;
+	padding: 0.7em 0.9em;
+	border: 1px solid var(--fsbo-d-green);
+	border-radius: 8px;
+	background: var(--fsbo-d-green-bg);
+	color: var(--fsbo-d-green);
+}
+
+.fsbo-dashboard .fsbo-act-form {
+	margin: 0.9em 0 0;
+	padding: 0.9em 1em;
+	border: 1px solid var(--fsbo-d-line);
+	border-radius: 8px;
+	background: var(--fsbo-d-card);
+}
+
+.fsbo-dashboard .fsbo-act-formtitle {
+	margin: 0 0 0.6em;
+	font-size: 1em;
+}
+
+.fsbo-dashboard .fsbo-act-fields {
+	display: grid;
+	gap: 0 1em;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 600px) {
+	.fsbo-dashboard .fsbo-act-fields {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.fsbo-dashboard .fsbo-act-form .fsbo-field,
+.fsbo-dashboard .fsbo-agent-form .fsbo-field {
+	margin: 0 0 0.8em;
+}
+
+.fsbo-dashboard .fsbo-act-form :is(input, select, textarea),
+.fsbo-dashboard .fsbo-agent-form :is(input[type="tel"], select, textarea),
+.fsbo-dashboard .fsbo-agent-card select {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: none;
+}
+
+.fsbo-dashboard .fsbo-act-list {
+	margin: 0.9em 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.fsbo-dashboard .fsbo-act-entry {
+	display: grid;
+	gap: 0.2em 0.8em;
+	grid-template-columns: 4.5em minmax(0, 1fr);
+	margin: 0;
+	padding: 0.55em 0;
+	border-top: 1px solid var(--fsbo-d-cream-line);
+}
+
+.fsbo-dashboard .fsbo-act-date {
+	color: var(--fsbo-d-muted);
+	font-size: 0.9em;
+	font-weight: 600;
+}
+
+.fsbo-dashboard .fsbo-act-what small {
+	display: block;
+	color: var(--fsbo-d-muted);
+	font-size: 0.88em;
+}
+
+.fsbo-dashboard .fsbo-act-entrybtns {
+	display: flex;
+	gap: 1em;
+	grid-column: 2;
+}
+
+@container (min-width: 600px) {
+	.fsbo-dashboard .fsbo-act-entry {
+		grid-template-columns: 4.5em minmax(0, 1fr) auto;
+	}
+
+	.fsbo-dashboard .fsbo-act-entrybtns {
+		grid-column: auto;
+	}
+}
+
+.fsbo-dashboard .fsbo-act-public {
+	margin: 0.9em 0 0;
+}
+
+.fsbo-dashboard .fsbo-act-public .fsbo-hint {
+	display: block;
+	margin: 0.2em 0 0 1.7em;
+	color: var(--fsbo-d-muted);
+	font-size: 0.85em;
+}
+
+.fsbo-dashboard .fsbo-agent-link,
+.fsbo-dashboard .fsbo-agent-linkwrap > p {
+	margin: 0;
+}
+
+.fsbo-dashboard .fsbo-agent-thanks {
+	margin: 0;
+	color: var(--fsbo-d-green);
+	font-weight: 600;
+}
+
+.fsbo-dashboard .fsbo-agent-card {
+	margin: 0 0 1.1em;
+	border-color: var(--fsbo-d-cream-line);
+	background: var(--fsbo-d-cream-2);
+}
+
+.fsbo-dashboard .fsbo-agent-facts {
+	margin: 0 0 0.5em;
+	color: var(--fsbo-d-muted);
+	font-weight: 600;
+	font-size: 0.92em;
+}
+
+.fsbo-dashboard .fsbo-agent-body {
+	margin: 0 0 0.9em;
+}
+
+.fsbo-dashboard .fsbo-agent-sum {
+	display: grid;
+	gap: 0.4em 1em;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin: 0 0 1em;
+}
+
+.fsbo-dashboard .fsbo-agent-sum dt {
+	color: var(--fsbo-d-muted);
+	font-size: 0.78em;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.fsbo-dashboard .fsbo-agent-sum dd {
+	margin: 0;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.fsbo-dashboard .fsbo-agent-consent {
+	margin: 0 0 0.9em;
+}
+
+.fsbo-dashboard .fsbo-agent-fine {
+	margin: 0.8em 0 0;
+	color: var(--fsbo-d-muted);
+	font-size: 0.85em;
+}
+
+.fsbo-single-activity {
+	margin: 0.3em 0 0.8em;
+	color: inherit;
+	font-size: 0.95em;
+	font-weight: 600;
+	opacity: 0.8;
+}
+
+/* ---------- Placeholder photo (0.11.0) ---------- */
+
+.fsbo-cover-badge.fsbo-placeholder-badge {
+	right: 0.4em;
+	left: auto;
+}
+
+.fsbo-placeholder-offer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.8em 1em;
+	align-items: center;
+	margin: 0.8em 0 0;
+	padding: 0.8em;
+	border: 1px solid var(--fsbo-d-cream-line, rgba(0, 0, 0, 0.12));
+	border-radius: 8px;
+	background: var(--fsbo-d-cream-2, transparent);
+}
+
+.fsbo-placeholder-offer[hidden] {
+	display: none;
+}
+
+.fsbo-placeholder-offer img {
+	display: block;
+	width: 120px;
+	height: 80px;
+	border-radius: 6px;
+	object-fit: cover;
+}
+
+.fsbo-placeholder-text {
+	display: flex;
+	flex: 1 1 14em;
+	flex-direction: column;
+	gap: 0.3em;
+	align-items: flex-start;
+}
+
+.fsbo-placeholder-text .fsbo-hint {
+	margin: 0 0 0.3em;
+}
+
+.fsbo-single-zillow {
+	margin: 0.2em 0 0.8em;
+	font-size: 0.9em;
+}
+
+.fsbo-single-zillow a {
+	color: inherit;
+	opacity: 0.85;
+}
+
+/* ---------- Import from Zillow (0.12.0) ---------- */
+
+.fsbo-zillow-import {
+	margin: 0 0 1.2em;
+	padding: 0.9em 1em;
+	border: 1px solid var(--fsbo-d-cream-line, rgba(0, 0, 0, 0.12));
+	border-radius: 8px;
+	background: var(--fsbo-d-cream-2, transparent);
+}
+
+.fsbo-zillow-import .fsbo-zl-part {
+	margin: 0.6em 0 0;
+	padding-top: 0.6em;
+	border-top: 1px solid var(--fsbo-d-cream-line, rgba(0, 0, 0, 0.12));
+}
+
+.fsbo-zillow-import p {
+	margin: 0.3em 0;
+}
+
+.fsbo-zillow-import input[type="tel"] {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 20em;
+}
+
+.fsbo-zillow-import .fsbo-zl-dismiss {
+	margin: 0.6em 0 0;
+}
+
+.fsbo-zillow-import .fsbo-zl-preview {
+	box-sizing: border-box;
+	max-height: 17em;
+	margin: 0.4em 0 0.8em;
+	padding: 0.6em 0.8em;
+	overflow-y: auto;
+	border: 1px solid var(--fsbo-d-line, rgba(0, 0, 0, 0.15));
+	border-radius: 6px;
+	background: #fff;
+	font-size: 0.95em;
+	line-height: 1.4;
+	white-space: pre-wrap;
+}
+
+/* ---------- Dashboard: Paperwork tab (links to outside sources; nothing hosted) ---------- */
+
+.fsbo-paper-progress {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6em 1em;
+	align-items: center;
+}
+
+.fsbo-paper-progress progress {
+	flex: 1 1 10em;
+	max-width: 22em;
+	height: 0.7em;
+	accent-color: var(--fsbo-accent, currentColor);
+}
+
+/* Each stage carries --pc (its color) and --pt (a light tint), set inline from the guide. */
+.fsbo-paper-section {
+	--pc: var(--fsbo-d-accent, #2b4c7e);
+	--pt: #eef2f7;
+	margin: 1.6em 0 0;
+}
+
+.fsbo-paper-band {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6em 0.9em;
+	margin: 0 0 0.8em;
+	padding: 0.75em 1em;
+	border-left: 6px solid var(--pc);
+	border-radius: 12px;
+	background: var(--pt);
+}
+
+.fsbo-paper-num {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 2em;
+	height: 2em;
+	border-radius: 50%;
+	background: var(--pc);
+	color: #fff;
+	font-weight: 700;
+}
+
+.fsbo-paper-band-text {
+	flex: 1 1 14em;
+	min-width: 0;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-paper-band h3 {
+	margin: 0;
+	font-size: 1.3em;
+	line-height: 1.2;
+	color: var(--fsbo-d-ink, #1d2327);
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-paper-band-text p {
+	margin: 0.15em 0 0;
+	color: var(--fsbo-d-muted, #5d6670);
+	font-size: 0.92em;
+}
+
+.fsbo-paper-band-progress {
+	display: flex;
+	flex: 0 1 12em;
+	flex-direction: column;
+	gap: 0.25em;
+	min-width: 9em;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-paper-band-progress span,
+:is(#content, html) .fsbo-dashboard .fsbo-paper-band-count {
+	color: var(--pc);
+	font-size: 0.85em;
+	font-weight: 700;
+}
+
+.fsbo-paper-band-progress progress {
+	width: 100%;
+	height: 0.55em;
+	accent-color: var(--pc);
+}
+
+.fsbo-paper-band-complete span::before {
+	content: "\2713  ";
+}
+
+.fsbo-paper-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.fsbo-paper-item {
+	margin: 0 0 0.8em;
+	padding: 0.9em 1.1em;
+	border: 1px solid var(--fsbo-d-line, rgba(0, 0, 0, 0.12));
+	border-left: 5px solid var(--pc);
+	border-radius: 12px;
+	background: var(--fsbo-d-card, #fff);
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+	transition: opacity 0.2s;
+}
+
+.fsbo-paper-item p {
+	margin: 0 0 0.6em;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-paper-title {
+	display: flex;
+	gap: 0.55em;
+	align-items: baseline;
+	margin: 0 0 0.5em;
+	font-weight: 700;
+	font-size: 1.05em;
+	line-height: 1.35;
+}
+
+label.fsbo-paper-title {
+	cursor: pointer;
+}
+
+.fsbo-paper-title input[type="checkbox"] {
+	flex: none;
+	width: 1.15em;
+	height: 1.15em;
+	accent-color: var(--pc);
+	transform: translateY(0.15em);
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-paper-idx {
+	flex: none;
+	min-width: 2.4em;
+	padding: 0.05em 0.4em;
+	border-radius: 6px;
+	background: var(--pt);
+	color: var(--pc);
+	font-size: 0.8em;
+	font-weight: 700;
+	text-align: center;
+}
+
+.fsbo-paper-done {
+	opacity: 0.62;
+}
+
+.fsbo-paper-done .fsbo-paper-name {
+	text-decoration: line-through;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-paper-tag {
+	display: inline-block;
+	margin: 0 0 0.7em;
+	padding: 0.2em 0.75em;
+	border-radius: 999px;
+	background: var(--pt);
+	color: var(--pc);
+	font-size: 0.85em;
+	font-weight: 600;
+}
+
+.fsbo-paper-meta {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.6em 1.4em;
+	margin-top: 0.7em;
+	padding-top: 0.7em;
+	border-top: 1px dashed var(--fsbo-d-line, rgba(0, 0, 0, 0.15));
+}
+
+.fsbo-paper-meta > div:only-child {
+	grid-column: 1 / -1;
+}
+
+.fsbo-paper-meta p {
+	margin: 0;
+	font-size: 0.95em;
+}
+
+/* p.fsbo-paper-label inside .fsbo-paperwork: outranks the dashboard's p:not(.fsbo-nav-group) reset of text-transform. */
+:is(#content, html) .fsbo-dashboard .fsbo-paperwork p.fsbo-paper-label {
+	margin: 0 0 0.25em;
+	color: var(--pc);
+	font-size: 0.72em;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.fsbo-paper-links {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.95em;
+}
+
+.fsbo-paper-links li {
+	margin: 0 0 0.3em;
+}
+
+.fsbo-paper-links a {
+	overflow-wrap: anywhere;
+}
+
+.fsbo-paper-links a::after {
+	content: " \2197";
+	font-size: 0.85em;
+}
+
+/* Folding: the whole band toggles its stage; the heading button is the accessible control. */
+.fsbo-paper-band {
+	cursor: pointer;
+	user-select: none;
+}
+
+:is(#content, html) .fsbo-dashboard button.fsbo-paper-toggle {
+	display: inline;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	text-align: left;
+	text-transform: none;
+	cursor: pointer;
+}
+
+.fsbo-paper-toggle:focus-visible {
+	outline: 2px solid var(--pc);
+	outline-offset: 3px;
+}
+
+.fsbo-paper-chevron {
+	flex: none;
+	width: 0.65em;
+	height: 0.65em;
+	margin: 0 0.2em 0 0.1em;
+	border-right: 2px solid var(--pc);
+	border-bottom: 2px solid var(--pc);
+	transform: rotate(45deg) translateY(-0.15em);
+	transition: transform 0.15s;
+}
+
+.fsbo-paper-folded .fsbo-paper-chevron {
+	transform: rotate(-45deg);
+}
+
+.fsbo-paper-folded {
+	margin-bottom: 0.4em;
+}
+
+.fsbo-paper-foldall {
+	display: flex;
+	gap: 1em;
+	justify-content: flex-end;
+	margin: 0.4em 0 -0.6em;
+	font-size: 0.9em;
+}
+
+/* Seller resources: "For homes in [City]" (0.24.0), the paperwork items for the listing's city. */
+.fsbo-res-city .fsbo-paper-section {
+	margin-top: 0.6em;
+}
+
+.fsbo-proceeds-auto {
+	margin: 0.4em 0 0;
+	font-size: 0.85em;
+	opacity: 0.8;
+}
+
+.fsbo-res-city-more {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4em 1.4em;
+	margin: 0.2em 0 0;
+}
+
+/* Seller resources: Guides, Checklists and the calculator, each under its own heading. */
+.fsbo-res-head {
+	margin: 1.8em 0 0.7em;
+}
+
+.fsbo-res-head:first-of-type {
+	margin-top: 0.6em;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-res-title {
+	margin: 0;
+	font-size: 1.3em;
+	color: var(--fsbo-d-ink, #1d2327);
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-res-sub {
+	margin: 0.15em 0 0;
+	color: var(--fsbo-d-muted, #5d6670);
+	font-size: 0.95em;
+}
+
+.fsbo-res-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 12px;
+}
+
+:is(#content, html) .fsbo-dashboard button.fsbo-res-card {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.3em;
+	width: 100%;
+	margin: 0;
+	padding: 1em 1.1em;
+	border: 1px solid var(--fsbo-d-line, rgba(0, 0, 0, 0.12));
+	border-radius: 12px;
+	background: var(--fsbo-d-card, #fff);
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+	color: var(--fsbo-d-ink, #1d2327);
+	font: inherit;
+	text-align: left;
+	text-transform: none;
+	cursor: pointer;
+}
+
+:is(#content, html) .fsbo-dashboard button.fsbo-res-card:hover {
+	border-color: var(--fsbo-d-accent, #2b4c7e);
+	background: var(--fsbo-d-card, #fff);
+	color: var(--fsbo-d-ink, #1d2327);
+}
+
+.fsbo-res-card strong {
+	font-size: 1.05em;
+}
+
+.fsbo-res-icon {
+	color: var(--fsbo-d-accent, #2b4c7e);
+	font-size: 1.3em;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-res-card span {
+	color: var(--fsbo-d-muted, #5d6670);
+	font-size: 0.92em;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-res-card .fsbo-res-meta {
+	margin-top: 0.2em;
+	color: var(--fsbo-d-accent, #2b4c7e);
+	font-weight: 600;
+}
+
+/* Real estate news: the checklist bands, with stories in a card under each one. */
+.fsbo-news-badge {
+	font-size: 0.78em;
+	letter-spacing: 0.02em;
+}
+
+.fsbo-news-list {
+	margin: 0 0 0.8em;
+	padding: 0.4em 1.1em;
+	border: 1px solid var(--fsbo-d-line, rgba(0, 0, 0, 0.12));
+	border-left: 5px solid var(--pc);
+	border-radius: 12px;
+	background: var(--fsbo-d-card, #fff);
+}
+
+.fsbo-news-list .fsbo-news + .fsbo-news {
+	border-top: 1px dashed var(--fsbo-d-line, rgba(0, 0, 0, 0.15));
+}
+
+.fsbo-news-list .fsbo-empty {
+	margin: 0.5em 0;
+}
+
+/* Pros: Not yet / Booked / Done. */
+.fsbo-paper-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em 1em;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.fsbo-paper-head .fsbo-paper-title {
+	flex: 1 1 16em;
+}
+
+.fsbo-paper-states {
+	display: inline-flex;
+	flex: none;
+	border: 1px solid var(--fsbo-d-line, rgba(0, 0, 0, 0.15));
+	border-radius: 999px;
+	overflow: hidden;
+}
+
+:is(#content, html) .fsbo-dashboard button.fsbo-paper-state {
+	margin: 0;
+	padding: 0.3em 0.85em;
+	border: 0;
+	border-radius: 0;
+	background: var(--fsbo-d-card, #fff);
+	box-shadow: none;
+	color: var(--fsbo-d-muted, #5d6670);
+	font-size: 0.82em;
+	font-weight: 600;
+	line-height: 1.4;
+	text-transform: none;
+	cursor: pointer;
+}
+
+:is(#content, html) .fsbo-dashboard button.fsbo-paper-state + button.fsbo-paper-state {
+	border-left: 1px solid var(--fsbo-d-line, rgba(0, 0, 0, 0.15));
+}
+
+:is(#content, html) .fsbo-dashboard button.fsbo-paper-state[aria-pressed="true"] {
+	background: var(--pc);
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-dashboard button.fsbo-paper-state-booked[aria-pressed="true"] {
+	background: var(--pt);
+	color: var(--pc);
+}
+
+.fsbo-paper-booked {
+	border-style: solid dashed solid solid;
+}
+
+@media (max-width: 600px) {
+	.fsbo-paper-meta {
+		grid-template-columns: 1fr;
+	}
+
+	.fsbo-paper-band-progress {
+		flex-basis: 100%;
+	}
+}
+
+.fsbo-paper-article a {
+	color: inherit;
+	font-weight: 700;
+}
+
+.fsbo-paper-skipped {
+	margin: 1.2em 0;
+}
+
+.fsbo-paper-disclaimer {
+	margin-top: 1.5em;
+}
+
+@media print {
+	.fsbo-dash-tabs,
+	.fsbo-paper-progress button,
+	#fsbo-paper-listing {
+		display: none;
+	}
+
+	.fsbo-paper-links a::after {
+		content: " (" attr(href) ")";
+		font-size: 0.85em;
+	}
+
+	.fsbo-paper-done {
+		opacity: 1;
+	}
+
+	.fsbo-paper-list[hidden],
+	.fsbo-news-list[hidden] {
+		display: block;
+	}
+
+	.fsbo-paper-chevron,
+	.fsbo-paper-foldall,
+	.fsbo-paper-states button:not([aria-pressed="true"]) {
+		display: none;
+	}
+
+	.fsbo-paper-item {
+		break-inside: avoid;
+	}
+}
+
+.fsbo-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+}
+
+/* Free home value tool (0.17.0): the page, the compact box and the dashboard's analysis card. */
+.fsbo-hv {
+	max-width: 44rem;
+	/* Centered on the page, not pinned left with the right third empty (0.21.3). */
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.fsbo-hv [hidden] {
+	display: none;
+}
+
+.fsbo-hv .fsbo-hv-error {
+	display: block;
+	margin-top: 0.25rem;
+	color: #b32d2e;
+	font-size: 0.9em;
+}
+
+.fsbo-hv-result,
+.fsbo-hv-cta,
+.fsbo-hv-list {
+	margin-top: 1.5rem;
+}
+
+.fsbo-hv-note {
+	font-weight: 600;
+}
+
+.fsbo-az-asof {
+	font-size: 0.9em;
+	opacity: 0.8;
+}
+
+.fsbo-hv-compact {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+	gap: 0.5rem 0.75rem;
+	align-items: end;
+}
+
+.fsbo-hv-compact p {
+	margin: 0;
+}
+
+.fsbo-hv-compact p:last-child {
+	grid-column: 1 / -1;
+}
+
+.fsbo-an-range {
+	margin: 0.25rem 0;
+	font-size: 1.5rem;
+	font-weight: 700;
+}
+
+.fsbo-an-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	margin: 0 0 0.75rem;
+}
+
+.fsbo-an-panel {
+	margin: 0.75rem 0;
+}
+
+/* New-home alerts (0.18.0). */
+.fsbo-alerts {
+	max-width: 36rem;
+	margin: 2rem 0;
+}
+
+.fsbo-alerts-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	max-height: 14rem;
+	overflow-y: auto;
+	columns: 2 12rem;
+}
+
+.fsbo-alerts-list li[hidden] {
+	display: none;
+}
+
+.fsbo-alerts-cities {
+	margin: 0 0 1rem;
+}
+
+.fsbo-alerts-filter[hidden] {
+	display: none;
+}
+
+/* Price filter (0.19.0): two range inputs stacked on one track; only their thumbs take pointer input. */
+.fsbo-filter {
+	margin: 0 0 1.25em;
+}
+
+.fsbo-filter[hidden] {
+	display: none;
+}
+
+.fsbo-filter-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1em;
+	margin-bottom: 0.35em;
+}
+
+.fsbo-filter-label {
+	font-weight: 600;
+}
+
+.fsbo-filter-value {
+	font-variant-numeric: tabular-nums;
+}
+
+.fsbo-range {
+	--fsbo-lo: 0%;
+	--fsbo-hi: 100%;
+	--fsbo-thumb: 22px;
+	position: relative;
+	height: var(--fsbo-thumb);
+	margin: 0 calc(var(--fsbo-thumb) / 2);
+}
+
+/* Track, with the selected span filled between the handles. */
+.fsbo-range::before,
+.fsbo-range::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	height: 4px;
+	margin-top: -2px;
+	border-radius: 2px;
+}
+
+.fsbo-range::before {
+	left: 0;
+	right: 0;
+	background: rgba(0, 0, 0, 0.15);
+}
+
+.fsbo-range::after {
+	left: var(--fsbo-lo);
+	right: calc(100% - var(--fsbo-hi));
+	background: currentColor;
+}
+
+.fsbo-range input[type="range"] {
+	position: absolute;
+	z-index: 1;
+	top: 0;
+	left: calc(var(--fsbo-thumb) / -2);
+	width: calc(100% + var(--fsbo-thumb));
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	pointer-events: none;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.fsbo-range input[type="range"]::-webkit-slider-runnable-track {
+	height: 100%;
+	background: none;
+	border: 0;
+}
+
+.fsbo-range input[type="range"]::-moz-range-track {
+	height: 100%;
+	background: none;
+	border: 0;
+}
+
+.fsbo-range input[type="range"]::-webkit-slider-thumb {
+	width: var(--fsbo-thumb);
+	height: var(--fsbo-thumb);
+	margin-top: 0;
+	border: 2px solid currentColor;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+	cursor: grab;
+	pointer-events: auto;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.fsbo-range input[type="range"]::-moz-range-thumb {
+	width: var(--fsbo-thumb);
+	height: var(--fsbo-thumb);
+	box-sizing: border-box;
+	border: 2px solid currentColor;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+	cursor: grab;
+	pointer-events: auto;
+}
+
+.fsbo-range input[type="range"]:focus {
+	outline: none;
+}
+
+.fsbo-range input[type="range"]:focus-visible::-webkit-slider-thumb {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.fsbo-range input[type="range"]:focus-visible::-moz-range-thumb {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.fsbo-filter-count {
+	margin-left: auto;
+	font-variant-numeric: tabular-nums;
+	opacity: 0.8;
+}
+
+.fsbo-results[aria-busy="true"] {
+	opacity: 0.55;
+	transition: opacity 0.15s;
+}
+
+/* ---------- Dashboard color (0.21.2) ----------
+   Ryan: break up the white. The content sits on a soft blue-gray panel so white cards stand out, each view's
+   title is a navy band, section headings get the site's short orange rule, and card icons sit in navy circles. */
+:is(#content, html) .fsbo-dashboard .fsbo-dash-main {
+	box-sizing: border-box;
+	padding: 1.1em;
+	border: 1px solid #e3e9f1;
+	border-radius: 14px;
+	background: #f3f6fa;
+}
+
+@container (min-width: 900px) {
+	:is(#content, html) .fsbo-dashboard .fsbo-dash-main {
+		padding: 1.5em 1.75em 1.75em;
+	}
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head {
+	padding: 1em 1.25em;
+	border-radius: 12px;
+	background: linear-gradient(120deg, var(--fsbo-d-accent-dark), var(--fsbo-d-accent));
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head .fsbo-dash-title {
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head .fsbo-dash-sub {
+	color: rgba(255, 255, 255, 0.85);
+}
+
+/* On the navy band the main button turns site orange, and outline buttons turn white. */
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head .fsbo-button-primary {
+	border-color: var(--fsbo-cta, #c2541f);
+	background: var(--fsbo-cta, #c2541f);
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head .fsbo-button-primary:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head .fsbo-button-primary:focus {
+	border-color: var(--fsbo-cta-dark, #a8461a);
+	background: var(--fsbo-cta-dark, #a8461a);
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head .fsbo-button:not(.fsbo-button-primary) {
+	border-color: rgba(255, 255, 255, 0.7);
+	background: transparent;
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-res-title {
+	display: inline-block;
+	margin-top: 0.4em;
+	padding-top: 0.45em;
+	border-top: 3px solid var(--fsbo-cta, #c2541f);
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-res-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.2em;
+	height: 2.2em;
+	border-radius: 50%;
+	background: var(--fsbo-d-accent);
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-card {
+	border-top: 3px solid var(--fsbo-d-accent);
+	box-shadow: 0 1px 3px rgba(31, 58, 95, 0.08); /* fallback */
+	box-shadow: 0 1px 3px color-mix(in srgb, var(--fsbo-hero-base, #1f3a5f) 8%, transparent);
+}
+
+/* ---------- Home value page (0.21.3) ----------
+   The address step looks like the home page's value box: a soft card, two fields to a row on wide screens,
+   the site-orange button in normal case. The intro is centered over it. */
+:is(#content, html) .fsbo-hv .fsbo-hv-intro {
+	text-align: center;
+	font-size: 1.05em;
+}
+
+:is(#content, html) .fsbo-hv form.fsbo-hv-address {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.35em 1em;
+	padding: 1.5em;
+	border: 1px solid #e3e9f1;
+	border-radius: 12px;
+	background: #f3f6fa;
+}
+
+@media (min-width: 640px) {
+	:is(#content, html) .fsbo-hv form.fsbo-hv-address {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+:is(#content, html) .fsbo-hv form.fsbo-hv-address > p {
+	margin: 0;
+}
+
+:is(#content, html) .fsbo-hv form.fsbo-hv-address > p:last-child {
+	grid-column: 1 / -1;
+	text-align: center;
+	margin-top: 0.5em;
+}
+
+:is(#content, html) .fsbo-hv form.fsbo-hv-address label {
+	font-weight: 600;
+}
+
+:is(#content, html) .fsbo-hv form.fsbo-hv-address input[type="text"] {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 48px;
+	padding: 10px 14px;
+	border: 1px solid rgba(0, 0, 0, 0.25);
+	border-radius: 8px;
+	font-size: 16px;
+}
+
+:is(#content, html) .fsbo-hv form.fsbo-hv-address .fsbo-button-primary {
+	min-height: 48px;
+	margin: 0;
+	padding: 0 24px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--fsbo-cta, #c2541f);
+	color: #fff;
+	font-size: 16px;
+	font-weight: 600;
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+:is(#content, html) .fsbo-hv form.fsbo-hv-address .fsbo-button-primary:hover,
+:is(#content, html) .fsbo-hv form.fsbo-hv-address .fsbo-button-primary:focus {
+	background: var(--fsbo-cta-dark, #a8461a);
+	color: #fff;
+}
+
+/* Dashboard checklist icons: white glyph on the navy circle (a muted-text rule was winning). */
+:is(#content, html) .fsbo-dashboard .fsbo-res-card .fsbo-res-icon {
+	color: #fff;
+}
+
+/* ---------- Page hero bands (0.22.0) ----------
+   Account page and blog index. Same look as the home page hero: photo under a navy gradient. */
+:is(#content, html) .fsbo-page-hero {
+	position: relative;
+	box-sizing: border-box;
+	width: 100%;
+	float: none;
+	grid-column: 1 / -1;
+	margin: 0 0 2rem;
+	padding: clamp(1.75rem, 4vw, 3rem) clamp(1.25rem, 4vw, 2.75rem);
+	border-radius: 12px;
+	overflow: hidden;
+	background: var(--fsbo-hero-base, #1f3a5f) var(--fsbo-hero-img) center 45% / cover no-repeat;
+	color: #fff;
+}
+
+@media (max-width: 640px) {
+	:is(#content, html) .fsbo-page-hero {
+		background-image: var(--fsbo-hero-img-sm);
+	}
+}
+
+:is(#content, html) .fsbo-page-hero::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(100deg, rgba(15, 30, 52, 0.9) 0%, rgba(31, 58, 95, 0.76) 55%, rgba(31, 58, 95, 0.4) 100%); /* fallback */
+	background: linear-gradient(100deg, color-mix(in srgb, var(--fsbo-hero-deep, #0f1e34) 90%, transparent) 0%, color-mix(in srgb, var(--fsbo-hero-base, #1f3a5f) 76%, transparent) 55%, color-mix(in srgb, var(--fsbo-hero-base, #1f3a5f) 40%, transparent) 100%);
+}
+
+:is(#content, html) .fsbo-page-hero > * {
+	position: relative;
+}
+
+:is(#content, html) .fsbo-page-hero .fsbo-page-hero-title {
+	margin: 0 0 0.6rem;
+	padding: 0;
+	border: 0;
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-page-hero p {
+	max-width: 46rem;
+	margin: 0;
+	color: rgba(255, 255, 255, 0.92);
+}
+
+:is(#content, html) .fsbo-page-hero .fsbo-page-hero-pills {
+	list-style: none;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 1.1rem 0 0;
+	padding: 0;
+}
+
+:is(#content, html) .fsbo-page-hero .fsbo-page-hero-pills li {
+	margin: 0;
+	padding: 0.35rem 0.85rem;
+	border: 1px solid rgba(255, 255, 255, 0.3);
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.14);
+	color: #fff;
+	font-size: 0.9rem;
+	font-weight: 600;
+}
+
+:is(#content, html) .fsbo-page-hero .fsbo-page-hero-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	margin-top: 1.25rem;
+}
+
+:is(#content, html) .fsbo-page-hero a.fsbo-page-hero-btn {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 20px;
+	border: 1px solid rgba(255, 255, 255, 0.55);
+	border-radius: 8px;
+	background: rgba(255, 255, 255, 0.1);
+	color: #fff;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+:is(#content, html) .fsbo-page-hero a.fsbo-page-hero-btn.is-primary {
+	border-color: var(--fsbo-cta, #c2541f);
+	background: var(--fsbo-cta, #c2541f);
+}
+
+:is(#content, html) .fsbo-page-hero a.fsbo-page-hero-btn:hover,
+:is(#content, html) .fsbo-page-hero a.fsbo-page-hero-btn:focus {
+	background: rgba(255, 255, 255, 0.2);
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-page-hero a.fsbo-page-hero-btn.is-primary:hover,
+:is(#content, html) .fsbo-page-hero a.fsbo-page-hero-btn.is-primary:focus {
+	background: var(--fsbo-cta-dark, #a8461a);
+}

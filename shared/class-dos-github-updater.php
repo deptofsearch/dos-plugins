@@ -111,6 +111,40 @@ if ( ! class_exists( 'DOS_GitHub_Updater' ) ) {
 			// update_plugins cache for it, but our cached release list would still answer
 			// with the list from before a release that was just published.
 			add_action( 'load-update-core.php', array( $this, 'maybe_force_check' ) );
+
+			// Install new releases without anyone clicking "Enable auto-updates"
+			// on each site. See auto_update().
+			add_filter( 'auto_update_plugin', array( $this, 'auto_update' ), 10, 2 );
+		}
+
+		/**
+		 * Opt this plugin into WordPress's background auto-updates.
+		 *
+		 * The point of the updater is that a release reaches every site. Without
+		 * this, WordPress only offers the update, and someone has to visit each
+		 * site to click it or switch auto-updates on, site by site, plugin by
+		 * plugin, and again on every new site. So DoS plugins update themselves
+		 * by default.
+		 *
+		 * A site that must hold back (a client site, or everything but the
+		 * canary) sets `define( 'DOS_AUTO_UPDATE', false );` in wp-config.php.
+		 * That hands the decision back to WordPress, so the per-plugin toggle on
+		 * the Plugins screen works again there. The `dos_auto_update` filter
+		 * can decide per plugin: it gets the default and this plugin's slug.
+		 *
+		 * @param bool|null $update Core's answer so far.
+		 * @param object    $item   The update offer; its `plugin` is a basename.
+		 */
+		public function auto_update( $update, $item ) {
+			if ( ! is_object( $item ) || ! isset( $item->plugin ) || $item->plugin !== $this->basename ) {
+				return $update;
+			}
+
+			if ( defined( 'DOS_AUTO_UPDATE' ) && ! DOS_AUTO_UPDATE ) {
+				return $update;
+			}
+
+			return (bool) apply_filters( 'dos_auto_update', true, $this->slug );
 		}
 
 		public function maybe_force_check() {

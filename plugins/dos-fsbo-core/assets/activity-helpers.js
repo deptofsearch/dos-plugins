@@ -1,0 +1,101 @@
+/* Pure helpers for the dashboard's showings and offers log and the agent card (0.11.0).
+   No DOM here, so they can be checked under node (tests/activity_test.js). The dashboard reads
+   them from window.FSBOActivity. */
+( function ( root ) {
+	'use strict';
+
+	var DAY = 86400;
+	var MONTHS = [ 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' ];
+
+	function plural( n, one, many ) {
+		return n + ' ' + ( 1 === n ? one : many );
+	}
+
+	function money( value ) {
+		return '$' + Number( value ).toLocaleString( 'en-US' );
+	}
+
+	/** "6 showings (9 groups) · 2 offers · highest $1,050,000" */
+	function totalsLine( summary ) {
+		var s = summary || {};
+		var showings = s.showings || 0;
+		var offers = s.offers || 0;
+		if ( ! showings && ! offers ) {
+			return 'No showings or offers logged yet.';
+		}
+		var parts = [ plural( showings, 'showing', 'showings' ) + ( showings ? ' (' + plural( s.groups || 0, 'group', 'groups' ) + ')' : '' ), plural( offers, 'offer', 'offers' ) ];
+		if ( offers && null !== s.highest_offer && undefined !== s.highest_offer ) {
+			parts.push( 'highest ' + money( s.highest_offer ) );
+		}
+		return parts.join( ' · ' );
+	}
+
+	/** Whole days from a Unix time (seconds) to now (seconds). */
+	function daysSince( ts, nowSec ) {
+		return Math.max( 0, Math.floor( ( nowSec - ts ) / DAY ) );
+	}
+
+	/** "2026-11-17" as "Nov 17", without a time zone shift. */
+	function fmtDate( ymd ) {
+		var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec( String( ymd || '' ) );
+		return m ? MONTHS[ parseInt( m[ 2 ], 10 ) - 1 ] + ' ' + parseInt( m[ 3 ], 10 ) : String( ymd || '' );
+	}
+
+	var KINDS = { 'private': 'Private showing', open_house: 'Open house', virtual: 'Virtual showing' };
+	var FINANCING = { cash: 'Cash', conventional: 'Conventional', fha_va: 'FHA or VA', other: 'Other' };
+	var STATUSES = { received: 'Received', countered: 'Countered', accepted: 'Accepted', declined: 'Declined', expired: 'Expired' };
+
+	/** One line for a log entry. */
+	function entryLabel( entry ) {
+		if ( 'offer' === entry.type ) {
+			return 'Offer ' + money( entry.price ) + ' · ' + ( FINANCING[ entry.financing ] || entry.financing ) + ' · ' + ( STATUSES[ entry.status ] || entry.status );
+		}
+		var label = KINDS[ entry.kind ] || entry.kind;
+		return 'open_house' === entry.kind ? label + ' · ' + plural( entry.groups || 1, 'group', 'groups' ) : label;
+	}
+
+	/**
+	 * The weekly check-in: a live listing, live 7 days or more, whose last log entry is more than 7 days old
+	 * (or that has none). Times are Unix seconds.
+	 */
+	function checkinDue( listing, nowSec ) {
+		if ( ! listing || 'publish' !== listing.status || ! listing.live_since_ts || nowSec - listing.live_since_ts < 7 * DAY ) {
+			return false;
+		}
+		var last = listing.activity && listing.activity.last_entry_ts ? listing.activity.last_entry_ts : 0;
+		return nowSec - last > 7 * DAY;
+	}
+
+	/** "{n} days live · {views} views · {showings} showings logged" */
+	function agentFacts( listing, nowSec ) {
+		var activity = listing.activity || {};
+		return plural( daysSince( listing.live_since_ts || nowSec, nowSec ), 'day', 'days' ) + ' live · ' + plural( listing.views || 0, 'view', 'views' ) + ' · ' + plural( activity.showings || 0, 'showing', 'showings' ) + ' logged';
+	}
+
+	/** Showings, groups and offers summed over listings, for the overview tiles. */
+	function sumActivity( listings ) {
+		var out = { showings: 0, groups: 0, offers: 0, highest_offer: null };
+		( listings || [] ).forEach( function ( listing ) {
+			var a = listing.activity;
+			if ( ! a ) {
+				return;
+			}
+			out.showings += a.showings || 0;
+			out.groups += a.groups || 0;
+			out.offers += a.offers || 0;
+			if ( null !== a.highest_offer && undefined !== a.highest_offer && ( null === out.highest_offer || a.highest_offer > out.highest_offer ) ) {
+				out.highest_offer = a.highest_offer;
+			}
+		} );
+		return out;
+	}
+
+	var api = { plural: plural, money: money, totalsLine: totalsLine, daysSince: daysSince, fmtDate: fmtDate, entryLabel: entryLabel, checkinDue: checkinDue, agentFacts: agentFacts, sumActivity: sumActivity };
+
+	if ( typeof module !== 'undefined' && module.exports ) {
+		module.exports = api;
+	}
+	if ( root ) {
+		root.FSBOActivity = api;
+	}
+}( typeof window !== 'undefined' ? window : this ) );

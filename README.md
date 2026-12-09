@@ -17,6 +17,7 @@ plugins/
   dos-tax-votes/      Tax vote records for Washington lawmakers (Elected or Appointed)
   dos-saab-food-trucks/ Tri-Cities food truck parks page (Shot and a Beer)
   dos-saab-gallery/   Photo galleries, gallery index and lightbox (Shot and a Beer)
+  dos-fsbo-core/      Seller listings, dashboard and messaging (For Sale By Owner In sites)
 themes/               Site themes, kept here for source control (not released)
 shared/               Code every plugin vendors a copy of (the GitHub updater)
 tools/                Scripts that support a plugin and never ship in it
@@ -39,6 +40,7 @@ tests/                Stubbed-WordPress tests, run on every release
 | DoS Tax Votes | `plugins/dos-tax-votes` | `dos-tax-votes-v<version>` | Elected or Appointed: `[eoa_tax_votes]`, how each Washington legislator and the governor voted on bills that raise or cut taxes, from data files written by `electedorappointed/tax-votes/export_public.py` in the Claude repo. |
 | DoS SAAB Food Trucks | `plugins/dos-saab-food-trucks` | `dos-saab-food-trucks-v<version>` | shotandabeer.com: `[saab_food_truck_parks]`, Tri-Cities food truck parks with a city filter, an OpenStreetMap map, an at-a-glance table and a section per park, from `data/parks.json`. |
 | DoS SAAB Gallery | `plugins/dos-saab-gallery` | `dos-saab-gallery-v<version>` | shotandabeer.com: photo galleries (`saab_gallery`, one per restaurant) at the old FooGallery album addresses, a searchable gallery index, a jQuery-free lightbox, `[saab_gallery]` and a `[foogallery]` fallback, and a dry-run-guarded FooGallery importer. Replaces FooGallery and FooBox. |
+| DoS For Sale By Owner Core | `plugins/dos-fsbo-core` | `dos-fsbo-core-v<version>` | For Sale By Owner In market sites: seller accounts and dashboard, photo uploads, moderation, listing pages and city grids, showings and offers, buyer-to-seller messaging, alerts. Market-agnostic: no market names in the code. Moved here at 0.32.0. |
 | `themes/` | `themes/*` | not released | departmentofsearch.com themes: `dos-department` (block theme) and `dos-magazine-child`. shotandabeer.com: `dos-saab-child` (Themify Magazine child, white/black/grey). |
 | `legacy/` | `legacy/*` | not released | Reference only: the plugins the Toolkit absorbed, and `dos-ohi-city-search`, the Open Houses In city search as shipped. City Search 2.0.0 replaces it. |
 
@@ -112,10 +114,32 @@ Releases reach every site running this plugin, so a bad one reaches every site
 too. The order below exists to make sure something breaks somewhere cheap
 first.
 
-**One canary site.** Pick the lowest-stakes site and keep it a version ahead
-of the rest. Turn auto-updates **on** there and leave them off everywhere
-else. A release that is going to cause trouble causes it on the canary, days
-before it reaches a client.
+**Auto-updates are on by default.** Every DoS plugin opts itself into
+WordPress's background auto-updates, so a release is installed on every site
+within about half a day (WordPress checks twice a day; the release list is
+cached for six hours) with no click on any site. On a low-traffic site WP-Cron
+only runs when someone visits, so a real cron job hitting `wp-cron.php` makes
+that reliable.
+
+A site that must hold back sets this in `wp-config.php`:
+
+```php
+define( 'DOS_AUTO_UPDATE', false );
+```
+
+That hands the choice back to WordPress, so the per-plugin "Enable
+auto-updates" toggle on the Plugins screen decides again. To hold back one
+plugin rather than all of them, filter `dos_auto_update`, which receives the
+default and the plugin's slug.
+
+A plugin only gets this behaviour from the release that carries the updater
+with it. Sites keep offering updates the old way (a click) until each plugin's
+next release is installed once.
+
+**One canary site.** Pick the lowest-stakes site and let it take releases
+first: leave auto-updates on there, set `DOS_AUTO_UPDATE` false on the sites
+that matter most, and update those by hand once the canary has run a release
+for a day or two.
 
 **Enable modules one at a time.** Every module ships disabled and nothing
 changes until a box is ticked, which is only useful if you actually use it

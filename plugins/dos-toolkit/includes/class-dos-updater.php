@@ -46,6 +46,32 @@ final class DOS_Updater {
 		add_filter( 'plugins_api', array( __CLASS__, 'plugin_info' ), PHP_INT_MAX, 3 );
 		add_filter( 'upgrader_source_selection', array( __CLASS__, 'fix_source_dir' ), 10, 4 );
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'after_update' ), 10, 2 );
+
+		// Install new releases without anyone clicking "Enable auto-updates"
+		// on each site. Same rule as the shared DOS_GitHub_Updater.
+		add_filter( 'auto_update_plugin', array( __CLASS__, 'auto_update' ), 10, 2 );
+	}
+
+	/**
+	 * Opt the Toolkit into WordPress's background auto-updates, so a release
+	 * reaches every site without a click on each. A site that must hold back
+	 * sets `define( 'DOS_AUTO_UPDATE', false );` in wp-config.php, which hands
+	 * the decision back to WordPress's own per-plugin toggle. The
+	 * `dos_auto_update` filter can decide per plugin.
+	 *
+	 * @param bool|null $update Core's answer so far.
+	 * @param object    $item   The update offer; its `plugin` is a basename.
+	 */
+	public static function auto_update( $update, $item ) {
+		if ( ! is_object( $item ) || ! isset( $item->plugin ) || DOS_TOOLKIT_BASENAME !== $item->plugin ) {
+			return $update;
+		}
+
+		if ( defined( 'DOS_AUTO_UPDATE' ) && ! DOS_AUTO_UPDATE ) {
+			return $update;
+		}
+
+		return (bool) apply_filters( 'dos_auto_update', true, self::SLUG );
 	}
 
 	/**

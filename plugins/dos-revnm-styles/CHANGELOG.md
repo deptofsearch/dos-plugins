@@ -1,0 +1,34 @@
+# Changelog
+
+Every entry says why, not only what. Versions are tagged
+`dos-revnm-styles-v<version>`.
+
+## 0.1.0
+
+First release: the REVNM style guide decisions of 2026-12-15 in one place.
+
+- **Tokens and city-page classes.** Process City wrote every color inline, so
+  a change to the palette meant editing the renderer and re-rendering 27,000
+  pages, and the roundups and news box each kept their own copy of the hex
+  values. Ryan chose CSS variables and classes in a plugin, with renderers
+  emitting class names and existing pages moved over by one Re-render Sweep.
+  The token values are exactly the renderer's old constants: rendered with the
+  same font, a page built from classes is pixel-identical to the inline one.
+  Text color is deliberately left to the theme, as the inline styles left it.
+- **Open Sans body text.** Decision: two families, Open Sans for body and
+  headings, Oswald for navigation and card titles; Verdana goes. Only `body`
+  changes, because Themify already sets Open Sans on headings and Oswald on
+  the header, and already loads both fonts, so nothing is bundled.
+- **One blue, #2563eb.** The theme accent already was #2563eb; the old #1a5fb4
+  lived on in three places that each have their own reason to exist (the
+  homepage's Additional CSS, the Market Images fallbacks, City Search's button
+  color setting, which other sites share). Overriding the variables here
+  changes REVNM alone and leaves those plugins' defaults for their other sites.
+- **Its own plugin.** It was briefly folded into DoS - Market Images to avoid
+  a second REVNM plugin, then moved back out: Market Images is to become a
+  shared plugin, and REVNM's colors would ship to every site that installed it.
+  Ryan chose a brand layer per site, `dos-<site>-styles` (2026-12-15).
+- **Shared tokens.** Sets `--dos-accent`, `--dos-ink`, `--dos-font` and the rest
+  of the shared set from the `--revnm-` values, so shared plugins read one set.
+- Two filters, `dos_revnm_styles` and `dos_revnm_styles_site`, turn the whole
+  thing or just the site layer off without a release.

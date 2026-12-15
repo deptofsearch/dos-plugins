@@ -1,0 +1,161 @@
+/*
+ * DoS - REVNM Styles: the Real Estate Values Near Me brand layer (style guide decided 2026-12-15).
+ *
+ * Part 1, tokens and components, is unscoped on purpose: n8n writes these class names into page
+ * content, and a city page must look right whatever the body class says.
+ * Part 2, site overrides, is scoped under body.revnm-styles (the dos_revnm_styles_site filter turns it off).
+ *
+ * The rule from the guide: no new hex values. Every color is a token below; the values are the
+ * ones Process City used inline before this plugin, so a re-rendered page looks the same.
+ * Bump DOS_REVNM_STYLES_VERSION whenever this file changes (the CDN caches ?ver= URLs).
+ */
+
+/* ======================================================================
+   1. Tokens
+   ====================================================================== */
+:root {
+	--revnm-accent: #2563eb;
+	--revnm-accent-tint: #eff6ff;
+	--revnm-on-accent: #ffffff;
+	--revnm-on-accent-muted: #dbeafe;
+	--revnm-ink: #1f2937;
+	--revnm-muted: #6b7280;
+	--revnm-border: #e5e7eb;
+	--revnm-paper: #ffffff;
+	--revnm-surface: #f3f4f6;
+	--revnm-stripe: #fafafa;
+	--revnm-divider: #f1f5f9;
+	--revnm-buyer: #059669;
+	--revnm-buyer-tint: #ecfdf5;
+	--revnm-seller: #c2410c;
+	--revnm-seller-tint: #fff7ed;
+	--revnm-condo: #0891b2;
+	--revnm-condo-tint: #ecfeff;
+	--revnm-warn: #92400e;
+	--revnm-warn-tint: #fffbeb;
+	--revnm-warn-border: #fcd34d;
+	--revnm-radius-sm: 10px;
+	--revnm-radius: 12px;
+	--revnm-radius-lg: 16px;
+	--revnm-font: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--revnm-font-display: "Oswald", "Arial Narrow", sans-serif;
+
+	/* The shared --dos- tokens every site's styles plugin fills in, so shared plugins (City Search,
+	   Market Images, DoS Accounts) look native here. Site-only tokens stay --revnm-.
+	   See docs/plugin-architecture.md. */
+	--dos-accent: var(--revnm-accent);
+	--dos-accent-tint: var(--revnm-accent-tint);
+	--dos-on-accent: var(--revnm-on-accent);
+	--dos-ink: var(--revnm-ink);
+	--dos-muted: var(--revnm-muted);
+	--dos-border: var(--revnm-border);
+	--dos-paper: var(--revnm-paper);
+	--dos-surface: var(--revnm-surface);
+	--dos-font: var(--revnm-font);
+	--dos-font-display: var(--revnm-font-display);
+	--dos-radius: var(--revnm-radius);
+}
+
+/* ======================================================================
+   2. Shared pieces (city pages, roundups, news box, user dashboard)
+   ====================================================================== */
+
+/* Section kicker and table-header label: 12px uppercase, tracked. */
+.revnm-kicker { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--revnm-accent); }
+/* Every price or count. */
+.revnm-num { font-variant-numeric: tabular-nums; }
+
+/* A card: 1px border, 10-16px radius. Tinted cards add a 3px left accent bar. */
+.revnm-card { background: var(--revnm-paper); border: 1px solid var(--revnm-border); border-radius: var(--revnm-radius); padding: 14px; }
+.revnm-card--accent,
+.revnm-card--buyer,
+.revnm-card--seller,
+.revnm-card--condo,
+.revnm-card--warn { --revnm-card-accent: var(--revnm-accent); --revnm-card-tint: var(--revnm-accent-tint); background: var(--revnm-card-tint); border: 0; border-left: 3px solid var(--revnm-card-accent); border-radius: var(--revnm-radius-sm); }
+.revnm-card--buyer { --revnm-card-accent: var(--revnm-buyer); --revnm-card-tint: var(--revnm-buyer-tint); }
+.revnm-card--seller { --revnm-card-accent: var(--revnm-seller); --revnm-card-tint: var(--revnm-seller-tint); }
+.revnm-card--condo { --revnm-card-accent: var(--revnm-condo); --revnm-card-tint: var(--revnm-condo-tint); }
+.revnm-card--warn { --revnm-card-accent: var(--revnm-warn-border); --revnm-card-tint: var(--revnm-warn-tint); color: var(--revnm-warn); }
+.revnm-card__label { margin: 0 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--revnm-card-accent, var(--revnm-accent)); }
+.revnm-card__body { font-size: 13px; line-height: 1.5; }
+
+/* Data table. The wrapper scrolls on a phone rather than squeezing the columns. */
+.revnm-table-wrap { border: 1px solid var(--revnm-border); border-radius: var(--revnm-radius); overflow: hidden; overflow-x: auto; margin: 0 0 12px; }
+.revnm-table-wrap .revnm-table { margin: 0; }
+.revnm-table { width: 100%; border-collapse: collapse; border: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.revnm-table th,
+.revnm-table td { padding: 8px 14px; text-align: left; white-space: nowrap; border: 0; vertical-align: middle; }
+.revnm-table th { color: var(--revnm-muted); background: var(--revnm-tint, var(--revnm-accent-tint)); }
+.revnm-table--striped tbody tr:nth-child(even) td { background: var(--revnm-stripe); }
+.revnm-table--striped td { border-top: 1px solid var(--revnm-divider); }
+
+.revnm-btn,
+a.revnm-btn { display: inline-block; padding: 12px 22px; min-height: 48px; box-sizing: border-box; background: var(--revnm-accent); color: var(--revnm-on-accent); border: 0; border-radius: 6px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.revnm-btn:hover,
+.revnm-btn:focus-visible { filter: brightness(.9); color: var(--revnm-on-accent); }
+.revnm-btn:focus-visible { outline: 2px solid var(--revnm-accent); outline-offset: 2px; }
+
+/* A dated notice above a page, e.g. "Showing the most recent available data". */
+.revnm-notice { margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--revnm-warn-border); border-radius: var(--revnm-radius); background: var(--revnm-warn-tint); color: var(--revnm-warn); font-size: 13px; line-height: 1.5; }
+
+/* ======================================================================
+   3. City page ("What's My Home Worth"), as rendered by Process City
+   ====================================================================== */
+/* No color on the wrapper: text inherits the theme's, as it did with inline styles. */
+.revnm-city * { box-sizing: border-box; }
+
+.revnm-city__title { margin: 0 0 12px; font-size: 26px; line-height: 1.25; }
+.revnm-lede { margin: 0 0 22px; color: var(--revnm-ink); font-size: 16px; line-height: 1.7; }
+.revnm-lede--outro { margin: 24px 0 0; }
+
+/* Market snapshot: intro on the left, stacked stat rows on the right. */
+.revnm-snapshot { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; padding: 26px; border: 1px solid var(--revnm-border); border-radius: var(--revnm-radius-lg); background: linear-gradient(135deg, var(--revnm-accent-tint), var(--revnm-paper)); }
+.revnm-snapshot__intro { margin: 8px 0 0; color: var(--revnm-muted); font-size: 14px; line-height: 1.6; }
+.revnm-stats { display: flex; flex-direction: column; gap: 8px; }
+.revnm-stat { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--revnm-radius-sm); background: var(--revnm-paper); }
+.revnm-stat__label { font-size: 12px; color: var(--revnm-muted); }
+.revnm-stat__value { font-weight: 800; color: var(--revnm-accent); font-variant-numeric: tabular-nums; }
+.revnm-stat--empty { padding: 12px 14px; font-size: 13px; color: var(--revnm-muted); }
+
+/* A home-type section. --revnm-seg / --revnm-tint carry its color into the heading and table. */
+.revnm-seg { --revnm-seg: var(--revnm-accent); --revnm-tint: var(--revnm-accent-tint); margin: 24px 0 0; }
+.revnm-seg--condo { --revnm-seg: var(--revnm-condo); --revnm-tint: var(--revnm-condo-tint); }
+.revnm-seg__head { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 16px; font-weight: 700; color: var(--revnm-seg); }
+.revnm-icon { width: 16px; height: 16px; flex: none; vertical-align: -3px; }
+.revnm-seg__empty { padding: 14px; border: 1px solid var(--revnm-border); border-radius: var(--revnm-radius); color: var(--revnm-muted); font-size: 13px; }
+
+/* Buyer and seller notes, side by side where there is room. */
+.revnm-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+
+.revnm-conclusion { margin: 24px 0 0; padding: 16px 20px; border-radius: var(--revnm-radius-sm); background: var(--revnm-surface); font-size: 14px; line-height: 1.6; text-align: center; }
+
+/* The lead form card. WPForms sizes its fields as fixed-width blocks, which text-align alone
+   cannot center, so the size classes get auto margins (this replaces Process City's per-form
+   <style> once every page is re-rendered). */
+.revnm-cta { margin: 24px 0 0; padding: 20px; border-radius: 14px; background: var(--revnm-accent); color: var(--revnm-on-accent); text-align: center; }
+.revnm-cta__title { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+.revnm-cta__sub { margin: 0 0 14px; font-size: 13px; color: var(--revnm-on-accent-muted); }
+.revnm-cta .wpforms-field-small,
+.revnm-cta .wpforms-field-medium,
+.revnm-cta .wpforms-field-large,
+.revnm-cta .wpforms-field input,
+.revnm-cta .wpforms-field textarea,
+.revnm-cta .wpforms-field select { margin-left: auto; margin-right: auto; }
+
+/* ======================================================================
+   4. Site overrides (body.revnm-styles)
+   ====================================================================== */
+
+/* Font roles: Open Sans for body text and headings, Oswald for navigation and card titles only.
+   Themify already loads both families (variable weights) from its Google Fonts setting, and sets
+   Open Sans on headings and Oswald on the header; Verdana on body is the one change. */
+body.revnm-styles { font-family: var(--revnm-font); }
+
+/* One blue. The theme's own --theme_accent is already #2563eb; these are the places that still
+   carry the old #1a5fb4: the homepage's Additional CSS (.revnm-home), the market image fallbacks
+   (--rv-accent) and the City Search box's button color setting. */
+body.revnm-styles { --rv-accent: var(--revnm-accent); --theme_accent: var(--revnm-accent); }
+body.revnm-styles .revnm-home { --rv-accent: var(--revnm-accent); }
+body.revnm-styles .dos-city-search { --dos-cs-accent: var(--revnm-accent); }
+body.revnm-styles .dos-city-search .dos-cs-list li[aria-selected="true"],
+body.revnm-styles .dos-city-search .dos-cs-list li:hover { background: rgba(37, 99, 235, .1); }

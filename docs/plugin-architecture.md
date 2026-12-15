@@ -196,7 +196,9 @@ change nothing on a site until a module is switched on.
    the shared updater (recommended), or move OHI into `dos-plugins`, which is
    public? **Ryan: keep separate and private, switch to the shared updater
    (2026-12-15).** Not built yet.
-4. **Delete** the retired `dos-ohi-city-search` from `openhousesin-plugins`?
+4. **Delete** the retired `dos-ohi-city-search` from `openhousesin-plugins`? **Ryan: yes
+   (2026-12-15), after confirming no site still runs it** (`GET ohi/v1/plugins`
+   on each OHI site). Not done yet.
 5. **Site styles:** one `dos-<site>-styles` plugin per site (recommended, so
    Market Images can be shared), or keep each brand layer inside its site
    plugin as PR #95 does now?

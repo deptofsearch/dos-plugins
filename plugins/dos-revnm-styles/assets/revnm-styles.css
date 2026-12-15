@@ -1,5 +1,5 @@
 /*
- * DoS - Market Images, style layer: the Real Estate Values Near Me style guide (decided 2026-12-15).
+ * DoS - REVNM Styles: the Real Estate Values Near Me brand layer (style guide decided 2026-12-15).
  *
  * Part 1, tokens and components, is unscoped on purpose: n8n writes these class names into page
  * content, and a city page must look right whatever the body class says.
@@ -7,7 +7,7 @@
  *
  * The rule from the guide: no new hex values. Every color is a token below; the values are the
  * ones Process City used inline before this plugin, so a re-rendered page looks the same.
- * Bump DOS_MI_VERSION whenever this file changes (the CDN caches ?ver= URLs).
+ * Bump DOS_REVNM_STYLES_VERSION whenever this file changes (the CDN caches ?ver= URLs).
  */
 
 /* ======================================================================
@@ -40,8 +40,9 @@
 	--revnm-font: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 	--revnm-font-display: "Oswald", "Arial Narrow", sans-serif;
 
-	/* The shared --dos- names, proposed for every site so shared plugins (City Search, Market
-	   Images, a future accounts plugin) can read one set. Site-only tokens stay --revnm-. */
+	/* The shared --dos- tokens every site's styles plugin fills in, so shared plugins (City Search,
+	   Market Images, DoS Accounts) look native here. Site-only tokens stay --revnm-.
+	   See docs/plugin-architecture.md. */
 	--dos-accent: var(--revnm-accent);
 	--dos-accent-tint: var(--revnm-accent-tint);
 	--dos-on-accent: var(--revnm-on-accent);

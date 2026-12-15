@@ -2,8 +2,8 @@
 /**
  * Plugin Name: DoS - Market Images
  * Plugin URI: https://github.com/deptofsearch/dos-plugins
- * Description: Illustrated market images for Real Estate Values Near Me — a city carousel in the homepage "Popular Real Estate Markets" section and image buttons on the By State page. Manage under Tools → Market Images. Also adds 2-post topic grids to homepage sections, and the site's style layer: the style guide tokens, the classes the n8n city pages use, Open Sans body text and one blue accent. Shortcodes: [revnm_market_carousel], [revnm_state_buttons].
- * Version: 1.7.0
+ * Description: Illustrated market images for Real Estate Values Near Me — a city carousel in the homepage "Popular Real Estate Markets" section and image buttons on the By State page. Manage under Tools → Market Images. Also adds 2-post topic grids to homepage sections. Shortcodes: [revnm_market_carousel], [revnm_state_buttons].
+ * Version: 1.6.0
  * Author: Department of Search
  * Text Domain: dos-market-images
  * Update URI: https://github.com/deptofsearch/dos-plugins
@@ -15,8 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOS_MI_VERSION', '1.7.0' );
-define( 'DOS_MI_FILE', __FILE__ );
+define( 'DOS_MI_VERSION', '1.6.0' );
 define( 'DOS_MI_PALETTES', 'dos_market_images_palettes' );
 define( 'DOS_MI_DATA', 'dos_market_images_data' );
 define( 'DOS_MI_OPTION', 'dos_market_images_settings' );
@@ -24,13 +23,6 @@ define( 'DOS_MI_OPTION', 'dos_market_images_settings' );
 if ( is_admin() ) {
 	require_once __DIR__ . '/includes/admin.php';
 }
-
-// The site's style layer (assets/revnm-styles.css): the REVNM style guide tokens and the .revnm-
-// classes the n8n-rendered pages use. Priority 20, after the theme's stylesheet is queued; the
-// overrides are scoped under body.revnm-styles, which is what makes them win.
-require_once __DIR__ . '/includes/styles.php';
-add_action( 'wp_enqueue_scripts', 'dos_mi_styles_enqueue', 20 );
-add_filter( 'body_class', 'dos_mi_styles_body_class' );
 
 // Not behind is_admin(): WP-Cron and the REST API run the update check too.
 require_once __DIR__ . '/includes/class-dos-github-updater.php';
@@ -41,7 +33,7 @@ require_once __DIR__ . '/includes/class-dos-github-updater.php';
 		'basename'    => plugin_basename( __FILE__ ),
 		'version'     => DOS_MI_VERSION,
 		'name'        => 'DoS - Market Images',
-		'description' => 'Illustrated market images for Real Estate Values Near Me: a city carousel, state image buttons, state page heroes and homepage topic grids, plus the site style layer.',
+		'description' => 'Illustrated market images for Real Estate Values Near Me: a city carousel, state image buttons, state page heroes and homepage topic grids.',
 	)
 ) )->boot();
 

@@ -8,6 +8,7 @@ plugins/
   dos-toolkit/        The standard toolkit: SEO, AI Search, Images, Utilities
   dos-city-search/    City search box (Real Estate Values Near Me, Open Houses In)
   dos-market-images/  Illustrated market images (Real Estate Values Near Me)
+  dos-revnm-styles/   Style guide tokens, city page classes, site fonts and blue (Real Estate Values Near Me)
   dos-outdoor-seating/ Venue pages and city cards (Outdoor Seating Near Me)
   dos-works/          Works post type (departmentofsearch.com)
   dos-best-lenders/   Lender city pages and profiles (Best Lenders Near Me)
@@ -30,7 +31,8 @@ tests/                Stubbed-WordPress tests, run on every release
 |---|---|---|---|
 | DoS Toolkit | `plugins/dos-toolkit` | `dos-toolkit-v<version>` | The standard toolkit, as modules that ship disabled. |
 | DoS - City Search | `plugins/dos-city-search` | `dos-city-search-v<version>` | City search box for Real Estate Values Near Me and Open Houses In: lists from city-named URLs or a City taxonomy. |
-| DoS - Market Images | `plugins/dos-market-images` | `dos-market-images-v<version>` | City carousel, state buttons and topic grids for Real Estate Values Near Me, and the site's style layer (style guide tokens, the `.revnm-` classes n8n's city pages use, Open Sans body text, one #2563eb accent). Its generating and uploading scripts are in `tools/market-images/`; the prepared Process City node bodies for the classes are in `docs/revnm-styles/`. |
+| DoS - Market Images | `plugins/dos-market-images` | `dos-market-images-v<version>` | City carousel, state buttons and topic grids for Real Estate Values Near Me. Its generating and uploading scripts are in `tools/market-images/`. |
+| DoS - REVNM Styles | `plugins/dos-revnm-styles` | `dos-revnm-styles-v<version>` | Real Estate Values Near Me style guide: `--revnm-` tokens, the `.revnm-` classes n8n's city pages use instead of inline hex, Open Sans body text and one #2563eb accent over Themify Magazine. Prepared Process City node bodies are in `docs/revnm-styles/`. |
 | DoS Outdoor Seating | `plugins/dos-outdoor-seating` | `dos-outdoor-seating-v<version>` | Outdoor Seating Near Me: venue post type, `osn/v1` REST upsert, venue pages, city cards that take over TablePress. Plan and REST contract in `docs/outdoor-seating/`. |
 | DoS Works | `plugins/dos-works` | `dos-works-v<version>` | departmentofsearch.com: the Works (portfolio) post type and its meta box. |
 | DoS Best Lenders | `plugins/dos-best-lenders` | `dos-best-lenders-v<version>` | Best Lenders Near Me: `blnm_city` and `blnm_lender` post types, `blnm/v1` REST upserts for n8n, filterable lender cards, city search and state index. |

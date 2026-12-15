@@ -1,7 +1,7 @@
 // When 'Retain Stale Data' kept an older snapshot alive, say so on the page.
 // Injected here rather than inside Render Page HTML so the renderer stays one
 // concern - same pattern as 'Center Form Fields'.
-// Colors come from the style layer in DoS - Market Images (.revnm-notice).
+// Colors come from the DoS - REVNM Styles plugin (.revnm-notice).
 const meta = $('Compute Summary').all().map(i => i.json).find(j => j.kind === 'meta') || {};
 if (meta.staleRetained !== true) return items;
 

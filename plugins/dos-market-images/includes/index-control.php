@@ -228,20 +228,56 @@ function dos_mi_old_slug_target( $slug ) {
 	return $all ? get_permalink( $all ) : '';
 }
 
-/** template_redirect: on a 404 for an old city URL, 301 to where it lives now. */
+/** The single path segment of this request, or '' when there are more (or none). */
+function dos_mi_request_slug() {
+	$path = '';
+	if ( isset( $GLOBALS['wp'] ) && is_object( $GLOBALS['wp'] ) && isset( $GLOBALS['wp']->request ) && '' !== (string) $GLOBALS['wp']->request ) {
+		$path = (string) $GLOBALS['wp']->request;
+	} else {
+		$path = (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- matched against a fixed pattern only.
+	}
+	$path = trim( $path, '/' );
+	return ( '' === $path || false !== strpos( $path, '/' ) ) ? '' : $path;
+}
+
+/**
+ * On a 404 for an old city URL, 301 to where it lives now.
+ *
+ * 1.8.1: runs on template_redirect (priority 1) and again from template_include, because on the live
+ * site 1.8.0's template_redirect check never redirected: something on the stack marks the request 404
+ * only after template_redirect. template_include is the last point before any output. Each 404 it sees
+ * gets an X-DOS-Old-Slug header (redirect, nomatch or nested) so the live behaviour can be checked from
+ * outside.
+ */
 function dos_mi_old_slug_redirect() {
 	if ( ! dos_mi_index_control_enabled() || ! is_404() ) {
 		return;
 	}
-	$path = trim( (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- matched against a fixed pattern only.
-	if ( '' === $path || false !== strpos( $path, '/' ) ) {
+	$slug = dos_mi_request_slug();
+	if ( '' === $slug ) {
+		dos_mi_old_slug_header( 'nested' );
 		return;
 	}
-	$to = dos_mi_old_slug_target( $path );
+	$to = dos_mi_old_slug_target( $slug );
 	if ( '' === $to ) {
+		dos_mi_old_slug_header( 'nomatch' );
 		return;
 	}
+	dos_mi_old_slug_header( 'redirect' );
 	wp_safe_redirect( $to, 301 );
 	exit;
 }
 add_action( 'template_redirect', 'dos_mi_old_slug_redirect', 1 );
+
+/** template_include: the late second chance (see above). Returns the template untouched. */
+function dos_mi_old_slug_late( $template ) {
+	dos_mi_old_slug_redirect();
+	return $template;
+}
+add_filter( 'template_include', 'dos_mi_old_slug_late', 1 );
+
+function dos_mi_old_slug_header( $state ) {
+	if ( ! headers_sent() ) {
+		header( 'X-DOS-Old-Slug: ' . $state );
+	}
+}

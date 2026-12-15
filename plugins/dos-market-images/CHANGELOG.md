@@ -5,6 +5,10 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-market-images-v<version>`.
 
+## 1.8.1
+
+The old city URL redirects from 1.8.0 never fired on the live site. Every old URL still returned 404 with the theme's error page, even though the release was installed: the `revnm/v1/noindex` route was live. The tests passed, so the logic is right. The likely cause is that something on the live stack marks the request 404 only after `template_redirect`, or gives a different `REQUEST_URI`. The check now runs twice, once at `template_redirect` priority 1 and once from `template_include`, the last point before output. It also reads the path from `$wp->request` when WordPress has parsed one. Every 404 it handles gets an `X-DOS-Old-Slug: redirect|nomatch|nested` header, so the behaviour can be confirmed from outside without logging in.
+
 ## 1.8.0
 
 Lets the site tell Google which pages to index, and redirects the old city URLs that still 404. This is part of the recovery from the site-wide drop in search traffic on 2026-09-13. Search Console showed no manual action. Impressions went from 40 to 80 a day to 0 to 4, and average position from about 25 to about 80. At that point the site had about 19,400 templated city pages, many built on a handful of sales, plus about 970 "how X affects Seattle home values" posts that are close variants of each other. The plan is to put fewer, better pages in front of Google. The full audit and dry run are in the project thread.

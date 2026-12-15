@@ -155,6 +155,21 @@ ic_check( 'root: nothing', null === ic_redirect( '/' ) );
 $GLOBALS['view']['off'] = true;
 ic_check( 'kill switch: nothing', null === ic_redirect( '/seattle-wa-whats-my-home-worth/' ) );
 $GLOBALS['view']['off'] = false;
+// 1.8.1: the late hook, and the path taken from $wp->request when WordPress has parsed it.
+ic_check( 'template_include hooked', in_array( 'dos_mi_old_slug_late', $GLOBALS['filters']['template_include'] ?? array(), true ) );
+$GLOBALS['view']['is_404'] = true;
+$_SERVER['REQUEST_URI']    = '/index.php';
+$GLOBALS['wp']             = (object) array( 'request' => 'seattle-wa-whats-my-home-worth' );
+try {
+	dos_mi_old_slug_late( 'tpl.php' );
+	$late = null;
+} catch ( RedirectHalt $e ) {
+	$late = array( $e->url, $e->status );
+}
+ic_check( 'late hook redirects, path from $wp->request', array( 'https://example.com/seattle-wa/', 301 ) === $late );
+$GLOBALS['view']['is_404'] = false;
+ic_check( 'late hook on a normal page returns the template', 'tpl.php' === dos_mi_old_slug_late( 'tpl.php' ) );
+unset( $GLOBALS['wp'] );
 unset( $GLOBALS['pages']['by-state'] );
 ic_check( 'nothing to send to: nothing', null === ic_redirect( '/nowhere-or-whats-my-home-worth/' ) );
 

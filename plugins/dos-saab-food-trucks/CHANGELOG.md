@@ -5,6 +5,13 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-food-trucks-v<version>`.
 
+## 0.1.2
+
+Columbia Gardens gets exact coordinates (46.2124723, -119.1119819, from Ryan,
+2026-12-15). Nominatim found neither its plaza address nor the street fallback
+on the live site, so it was the one place without a pin. Typed coordinates
+always win over a lookup.
+
 ## 0.1.1
 
 After the first live run (2026-11-19) placed only 5 of 7 pins:

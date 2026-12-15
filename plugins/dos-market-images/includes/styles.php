@@ -1,5 +1,10 @@
 <?php
 /**
+ * The Real Estate Values Near Me style layer (decided 2026-12-15). It lives in this plugin, the
+ * site's own, rather than in a plugin of its own or in DoS Toolkit: the classes are specific to
+ * REVNM's n8n pages, and the Toolkit carries no site names. Same arrangement as the brand layer in
+ * DoS - Agents for Best Real Estate Agents Near Me.
+ *
  * Two layers, in one stylesheet (assets/revnm-styles.css):
  *
  * 1. Components. The --revnm- tokens on :root and the .revnm- classes that n8n's Process City,
@@ -18,28 +23,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function dos_revnm_styles_enabled() {
+function dos_mi_styles_enabled() {
 	return (bool) apply_filters( 'dos_revnm_styles', true );
 }
 
-function dos_revnm_styles_site_enabled() {
-	return dos_revnm_styles_enabled() && (bool) apply_filters( 'dos_revnm_styles_site', true );
+function dos_mi_styles_site_enabled() {
+	return dos_mi_styles_enabled() && (bool) apply_filters( 'dos_revnm_styles_site', true );
 }
 
-function dos_revnm_styles_enqueue() {
-	if ( ! dos_revnm_styles_enabled() ) {
+function dos_mi_styles_enqueue() {
+	if ( ! dos_mi_styles_enabled() ) {
 		return;
 	}
 	wp_enqueue_style(
-		'dos-revnm-styles',
-		plugin_dir_url( DOS_REVNM_STYLES_FILE ) . 'assets/revnm-styles.css',
+		'dos-mi-revnm-styles',
+		plugin_dir_url( DOS_MI_FILE ) . 'assets/revnm-styles.css',
 		array(),
-		DOS_REVNM_STYLES_VERSION
+		DOS_MI_VERSION
 	);
 }
 
-function dos_revnm_styles_body_class( $classes ) {
-	if ( dos_revnm_styles_site_enabled() ) {
+function dos_mi_styles_body_class( $classes ) {
+	if ( dos_mi_styles_site_enabled() ) {
 		$classes[] = 'revnm-styles';
 	}
 	return $classes;

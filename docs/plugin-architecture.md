@@ -132,8 +132,15 @@ the Toolkit (`DOS_Admin::add_plugin_page()`) does the choosing.
 ### 8. Every site styles itself differently
 
 BREANM's brand layer is inside DoS Agents (`breanm-brand.css`), REVNM's is
-becoming DoS REVNM Styles (in progress on `dos-revnm-styles`), SAAB's is a
-child theme, and City Search already reads a `--dos-cs-accent` variable.
+going into DoS Market Images 1.7.0 (PR #95, `includes/styles.php` and
+`assets/revnm-styles.css`, already setting the `--dos-*` tokens below), SAAB's
+is a child theme, and City Search already reads a `--dos-cs-accent` variable.
+
+Carrying a site's brand inside its site plugin works for Agents, which only
+BREANM runs. It clashes with item 9: if Market Images becomes a shared plugin,
+REVNM's colours would ship to every site that installs it. So either the
+layer moves out to `dos-revnm-styles` when Market Images is generalized (two
+files, per the styles thread), or Market Images stays REVNM-only.
 **Standard:**
 
 - one styles plugin per site, `dos-<site>-styles` (BREANM's layer moves out
@@ -188,3 +195,6 @@ change nothing on a site until a module is switched on.
    the shared updater (recommended), or move OHI into `dos-plugins`, which is
    public?
 4. **Delete** the retired `dos-ohi-city-search` from `openhousesin-plugins`?
+5. **Site styles:** one `dos-<site>-styles` plugin per site (recommended, so
+   Market Images can be shared), or keep each brand layer inside its site
+   plugin as PR #95 does now?

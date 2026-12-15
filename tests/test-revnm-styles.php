@@ -4,7 +4,8 @@
  *
  * - The stylesheet is queued and the body class added, and each filter turns off
  *   exactly what it says.
- * - Every class the prepared Process City renderer writes has a rule. A class with
+ * - Every class the prepared renderers in docs/revnm-styles/ write has a rule (the v2
+ *   city template included). A class with
  *   no rule is a city page that silently loses its look on the next re-render.
  * - The stylesheet carries no #1a5fb4 (the retired blue), and every hex value in it
  *   is declared once, as a token, in the :root block. The style guide's rule is
@@ -76,8 +77,15 @@ foreach ( array( 'accent', 'accent-tint', 'on-accent', 'ink', 'muted', 'border',
 	check( "sets the shared --dos-$t token", 1 === preg_match( '/--dos-' . preg_quote( $t, '/' ) . '\s*:/', $tokens ) );
 }
 
-$renderer = file_get_contents( $root . '/docs/revnm-styles/process-city-render-page-html.js' ) . file_get_contents( $root . '/docs/revnm-styles/process-city-stale-data-notice.js' );
-check( 'the prepared renderer writes no inline style', false === strpos( $renderer, 'style="' ) );
+$renderer = '';
+foreach ( glob( $root . '/docs/revnm-styles/*.js' ) as $f ) {
+	$renderer .= file_get_contents( $f );
+}
+check( 'the renderers include city-template-v2.js', file_exists( $root . '/docs/revnm-styles/city-template-v2.js' ) );
+// The v2 bar charts size each bar from the data (height or width in px or %). That is
+// geometry, not look, so it is the one inline style allowed; any color must be a class.
+$renderer_nostyle = preg_replace( '/style="(?:height|width):\$\{[^}]*\}(?:px|%)"/', '', $renderer );
+check( 'the prepared renderers write no inline style beyond bar sizes', false === strpos( $renderer_nostyle, 'style="' ) );
 preg_match_all( '/class="([^"]*)"/', $renderer, $cm );
 $classes = array();
 foreach ( $cm[1] as $list ) {

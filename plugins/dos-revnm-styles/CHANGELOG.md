@@ -3,6 +3,25 @@
 Every entry says why, not only what. Versions are tagged
 `dos-revnm-styles-v<version>`.
 
+## 0.2.0
+
+Styles for the new city page template (step 1 of the city-page plan, Ryan's go
+2026-12-15). Only adds rules; nothing in 0.1.0 changes, so pages rendered by
+today's Process City look the same.
+
+- **New city page blocks.** The template replaces the AI buyer/seller notes and
+  conclusion with code-built content: a breadcrumb, a short answer, a stats
+  row, "What stands out" findings, a 12-month line chart, a market speed chart
+  (three 30-day windows read left to right), price range bars, newer vs older
+  homes, and an FAQ. Each needs a class rule before any page carries it, or the
+  page renders unstyled. Section 5 of the stylesheet holds them, tokens only.
+- **Bar sizes stay inline.** Bar heights and widths come from the data, so the
+  renderer writes them as `style="height:N%"` / `width:N%`. The test allows
+  exactly that and still fails on any other inline style.
+- **Test covers every renderer.** `test-revnm-styles.php` now reads every file
+  in `docs/revnm-styles/`, including the new `city-template-v2.js`, so a class
+  the template writes without a rule fails the build.
+
 ## 0.1.0
 
 First release: the REVNM style guide decisions of 2026-12-15 in one place.

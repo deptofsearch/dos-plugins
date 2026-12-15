@@ -188,7 +188,8 @@ change nothing on a site until a module is switched on.
 ## Decisions for Ryan
 
 1. **DoS Accounts:** build one shared accounts plugin that the REVNM
-   dashboard, OHI planner and FSBO all use? (Recommended.)
+   dashboard, OHI planner and FSBO all use? **Ryan: yes (2026-12-15).** Not
+   built yet.
 2. **SAAB:** merge SAAB Home, SAAB Food Trucks and SAAB Toolkit's restaurant
    code into one DoS SAAB plugin? (Recommended.)
 3. **OHI repository:** keep `openhousesin-plugins` separate and private with

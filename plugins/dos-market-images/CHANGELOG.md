@@ -5,6 +5,12 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-market-images-v<version>`.
 
+## 1.8.2
+
+No WPForms lead form on REVNM pages. Ryan asked (2026-12-15) for the WPForms shortcode to come off every city page and any other page. A read-only count found it on 28,228 pages, all form 6585, and on no posts or reusable blocks. Process City writes it into each page's saved content and puts it back on every refresh, and the site's edge rate-limits REST bursts, so rewriting every page would take days and not stick. Ryan chose to remove it at display time first and clean the saved content later, when pages move to the new city template (which has no form).
+
+`includes/no-lead-form.php` filters `the_content` at priority 8, before `wpautop` and `do_shortcode`, and removes the `revnm-cta` box that held the form, the outro sentence pointing at it, the per-form centring `<style>` from Center Form Fields, and any other `[wpforms]` shortcode. WPForms and its saved entries are untouched: the existing subscribers get a dashboard invitation later (plan item D6). The filter `dos_mi_strip_lead_form` (false) turns it off. Tested against the real saved content of /kennewick-wa/.
+
 ## 1.8.1
 
 The old city URL redirects from 1.8.0 never fired on the live site. Every old URL still returned 404 with the theme's error page, even though the release was installed: the `revnm/v1/noindex` route was live. The tests passed, so the logic is right. The likely cause is that something on the live stack marks the request 404 only after `template_redirect`, or gives a different `REQUEST_URI`. The check now runs twice, once at `template_redirect` priority 1 and once from `template_include`, the last point before output. It also reads the path from `$wp->request` when WordPress has parsed one. Every 404 it handles gets an `X-DOS-Old-Slug: redirect|nomatch|nested` header, so the behaviour can be confirmed from outside without logging in.

@@ -271,8 +271,8 @@ function renderCity(d, opts) {
   // Method line + links up
   h += `<p class="revnm-note revnm-method">${sold ? 'Figures are medians of closed sales from public records' : 'Figures are medians of current listings from public records'}. ${esc(city)} tables use the last 90 days; groups with too few ${W.sales} are left out. <a href="/methodology/">How we measure home values</a>.</p>`;
 
-  // CTA
-  h += `<div class="revnm-cta"><div class="revnm-cta__title">What's your ${esc(city)} home worth?</div><div class="revnm-cta__sub">Get a monthly update on ${esc(city)}, ${st} home values</div><div>[wpforms id="${Number(d.formId) || 6585}" title="false"]</div></div>`;
+  // No lead form: Ryan removed the WPForms shortcode from city pages (2026-12-15). The member sign-up
+  // (DoS Accounts, D1) will add its own call to action when it ships.
   h += '</div>';
 
   // ---------- schema ----------

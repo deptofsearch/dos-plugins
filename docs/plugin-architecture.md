@@ -194,7 +194,8 @@ change nothing on a site until a module is switched on.
    code into one DoS SAAB plugin? **Ryan: yes (2026-12-15).** Not built yet.
 3. **OHI repository:** keep `openhousesin-plugins` separate and private with
    the shared updater (recommended), or move OHI into `dos-plugins`, which is
-   public?
+   public? **Ryan: keep separate and private, switch to the shared updater
+   (2026-12-15).** Not built yet.
 4. **Delete** the retired `dos-ohi-city-search` from `openhousesin-plugins`?
 5. **Site styles:** one `dos-<site>-styles` plugin per site (recommended, so
    Market Images can be shared), or keep each brand layer inside its site

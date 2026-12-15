@@ -5,6 +5,20 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-market-images-v<version>`.
 
+## 1.8.0
+
+Lets the site tell Google which pages to index, and redirects the old city URLs that still 404. This is part of the recovery from the site-wide drop in search traffic on 2026-09-13. Search Console showed no manual action. Impressions went from 40 to 80 a day to 0 to 4, and average position from about 25 to about 80. At that point the site had about 19,400 templated city pages, many built on a handful of sales, plus about 970 "how X affects Seattle home values" posts that are close variants of each other. The plan is to put fewer, better pages in front of Google. The full audit and dry run are in the project thread.
+
+1.7.0 is the REVNM style layer, PR #95. This release changes different files, so the two can merge in either order. If #95 lands after this release, it needs to bump the version past 1.8.0.
+
+**The noindex flag.** A page or post with the meta `_revnm_noindex` set to `'1'` gets a `noindex, follow` robots tag and is left out of the core sitemap. It stays live for visitors and the city search, and links through it still count. Nothing is drafted or deleted, so a page comes back by clearing the flag. A drafted page 404s and loses its links, which is why the flag is used instead.
+
+**Who sets it.** n8n sets it through `POST revnm/v1/noindex` with `{ids, noindex, dry_run}`. The endpoint takes up to 500 IDs per call. It only writes when `dry_run` is literally `false`, so a malformed call can only report. It writes post meta only, so modified dates (and the "Updated" labels shown from them) stay as they are. `GET revnm/v1/noindex` lists the flagged IDs. The rule the pipeline applies to city pages is 10 or more sales in 30 days and a population of 10,000 or more, which Ryan chose on 2026-12-15. The rule lives in n8n and not here, so it can change without a release.
+
+**Old city URLs.** A 404 on a single-segment `/<city>-<st>-whats-my-home-worth/` gets a 301 to `/<city>-<st>/` if that page is published. Otherwise it goes to the state hub (for example `/washington/`), and if there's no hub, to `/by-state/`. Search Console listed 59 of these plus `/medina-wa-2/`, which is handled in `dos_mi_old_slug_extra()`. The rule only acts on a 404, so it can never shadow a live page. The ZIP versions (`/.../in-98103/`) already redirect elsewhere, so nested paths are left alone.
+
+**Off switch.** `add_filter( 'dos_mi_index_control', '__return_false' )` turns off the robots tag, the sitemap filter and the redirects, all without a release.
+
 ## 1.6.0
 
 Market Images now updates itself from this repository's releases, like DoS

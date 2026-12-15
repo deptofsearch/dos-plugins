@@ -1,8 +1,8 @@
 # DoS plugin architecture: consolidation and standards
 
-Status: **proposal, awaiting Ryan's decisions** (2026-12-15). Nothing here has
-been merged, deleted or deactivated. Each step that changes a live site is
-listed with the decision it needs.
+Status: **all five decisions made by Ryan on 2026-12-15** (see the end).
+Nothing has been built, merged, deleted or deactivated yet. Each phase that
+changes a live site still gets its own go-ahead before it ships.
 
 Covers both plugin repositories: `deptofsearch/dos-plugins` (13 plugins, 3
 themes) and `deptofsearch/openhousesin-plugins` (OHI Core, Accounts, Homes,
@@ -185,7 +185,7 @@ depends on them.
 Phases 1 and 2 are safe to start now: they add hooks and stand-downs and
 change nothing on a site until a module is switched on.
 
-## Decisions for Ryan
+## Decisions (made 2026-12-15)
 
 1. **DoS Accounts:** build one shared accounts plugin that the REVNM
    dashboard, OHI planner and FSBO all use? **Ryan: yes (2026-12-15).** Not
@@ -201,4 +201,6 @@ change nothing on a site until a module is switched on.
    on each OHI site). Not done yet.
 5. **Site styles:** one `dos-<site>-styles` plugin per site (recommended, so
    Market Images can be shared), or keep each brand layer inside its site
-   plugin as PR #95 does now?
+   plugin as PR #95 does now? **Ryan: one styles plugin per site, filling
+   the shared `--dos-*` tokens (2026-12-15).** REVNM's layer moves out of
+   Market Images into `dos-revnm-styles`; BREANM's moves out of Agents later.

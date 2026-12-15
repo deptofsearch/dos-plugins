@@ -23,6 +23,7 @@ shared/               Code every plugin vendors a copy of (the GitHub updater)
 tools/                Scripts that support a plugin and never ship in it
 legacy/               Plugins kept as reference or as shipped
 tests/                Stubbed-WordPress tests, run on every release
+docs/                 Plans and inventories (start with docs/plugin-architecture.md)
 .github/workflows/    Tag -> lint -> test -> build ZIP -> publish release
 ```
 

@@ -6,6 +6,16 @@ later change quietly undoing a deliberate decision.
 Versions are the plugin's, tagged `dos-city-search-v<version>`. There is no 1.2.0:
 the updater work planned for it shipped inside 2.0.0.
 
+## 2.0.2
+
+City Search now installs its own releases, with no click on any site.
+
+The shared updater's opt-in to WordPress background auto-updates went into
+the code on 2026-12-09, after 2.0.1 was tagged, so no site had it. This
+release carries it. Nothing else changes. It has to be installed once the old
+way; every release after that installs itself. A site that must hold back
+sets `define( 'DOS_AUTO_UPDATE', false );` in wp-config.php.
+
 ## 2.0.1
 
 A fresh install on an Open Houses In site now gets the open-house wording.

@@ -1,8 +1,8 @@
 <?php
 /**
- * DoS - Market Images: no WPForms lead form on REVNM pages (Ryan, 2026-12-15).
+ * DoS - Market Images: no WPForms lead form on REVNM pages (Department of Search LLC, 2026-12-15).
  *
- * Why: Ryan asked for the WPForms shortcode to come off every city page and any other page. It was on
+ * Why: Department of Search LLC asked for the WPForms shortcode to come off every city page and any other page. It was on
  * 28,228 pages (all form 6585), written into each page's saved content by n8n Process City. Rewriting
  * that many pages through a rate-limited REST API takes days, and Process City put the form back on
  * every refresh, so the form is taken out here, when a page is shown. The saved content is cleaned

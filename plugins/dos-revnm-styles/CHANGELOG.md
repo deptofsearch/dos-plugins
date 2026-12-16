@@ -3,9 +3,16 @@
 Every entry says why, not only what. Versions are tagged
 `dos-revnm-styles-v<version>`.
 
+## 0.3.1
+
+No personal names in the plugin's files. The plugin's changelog, readme and
+other files are publicly readable on the site under /wp-content/plugins/, and
+realestatevaluesnearme.com must not name an individual. Decisions are now
+credited to Department of Search LLC. Nothing else changes.
+
 ## 0.3.0
 
-The "Cards" look for city pages on template v2. Ryan asked for three variations of the Kennewick page that look better without changing how it works, and picked B (2026-12-16) from the mockups (https://claude.ai/artifact/UHer2RkV8rywUb9fQJvUqs). Section 6 restyles only `.revnm-city--v2`, so pages still on the old template look the same, and the markup and section order are unchanged, so nothing has to be re-rendered.
+The "Cards" look for city pages on template v2. Department of Search LLC asked for three variations of the Kennewick page that look better without changing how it works, and picked B (2026-12-16) from the mockups (https://claude.ai/artifact/UHer2RkV8rywUb9fQJvUqs). Section 6 restyles only `.revnm-city--v2`, so pages still on the old template look the same, and the markup and section order are unchanged, so nothing has to be re-rendered.
 
 - The v2 panel sits on the grey surface token, with each section on a white card. Stat tiles get an accent top edge and the number first, so the four key numbers read at a glance.
 - Findings sit in two columns (one on phones), each with a color edge by kind: price band accent, building age condo, speed seller, bedrooms buyer. These reuse the existing tokens, so no new hex values.
@@ -13,7 +20,7 @@ The "Cards" look for city pages on template v2. Ryan asked for three variations 
 
 
 
-Styles for the new city page template (step 1 of the city-page plan, Ryan's go
+Styles for the new city page template (step 1 of the city-page plan, Department of Search LLC's go
 2026-12-15). Only adds rules; nothing in 0.1.0 changes, so pages rendered by
 today's Process City look the same.
 
@@ -37,7 +44,7 @@ First release: the REVNM style guide decisions of 2026-12-15 in one place.
 - **Tokens and city-page classes.** Process City wrote every color inline, so
   a change to the palette meant editing the renderer and re-rendering 27,000
   pages, and the roundups and news box each kept their own copy of the hex
-  values. Ryan chose CSS variables and classes in a plugin, with renderers
+  values. Department of Search LLC chose CSS variables and classes in a plugin, with renderers
   emitting class names and existing pages moved over by one Re-render Sweep.
   The token values are exactly the renderer's old constants: rendered with the
   same font, a page built from classes is pixel-identical to the inline one.
@@ -54,7 +61,7 @@ First release: the REVNM style guide decisions of 2026-12-15 in one place.
 - **Its own plugin.** It was briefly folded into DoS - Market Images to avoid
   a second REVNM plugin, then moved back out: Market Images is to become a
   shared plugin, and REVNM's colors would ship to every site that installed it.
-  Ryan chose a brand layer per site, `dos-<site>-styles` (2026-12-15).
+  Department of Search LLC chose a brand layer per site, `dos-<site>-styles` (2026-12-15).
 - **Shared tokens.** Sets `--dos-accent`, `--dos-ink`, `--dos-font` and the rest
   of the shared set from the `--revnm-` values, so shared plugins read one set.
 - Two filters, `dos_revnm_styles` and `dos_revnm_styles_site`, turn the whole

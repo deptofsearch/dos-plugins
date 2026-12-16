@@ -2,7 +2,7 @@
 /**
  * City page v2: a hero image above the page's data panel, added at display time.
  *
- * Ryan picked the "Cards" look for template v2 (2026-12-16), which opens with the place's WPA
+ * Department of Search LLC picked the "Cards" look for template v2 (2026-12-16), which opens with the place's WPA
  * poster. The page content stays as Process City writes it; this filter puts the image in front
  * of <div class="revnm-city revnm-city--v2"> on the way out:
  *

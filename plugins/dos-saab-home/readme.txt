@@ -3,7 +3,7 @@ Contributors: departmentofsearch
 Requires at least: 6.6
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 0.1.6
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,11 +20,16 @@ While switched on (Settings → SAAB Home), the front page shows:
 
 The front page itself is never edited. Switch the setting off and it is back as it was. Administrators can preview with /?saab_home_preview=1 while it is off.
 
+While its own switch is on, the site's 404 page shows one of three Shot and a Beer versions at random (Empty Plate, Wrong Table, or both): search, the newest reviews and links into Best in Tri-Cities. The 404 status is unchanged. Administrators can preview with ?saab_404=plate|table|both on any missing address.
+
 Colours and fonts follow the DoS SAAB Child theme's --saab-* CSS variables when it is active.
 
 REST: GET /wp-json/saab/v1/search?q=birria&scope= (scope r, c, d, x or empty).
 
 == Changelog ==
+
+= 0.2.0 =
+* New 404 page with three versions on rotation (Settings → SAAB Home → 404 page). Off by default.
 
 = 0.1.6 =
 * Tighter homepage search hero: less padding above and below, and smaller gaps between the eyebrow, headline, intro, scope pills and search box.

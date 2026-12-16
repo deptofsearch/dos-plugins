@@ -13,7 +13,7 @@ plugins/
   dos-works/          Works post type (departmentofsearch.com)
   dos-best-lenders/   Lender city pages and profiles (Best Lenders Near Me)
   dos-agents/         Agent cards, homepage and brand layer (Best Real Estate Agents Near Me)
-  dos-saab-home/      Homepage search and category cards (Shot and a Beer)
+  dos-saab-home/      Homepage search, category cards and 404 page (Shot and a Beer)
   dos-saab-toolkit/   SEO, images and restaurant pages (Shot and a Beer)
   dos-tax-votes/      Tax vote records for Washington lawmakers (Elected or Appointed)
   dos-saab-food-trucks/ Tri-Cities food truck parks page (Shot and a Beer)
@@ -38,7 +38,7 @@ docs/                 Plans and inventories (start with docs/plugin-architecture
 | DoS Works | `plugins/dos-works` | `dos-works-v<version>` | departmentofsearch.com: the Works (portfolio) post type and its meta box. |
 | DoS Best Lenders | `plugins/dos-best-lenders` | `dos-best-lenders-v<version>` | Best Lenders Near Me: `blnm_city` and `blnm_lender` post types, `blnm/v1` REST upserts for n8n, filterable lender cards, city search and state index. |
 | DoS - Agents | `plugins/dos-agents` | `dos-agents-v<version>` | Best Real Estate Agents Near Me: filterable agent cards (`[breanm_agents]`) fed by `breanm/v1` REST upserts from n8n, the homepage city search and state carousel (`[breanm_city_search]`, `[breanm_state_index]`), the block the 49 state hubs get through a content filter, and the site's brand layer. Local build script `tools/dos-agents/build-zip.sh`. |
-| DoS Shot and a Beer Home | `plugins/dos-saab-home` | `dos-saab-home-v<version>` | shotandabeer.com homepage: search that suggests restaurants, cuisines, dishes and cities from the review taxonomies, category cards, latest reviews. A front-page takeover; off restores the page. |
+| DoS Shot and a Beer Home | `plugins/dos-saab-home` | `dos-saab-home-v<version>` | shotandabeer.com homepage: search that suggests restaurants, cuisines, dishes and cities from the review taxonomies, category cards, latest reviews. A front-page takeover; off restores the page. Also the site's 404 page, three versions on rotation, behind its own switch. |
 | DoS SAAB Toolkit | `plugins/dos-saab-toolkit` | `dos-saab-toolkit-v<version>` | shotandabeer.com: SEO tags, responsive images, and the restaurant pages (`saab_restaurant`) the n8n syncs fill, with their dish board. Formerly `saab-toolkit`; the copy under `legacy/` is the older SEO/Images-only version the DoS Toolkit absorbed. |
 | DoS Tax Votes | `plugins/dos-tax-votes` | `dos-tax-votes-v<version>` | Elected or Appointed: `[eoa_tax_votes]`, how each Washington legislator and the governor voted on bills that raise or cut taxes, from data files written by `electedorappointed/tax-votes/export_public.py` in the Claude repo. |
 | DoS SAAB Food Trucks | `plugins/dos-saab-food-trucks` | `dos-saab-food-trucks-v<version>` | shotandabeer.com: `[saab_food_truck_parks]`, Tri-Cities food truck parks with a city filter, an OpenStreetMap map, an at-a-glance table and a section per park, from `data/parks.json`. |

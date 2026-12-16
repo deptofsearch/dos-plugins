@@ -41,6 +41,24 @@ final class Admin {
 				'default'           => Home::defaults(),
 			)
 		);
+		register_setting(
+			self::PAGE,
+			Not_Found::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( __CLASS__, 'sanitize_404' ),
+				'default'           => Not_Found::defaults(),
+			)
+		);
+	}
+
+	public static function sanitize_404( $in ) {
+		$in = is_array( $in ) ? $in : array();
+		$v  = sanitize_key( $in['version'] ?? 'rotate' );
+		return array(
+			'on'      => ! empty( $in['on'] ),
+			'version' => in_array( $v, Not_Found::VERSIONS, true ) ? $v : 'rotate',
+		);
 	}
 
 	public static function sanitize( $in ) {
@@ -92,6 +110,32 @@ final class Admin {
 				<td><input id="saab-latest" type="number" min="0" max="24" class="small-text" name="<?php echo esc_attr( $name ); ?>[latest]" value="<?php echo esc_attr( (string) $s['latest'] ); ?>"></td></tr>
 			<tr><th scope="row"><label for="saab-cities"><?php esc_html_e( 'City links shown', 'dos-saab-home' ); ?></label></th>
 				<td><input id="saab-cities" type="number" min="0" max="30" class="small-text" name="<?php echo esc_attr( $name ); ?>[cities]" value="<?php echo esc_attr( (string) $s['cities'] ); ?>"></td></tr>
+		</table>
+		<h2 id="saab-404"><?php esc_html_e( '404 page', 'dos-saab-home' ); ?></h2>
+		<?php
+		$nf  = Not_Found::settings();
+		$nfn = Not_Found::OPTION;
+		$vs  = array(
+			'rotate' => __( 'Rotate all three at random', 'dos-saab-home' ),
+			'plate'  => __( 'Empty Plate only', 'dos-saab-home' ),
+			'table'  => __( 'Wrong Table only', 'dos-saab-home' ),
+			'both'   => __( 'Empty Plate + Wrong Table only', 'dos-saab-home' ),
+		);
+		?>
+		<p><?php esc_html_e( 'Replaces the theme\'s bare "Page not found" with a Shot and a Beer page: the newest reviews, a search box and links into Best in Tri-Cities. The 404 status stays as it is.', 'dos-saab-home' ); ?></p>
+		<p><?php esc_html_e( 'Preview (administrators only, works while off):', 'dos-saab-home' ); ?>
+			<?php foreach ( array( 'plate' => 'Empty Plate', 'table' => 'Wrong Table', 'both' => 'Both' ) as $k => $l ) : ?>
+				<a class="button" href="<?php echo esc_url( Not_Found::preview_url( $k ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $l ); ?></a>
+			<?php endforeach; ?></p>
+		<table class="form-table" role="presentation">
+			<tr><th scope="row"><?php esc_html_e( '404 page', 'dos-saab-home' ); ?></th>
+				<td><label><input type="checkbox" name="<?php echo esc_attr( $nfn ); ?>[on]" value="1" <?php checked( $nf['on'] ); ?>> <?php esc_html_e( 'Show the Shot and a Beer 404 page to everyone', 'dos-saab-home' ); ?></label></td></tr>
+			<tr><th scope="row"><label for="saab-404-version"><?php esc_html_e( 'Version', 'dos-saab-home' ); ?></label></th>
+				<td><select id="saab-404-version" name="<?php echo esc_attr( $nfn ); ?>[version]">
+					<?php foreach ( $vs as $k => $l ) : ?>
+						<option value="<?php echo esc_attr( $k ); ?>" <?php selected( $nf['version'], $k ); ?>><?php echo esc_html( $l ); ?></option>
+					<?php endforeach; ?>
+				</select></td></tr>
 		</table>
 		<?php submit_button(); ?>
 	</form>

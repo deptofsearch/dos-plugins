@@ -126,6 +126,7 @@ jobs:
         run: |
           set -euo pipefail
           SLUG="${{ steps.meta.outputs.slug }}"
+          VERSION="${{ steps.meta.outputs.version }}"
 
           # WordPress installs the ZIP's top-level folder as the plugin
           # directory, so it has to be the slug and nothing else.
@@ -134,8 +135,11 @@ jobs:
           # Test fixtures and local build output are for the repository, not a site.
           rm -rf "build/${SLUG}/tests" "build/${SLUG}/dist"
           find build -name '.DS_Store' -delete
-          ( cd build && zip -rq "../${SLUG}.zip" "${SLUG}" )
-          unzip -l "${SLUG}.zip"
+          # The file name carries the version (Ryan, 2026-12-16), so a downloaded ZIP says
+          # what it is. The folder inside stays the bare slug. The updater picks any asset
+          # whose name starts with the slug and ends in .zip, so both names work.
+          ( cd build && zip -rq "../${SLUG}-${VERSION}.zip" "${SLUG}" )
+          unzip -l "${SLUG}-${VERSION}.zip"
 
       - name: Publish the release
         env:
@@ -158,7 +162,7 @@ jobs:
 
           # --target only matters for a manual run, where the tag does not
           # exist yet: gh creates it on the commit that was just checked.
-          gh release create "${TAG}" "${SLUG}.zip" \
+          gh release create "${TAG}" "${SLUG}-${VERSION}.zip" \
             --target "${GITHUB_SHA}" \
             --title "${SLUG} ${VERSION}" \
             --generate-notes \

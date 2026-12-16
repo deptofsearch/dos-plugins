@@ -13,7 +13,7 @@
  * tag carries this plugin's prefix, then picks the asset named for this
  * plugin.
  *
- * Release convention: tag `<slug>-v0.2.0`, asset `<slug>.zip`.
+ * Release convention: tag `<slug>-v0.2.0`, asset `<slug>-<version>.zip` (older releases: `<slug>.zip`; any asset starting with the slug and ending in .zip is used).
  *
  * Several DoS plugins can be active on one site, each carrying this class. The
  * first to load defines it and the rest reuse it, so the copies have to stay

@@ -5,13 +5,20 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-market-images-v<version>`.
 
+## 1.9.1
+
+No personal names in the plugin's files. The plugin's changelog, readme and
+other files are publicly readable on the site under /wp-content/plugins/, and
+realestatevaluesnearme.com must not name an individual. Decisions are now
+credited to Department of Search LLC. Nothing else changes.
+
 ## 1.9.0
 
-A hero image on city pages that use template v2. Ryan picked the "Cards" look (2026-12-16), which opens with the place's WPA poster. Process City's content has no image slot, and changing every page's saved content would take a full re-render, so `includes/city-hero.php` adds it at display time instead (the_content, priority 21). It puts `<figure class="revnm-hero">` in front of `<div class="revnm-city revnm-city--v2">`, using the city's own image from Tools > Market Images when there is one, otherwise the state's image, found from the page's breadcrumb link. It adds nothing when the page has a featured image (the theme already prints that), when the image is hidden in Tools > Market Images, or on pages still on the old template. The filter `dos_mi_city_hero` (false) turns it off. Styling is in DoS REVNM Styles 0.3.0.
+A hero image on city pages that use template v2. Department of Search LLC picked the "Cards" look (2026-12-16), which opens with the place's WPA poster. Process City's content has no image slot, and changing every page's saved content would take a full re-render, so `includes/city-hero.php` adds it at display time instead (the_content, priority 21). It puts `<figure class="revnm-hero">` in front of `<div class="revnm-city revnm-city--v2">`, using the city's own image from Tools > Market Images when there is one, otherwise the state's image, found from the page's breadcrumb link. It adds nothing when the page has a featured image (the theme already prints that), when the image is hidden in Tools > Market Images, or on pages still on the old template. The filter `dos_mi_city_hero` (false) turns it off. Styling is in DoS REVNM Styles 0.3.0.
 
 
 
-No WPForms lead form on REVNM pages. Ryan asked (2026-12-15) for the WPForms shortcode to come off every city page and any other page. A read-only count found it on 28,228 pages, all form 6585, and on no posts or reusable blocks. Process City writes it into each page's saved content and puts it back on every refresh, and the site's edge rate-limits REST bursts, so rewriting every page would take days and not stick. Ryan chose to remove it at display time first and clean the saved content later, when pages move to the new city template (which has no form).
+No WPForms lead form on REVNM pages. Department of Search LLC asked (2026-12-15) for the WPForms shortcode to come off every city page and any other page. A read-only count found it on 28,228 pages, all form 6585, and on no posts or reusable blocks. Process City writes it into each page's saved content and puts it back on every refresh, and the site's edge rate-limits REST bursts, so rewriting every page would take days and not stick. Department of Search LLC chose to remove it at display time first and clean the saved content later, when pages move to the new city template (which has no form).
 
 `includes/no-lead-form.php` filters `the_content` at priority 8, before `wpautop` and `do_shortcode`, and removes the `revnm-cta` box that held the form, the outro sentence pointing at it, the per-form centring `<style>` from Center Form Fields, and any other `[wpforms]` shortcode. WPForms and its saved entries are untouched: the existing subscribers get a dashboard invitation later (plan item D6). The filter `dos_mi_strip_lead_form` (false) turns it off. Tested against the real saved content of /kennewick-wa/.
 
@@ -27,7 +34,7 @@ Lets the site tell Google which pages to index, and redirects the old city URLs 
 
 **The noindex flag.** A page or post with the meta `_revnm_noindex` set to `'1'` gets a `noindex, follow` robots tag and is left out of the core sitemap. It stays live for visitors and the city search, and links through it still count. Nothing is drafted or deleted, so a page comes back by clearing the flag. A drafted page 404s and loses its links, which is why the flag is used instead.
 
-**Who sets it.** n8n sets it through `POST revnm/v1/noindex` with `{ids, noindex, dry_run}`. The endpoint takes up to 500 IDs per call. It only writes when `dry_run` is literally `false`, so a malformed call can only report. It writes post meta only, so modified dates (and the "Updated" labels shown from them) stay as they are. `GET revnm/v1/noindex` lists the flagged IDs. The rule the pipeline applies to city pages is 10 or more sales in 30 days and a population of 10,000 or more, which Ryan chose on 2026-12-15. The rule lives in n8n and not here, so it can change without a release.
+**Who sets it.** n8n sets it through `POST revnm/v1/noindex` with `{ids, noindex, dry_run}`. The endpoint takes up to 500 IDs per call. It only writes when `dry_run` is literally `false`, so a malformed call can only report. It writes post meta only, so modified dates (and the "Updated" labels shown from them) stay as they are. `GET revnm/v1/noindex` lists the flagged IDs. The rule the pipeline applies to city pages is 10 or more sales in 30 days and a population of 10,000 or more, which Department of Search LLC chose on 2026-12-15. The rule lives in n8n and not here, so it can change without a release.
 
 **Old city URLs.** A 404 on a single-segment `/<city>-<st>-whats-my-home-worth/` gets a 301 to `/<city>-<st>/` if that page is published. Otherwise it goes to the state hub (for example `/washington/`), and if there's no hub, to `/by-state/`. Search Console listed 59 of these plus `/medina-wa-2/`, which is handled in `dos_mi_old_slug_extra()`. The rule only acts on a 404, so it can never shadow a live page. The ZIP versions (`/.../in-98103/`) already redirect elsewhere, so nested paths are left alone.
 

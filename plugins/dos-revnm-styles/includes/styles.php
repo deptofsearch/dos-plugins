@@ -1,7 +1,7 @@
 <?php
 /**
  * REVNM's brand layer. Each site keeps its styles in its own dos-<site>-styles plugin and fills in
- * the shared --dos- tokens there, so shared plugins carry no site's colors (Ryan's call,
+ * the shared --dos- tokens there, so shared plugins carry no site's colors (Department of Search LLC's call,
  * 2026-12-15; docs/plugin-architecture.md).
  *
  * Two layers, in one stylesheet (assets/revnm-styles.css):

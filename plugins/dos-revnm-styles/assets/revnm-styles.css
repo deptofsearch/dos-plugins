@@ -224,7 +224,7 @@ body.revnm-styles .dos-city-search .dos-cs-list li:hover { background: rgba(37, 
 @media (max-width: 520px) { .revnm-hbars__row { grid-template-columns: 96px 1fr 64px; } }
 
 /* ======================================================================
-   6. City page v2, "Cards" look (Ryan's pick, 2026-12-16, from three mockups). Same markup and
+   6. City page v2, "Cards" look (Department of Search LLC's pick, 2026-12-16, from three mockups). Same markup and
    order as section 5: a grey panel, every section on a white card, stat tiles with an accent top
    edge, findings in two columns with a color edge by kind. Tokens only.
    The hero image above it is added at display time by DoS Market Images (.revnm-hero).

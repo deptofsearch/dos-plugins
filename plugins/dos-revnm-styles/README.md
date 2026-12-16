@@ -4,7 +4,7 @@ The Real Estate Values Near Me style guide, as one stylesheet. Decided
 2026-12-15; the guide itself is the "REVNM style guide" Claude Doc.
 
 REVNM's brand layer. Every site keeps its styles in its own
-`dos-<site>-styles` plugin (Ryan's call, 2026-12-15), so shared plugins such as
+`dos-<site>-styles` plugin (Department of Search LLC's call, 2026-12-15), so shared plugins such as
 City Search and Market Images carry no site's colors and read the shared
 `--dos-*` tokens instead. See `docs/plugin-architecture.md`.
 

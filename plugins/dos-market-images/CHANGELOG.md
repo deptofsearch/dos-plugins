@@ -5,7 +5,11 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-market-images-v<version>`.
 
-## 1.8.2
+## 1.9.0
+
+A hero image on city pages that use template v2. Ryan picked the "Cards" look (2026-12-16), which opens with the place's WPA poster. Process City's content has no image slot, and changing every page's saved content would take a full re-render, so `includes/city-hero.php` adds it at display time instead (the_content, priority 21). It puts `<figure class="revnm-hero">` in front of `<div class="revnm-city revnm-city--v2">`, using the city's own image from Tools > Market Images when there is one, otherwise the state's image, found from the page's breadcrumb link. It adds nothing when the page has a featured image (the theme already prints that), when the image is hidden in Tools > Market Images, or on pages still on the old template. The filter `dos_mi_city_hero` (false) turns it off. Styling is in DoS REVNM Styles 0.3.0.
+
+
 
 No WPForms lead form on REVNM pages. Ryan asked (2026-12-15) for the WPForms shortcode to come off every city page and any other page. A read-only count found it on 28,228 pages, all form 6585, and on no posts or reusable blocks. Process City writes it into each page's saved content and puts it back on every refresh, and the site's edge rate-limits REST bursts, so rewriting every page would take days and not stick. Ryan chose to remove it at display time first and clean the saved content later, when pages move to the new city template (which has no form).
 

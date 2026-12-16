@@ -222,3 +222,46 @@ body.revnm-styles .dos-city-search .dos-cs-list li:hover { background: rgba(37, 
 .revnm-faq__item summary { font-size: 15px; font-weight: 600; color: var(--revnm-ink); }
 .revnm-faq__item p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; }
 @media (max-width: 520px) { .revnm-hbars__row { grid-template-columns: 96px 1fr 64px; } }
+
+/* ======================================================================
+   6. City page v2, "Cards" look (Ryan's pick, 2026-12-16, from three mockups). Same markup and
+   order as section 5: a grey panel, every section on a white card, stat tiles with an accent top
+   edge, findings in two columns with a color edge by kind. Tokens only.
+   The hero image above it is added at display time by DoS Market Images (.revnm-hero).
+   ====================================================================== */
+.revnm-hero { margin: 0 0 16px; border-radius: var(--revnm-radius-lg); overflow: hidden; aspect-ratio: 16 / 5; background: var(--revnm-surface); }
+.revnm-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.revnm-city--v2 { padding: 18px; border-radius: var(--revnm-radius-lg); background: var(--revnm-surface); }
+.revnm-city--v2 .revnm-answer { margin: 10px 0 0; padding: 20px 22px; border: 0; border-radius: var(--revnm-radius-lg); background: var(--revnm-paper); color: var(--revnm-ink); font-size: 17px; line-height: 1.6; }
+.revnm-city--v2 .revnm-stats--row { gap: 12px; margin: 14px 0 0; }
+.revnm-city--v2 .revnm-stats--row .revnm-stat { padding: 16px; border: 0; border-top: 4px solid var(--revnm-accent); border-radius: var(--revnm-radius); background: var(--revnm-paper); }
+.revnm-city--v2 .revnm-stats--row .revnm-stat__value { order: -1; font-size: 28px; font-weight: 800; color: var(--revnm-ink); }
+.revnm-city--v2 .revnm-stats--row .revnm-stat__label { font-size: 13px; color: var(--revnm-muted); }
+.revnm-city--v2 .revnm-h2 { margin: 30px 0 10px; font-size: 18px; font-weight: 700; }
+.revnm-city--v2 .revnm-findings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.revnm-city--v2 .revnm-finding { padding: 16px 18px; border: 0; border-radius: var(--revnm-radius); background: var(--revnm-paper); font-size: 15px; box-shadow: inset 4px 0 0 var(--revnm-accent); }
+.revnm-city--v2 .revnm-finding--speed { box-shadow: inset 4px 0 0 var(--revnm-seller); }
+.revnm-city--v2 .revnm-finding--age { box-shadow: inset 4px 0 0 var(--revnm-condo); }
+.revnm-city--v2 .revnm-finding--beds { box-shadow: inset 4px 0 0 var(--revnm-buyer); }
+.revnm-city--v2 .revnm-speed,
+.revnm-city--v2 .revnm-seg,
+.revnm-city--v2 .revnm-hbars,
+.revnm-city--v2 .revnm-faq { padding: 20px; border: 0; border-radius: var(--revnm-radius-lg); background: var(--revnm-paper); }
+.revnm-city--v2 .revnm-seg { margin-bottom: 12px; }
+.revnm-city--v2 .revnm-table-wrap { padding: 6px 8px; border: 0; border-radius: var(--revnm-radius-lg); background: var(--revnm-paper); }
+.revnm-city--v2 .revnm-seg .revnm-table-wrap { padding: 0; }
+.revnm-city--v2 .revnm-table th { background: none; color: var(--revnm-muted); font-size: 12px; font-weight: 600; }
+.revnm-city--v2 .revnm-row--self td { background: var(--revnm-accent-tint); font-weight: 700; }
+.revnm-city--v2 .revnm-compare { gap: 12px; }
+.revnm-city--v2 .revnm-compare .revnm-card { padding: 18px; border: 0; border-radius: var(--revnm-radius-lg); background: var(--revnm-paper); }
+.revnm-city--v2 .revnm-compare__value { font-size: 28px; font-weight: 800; }
+.revnm-city--v2 .revnm-faq { gap: 0; padding: 6px 20px; }
+.revnm-city--v2 .revnm-faq__item { padding: 12px 0; border: 0; border-bottom: 1px solid var(--revnm-border); border-radius: 0; background: none; }
+.revnm-city--v2 .revnm-faq__item:last-child { border-bottom: 0; }
+.revnm-city--v2 .revnm-note { margin-top: 8px; }
+@media (max-width: 600px) {
+	.revnm-hero { aspect-ratio: 16 / 7; }
+	.revnm-city--v2 { padding: 12px; margin: 0 -8px; }
+	.revnm-city--v2 .revnm-stats--row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.revnm-city--v2 .revnm-findings { grid-template-columns: minmax(0, 1fr); }
+}

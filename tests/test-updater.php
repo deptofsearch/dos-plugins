@@ -127,6 +127,17 @@ $GLOBALS['calls'] = 0;
 DOS_Updater::status( true );
 check( 'a forced check does', $GLOBALS['calls'] > 0 );
 
+echo "\n--- a ZIP named with its version ---\n";
+// Releases are named dos-toolkit-<version>.zip. Sites already running the
+// Toolkit have to find that name or they stop getting updates.
+$GLOBALS['transients'] = array();
+$versioned = json_decode( releases_json( array( 'dos-toolkit-v0.9.0' ) ), true );
+$versioned[0]['assets'] = array( array( 'name' => 'dos-toolkit-0.9.0.zip', 'browser_download_url' => 'https://example.com/dos-toolkit-0.9.0.zip' ) );
+$GLOBALS['http'] = array( 'response' => array( 'code' => 200 ), 'body' => json_encode( $versioned ) );
+$t = DOS_Updater::inject_update( (object) array( 'response' => array() ) );
+check( 'the versioned asset is offered', isset( $t->response[ DOS_TOOLKIT_BASENAME ] ) && '0.9.0' === $t->response[ DOS_TOOLKIT_BASENAME ]->new_version );
+check( '  with that asset as the package', isset( $t->response[ DOS_TOOLKIT_BASENAME ] ) && 'https://example.com/dos-toolkit-0.9.0.zip' === $t->response[ DOS_TOOLKIT_BASENAME ]->package );
+
 echo "\n--- injection into the WordPress transient ---\n";
 $GLOBALS['transients'] = array();
 $GLOBALS['http'] = ok_response( array( 'dos-toolkit-v0.6.0' ) );

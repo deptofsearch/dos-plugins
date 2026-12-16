@@ -140,6 +140,10 @@ jobs:
           # whose name starts with the slug and ends in .zip, so both names work.
           ( cd build && zip -rq "../${SLUG}-${VERSION}.zip" "${SLUG}" )
           unzip -l "${SLUG}-${VERSION}.zip"
+          if unzip -Z1 "${SLUG}-${VERSION}.zip" | grep -v "^${SLUG}/" | grep -q .; then
+            echo "::error::${SLUG}-${VERSION}.zip has entries outside ${SLUG}/"
+            exit 1
+          fi
 
       - name: Publish the release
         env:

@@ -313,6 +313,22 @@ $s = $updater->status( true );
 check( 'the release is skipped', '' === $s['latest'], json_encode( $s ) );
 check( '  and says nothing matched', $s['miss'] && false !== strpos( $s['miss']['reason'], 'dos-city-search-v' ), json_encode( $s['miss'] ) );
 
+echo "\n--- a ZIP named with its version ---\n";
+// Releases are named <slug>-<version>.zip. The updater already on every site
+// has to find that name, or those sites stop getting updates.
+$GLOBALS['transients'] = array();
+$GLOBALS['http'] = array(
+    'response' => array( 'code' => 200 ),
+    'body'     => json_encode( array( array(
+        'tag_name' => 'dos-city-search-v9.1.0', 'draft' => false, 'prerelease' => false,
+        'assets'   => array( array( 'name' => 'dos-city-search-9.1.0.zip', 'browser_download_url' => 'https://example.com/dos-city-search-9.1.0.zip' ) ),
+    ) ) ),
+);
+$s = $updater->status( true );
+check( 'the versioned asset is offered', '9.1.0' === $s['latest'], json_encode( $s ) );
+$t = $updater->inject_update( (object) array( 'response' => array(), 'no_update' => array() ) );
+check( '  with that asset as the package', isset( $t->response[ TEST_BASENAME ] ) && 'https://example.com/dos-city-search-9.1.0.zip' === $t->response[ TEST_BASENAME ]->package, json_encode( $t ) );
+
 echo "\n--- drafts and prereleases ---\n";
 $GLOBALS['transients'] = array();
 $draft = json_decode( releases_json( array( 'dos-city-search-v7.0.0' ) ), true );

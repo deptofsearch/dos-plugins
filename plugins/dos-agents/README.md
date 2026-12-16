@@ -221,6 +221,6 @@ the live index — so the counts and the typeahead are the site's own. Browsers 
 ## Updates
 
 Updates come from this repository's releases (tag `dos-agents-v<version>`, asset
-`dos-agents.zip`) through the shared updater. See the root README for the
+`dos-agents-<version>.zip`) through the shared updater. See the root README for the
 `DOS_GITHUB_TOKEN` constant. `tools/dos-agents/build-zip.sh` builds the same ZIP
 locally.

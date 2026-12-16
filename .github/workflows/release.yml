@@ -134,8 +134,18 @@ jobs:
           # Test fixtures and local build output are for the repository, not a site.
           rm -rf "build/${SLUG}/tests" "build/${SLUG}/dist"
           find build -name '.DS_Store' -delete
-          ( cd build && zip -rq "../${SLUG}.zip" "${SLUG}" )
-          unzip -l "${SLUG}.zip"
+          # The file name carries the version so a downloaded ZIP says what it
+          # is (dos-toolkit-0.23.0.zip). The folder inside stays the bare slug.
+          # Every DoS updater takes any asset that starts with the slug and
+          # ends in .zip, so sites already installed find this name too.
+          VERSION="${{ steps.meta.outputs.version }}"
+          ZIP="${SLUG}-${VERSION}.zip"
+          ( cd build && zip -rq "../${ZIP}" "${SLUG}" )
+          unzip -l "${ZIP}"
+          if unzip -Z1 "${ZIP}" | grep -v "^${SLUG}/" | grep -q .; then
+            echo "::error::${ZIP} has entries outside ${SLUG}/"
+            exit 1
+          fi
 
       - name: Publish the release
         env:
@@ -158,7 +168,7 @@ jobs:
 
           # --target only matters for a manual run, where the tag does not
           # exist yet: gh creates it on the commit that was just checked.
-          gh release create "${TAG}" "${SLUG}.zip" \
+          gh release create "${TAG}" "${SLUG}-${VERSION}.zip" \
             --target "${GITHUB_SHA}" \
             --title "${SLUG} ${VERSION}" \
             --generate-notes \

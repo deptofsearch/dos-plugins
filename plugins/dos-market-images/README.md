@@ -37,5 +37,6 @@ change.
 ## Updates
 
 Updates come from this repository's releases (tag
-`dos-market-images-v<version>`, asset `dos-market-images.zip`) through the
+`dos-market-images-v<version>`, asset
+`dos-market-images-<version>.zip`) through the
 shared updater. See the root README for the `DOS_GITHUB_TOKEN` constant.

@@ -36,7 +36,8 @@ reactivating it is a rollback. See `CHANGELOG.md` for the cutover steps.
 ## Updates
 
 Updates come from this repository's releases (tag
-`dos-city-search-v<version>`, asset `dos-city-search.zip`) through the shared
+`dos-city-search-v<version>`, asset
+`dos-city-search-<version>.zip`) through the shared
 updater. See the root README for the `DOS_GITHUB_TOKEN` constant.
 
 `legacy/dos-ohi-city-search` is the Open Houses In plugin this one replaced,

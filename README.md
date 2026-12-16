@@ -69,7 +69,8 @@ run.
 
 ## Installing on a site
 
-Download the `dos-toolkit.zip` asset from the latest
+Download the `dos-toolkit-<version>.zip` asset (for example
+`dos-toolkit-0.22.1.zip`) from the latest
 [release](https://github.com/deptofsearch/dos-plugins/releases) and upload it
 under **Plugins → Add New → Upload Plugin**. Take the named asset, not the
 "Source code" links — those unpack to a folder named after the tag, which
@@ -254,8 +255,14 @@ by hand from the Actions tab (from `main` only):
    disagrees too.
 4. Lints every PHP file in that plugin.
 5. Runs every `tests/test-*.php`.
-6. Builds a ZIP whose **top-level folder is the plugin slug**, because
-   WordPress installs whatever folder the archive contains.
+6. Builds `<slug>-<version>.zip`, so a downloaded file says which plugin
+   and version it is. The ZIP's **top-level folder is still the bare plugin
+   slug**, because WordPress installs whatever folder the archive contains;
+   a versioned folder would install as a second plugin. The workflow fails
+   if the ZIP has anything outside that folder. Every DoS updater accepts any
+   asset that starts with the slug and ends in `.zip`, so sites running older
+   releases find the versioned name. (ZIPs released before 2026-12-16 are
+   named `<slug>.zip`.)
 7. Publishes the release with generated notes and the ZIP attached. The notes
    start at that plugin's previous tag, so they do not list the other
    plugins' commits.
@@ -298,6 +305,10 @@ The tag convention exists for this, but nothing else is automatic.
 6. Tag `<slug>-v0.1.0`. The workflow resolves everything else from the tag.
 
 ## Working in this repository
+
+- Every release ZIP is named `<slug>-<version>.zip` (Ryan's rule, 2026-12-16),
+  and the folder inside it is the bare slug. Local build scripts follow the
+  same rule (`tools/dos-agents/build-zip.sh` already does).
 
 - Work happens on `main`. There is no release branch; the tag is the release.
 - Commit messages explain the reasoning, not the diff. The diff is already in

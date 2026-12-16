@@ -16,6 +16,17 @@ plugin header; with none, the name is `<slug>.zip`. The ZIP's top-level
 folder is still the bare slug, so installing it keeps the same plugin folder.
 The temporary file on disk keeps its timestamp so two downloads never clash.
 
+## 0.22.2
+
+Toolkit now installs its own releases, with no click on any site.
+
+The opt-in to WordPress background auto-updates (the `auto_update_plugin`
+filter in `includes/class-dos-updater.php`) went into the code on 2026-12-09,
+after 0.22.1 was tagged, so no site had it. This release carries it. Nothing
+else changes. It has to be installed once the old way (a click, or the
+Plugins screen toggle); every release after that installs itself. A site that
+must hold back sets `define( 'DOS_AUTO_UPDATE', false );` in wp-config.php.
+
 ## 0.22.1
 
 "Updated:" dates only go on the post the page is about.

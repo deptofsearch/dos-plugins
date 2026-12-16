@@ -19,6 +19,21 @@ final class DOS_Plugin_Download {
 		add_action( 'admin_post_' . self::ACTION, array( __CLASS__, 'handle' ) );
 	}
 
+	/**
+	 * File name for a downloaded plugin: <slug>-<version>.zip, or <slug>.zip
+	 * when the plugin header carries no usable version.
+	 */
+	public static function download_name( $zip_root, $version ) {
+		$name    = sanitize_file_name( $zip_root );
+		$version = trim( (string) $version );
+
+		if ( '' !== $version && preg_match( '/^[0-9A-Za-z.+-]+$/', $version ) ) {
+			$name .= '-' . $version;
+		}
+
+		return $name . '.zip';
+	}
+
 	public static function is_supported() {
 		return class_exists( 'ZipArchive' );
 	}
@@ -90,6 +105,11 @@ final class DOS_Plugin_Download {
 		$safe_name = sanitize_file_name( $zip_root );
 		$zip_file  = trailingslashit( $uploads['basedir'] ) . $safe_name . '-' . gmdate( 'Ymd-His' ) . '.zip';
 
+		// The downloaded file says which version it holds (Ryan, 2026-12-16):
+		// <slug>-<version>.zip, the same name a release ZIP has.
+		$plugin_data   = get_file_data( $plugin_path, array( 'Version' => 'Version' ) );
+		$download_name = self::download_name( $zip_root, isset( $plugin_data['Version'] ) ? $plugin_data['Version'] : '' );
+
 		$zip = new ZipArchive();
 
 		if ( true !== $zip->open( $zip_file, ZipArchive::CREATE | ZipArchive::OVERWRITE ) ) {
@@ -112,7 +132,7 @@ final class DOS_Plugin_Download {
 
 		nocache_headers();
 		header( 'Content-Type: application/zip' );
-		header( 'Content-Disposition: attachment; filename="' . basename( $zip_file ) . '"' );
+		header( 'Content-Disposition: attachment; filename="' . $download_name . '"' );
 		header( 'Content-Length: ' . filesize( $zip_file ) );
 		header( 'Pragma: public' );
 		header( 'Expires: 0' );

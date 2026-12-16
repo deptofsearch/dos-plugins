@@ -5,6 +5,41 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-home-v<version>`.
 
+## 0.2.0
+
+The site's 404 was the theme's bare "404 Page not found." with nothing to click.
+Ryan picked two concepts from a set of mockups ("Empty Plate" and "Wrong Table")
+plus a third that combines them, and asked for all three on rotation.
+
+- **A 404 page of the plugin's own** (`includes/class-not-found.php`,
+  `templates/404.php`, `assets/saab-404.css`), swapped in with
+  `template_include` like the homepage, so the theme's header and footer stay.
+  WordPress has already sent the 404 status; nothing here changes it, so search
+  engines still see a 404.
+- **Three versions, picked on the server for each request**: Empty Plate (a
+  drawn, licked-clean plate, search, the three newest reviews as cards), Wrong
+  Table (a server ticket whose "Tonight's Specials" are the Best in Tri-Cities
+  pages) and both together. Picking on the server is enough because
+  shotandabeer.com never caches a 404: WP-Optimize answers "Page type is not
+  cacheable (search, 404 or password-protected)" and the host proxy misses
+  (checked 2026-12-15). If a cache that stores 404s is ever added, the rotation
+  would freeze on one version until it clears.
+- **The plate is drawn, not a photo**: SAAB uses only Ryan's own food photos,
+  never stock or AI ones. Review cards use each review's own featured image.
+- **Specials are links only.** They come from published pages whose slug
+  matches `best-*-in-tri-cities` (the hub itself left out), shuffled, eight at
+  most. The ticket never names a winner; the Best page does.
+- **Review cards** split "Dish at Place – Date" titles into the dish and the
+  place, prefer the `saab_restaurant` tag for the place, and show the post date.
+- **Settings → SAAB Home → 404 page**: an on switch (off by default) and a
+  version picker (rotate, or one version only). Administrators can preview any
+  version while it is off with `?saab_404=plate|table|both` on a missing
+  address; the settings page links to all three.
+- Colours and fonts follow the child theme's `--saab-*` variables (white,
+  #111, greys, Oswald and Barlow, black pill buttons). The ticket alone uses a
+  monospace face for the receipt look; the plugin loads no web fonts, so it is
+  the visitor's system monospace.
+
 ## 0.1.6
 
 The homepage search hero read as too airy: the eyebrow, headline, intro, scope

@@ -3,7 +3,7 @@
  * Plugin Name: DoS - Market Images
  * Plugin URI: https://github.com/deptofsearch/dos-plugins
  * Description: Illustrated market images for Real Estate Values Near Me — a city carousel in the homepage "Popular Real Estate Markets" section and image buttons on the By State page. Manage under Tools → Market Images. Also adds 2-post topic grids to homepage sections. Shortcodes: [revnm_market_carousel], [revnm_state_buttons].
- * Version: 1.8.2
+ * Version: 1.9.0
  * Author: Department of Search
  * Text Domain: dos-market-images
  * Update URI: https://github.com/deptofsearch/dos-plugins
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOS_MI_VERSION', '1.8.2' );
+define( 'DOS_MI_VERSION', '1.9.0' );
 define( 'DOS_MI_PALETTES', 'dos_market_images_palettes' );
 define( 'DOS_MI_DATA', 'dos_market_images_data' );
 define( 'DOS_MI_OPTION', 'dos_market_images_settings' );
@@ -29,6 +29,8 @@ require_once __DIR__ . '/includes/index-control.php';
 
 // No WPForms lead form on REVNM pages, removed at display time (1.8.2).
 require_once __DIR__ . '/includes/no-lead-form.php';
+// City page v2 hero image (state or city WPA poster), added at display time.
+require_once __DIR__ . '/includes/city-hero.php';
 
 // Not behind is_admin(): WP-Cron and the REST API run the update check too.
 require_once __DIR__ . '/includes/class-dos-github-updater.php';

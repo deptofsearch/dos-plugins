@@ -3,7 +3,15 @@
 Every entry says why, not only what. Versions are tagged
 `dos-revnm-styles-v<version>`.
 
-## 0.2.0
+## 0.3.0
+
+The "Cards" look for city pages on template v2. Ryan asked for three variations of the Kennewick page that look better without changing how it works, and picked B (2026-12-16) from the mockups (https://claude.ai/artifact/UHer2RkV8rywUb9fQJvUqs). Section 6 restyles only `.revnm-city--v2`, so pages still on the old template look the same, and the markup and section order are unchanged, so nothing has to be re-rendered.
+
+- The v2 panel sits on the grey surface token, with each section on a white card. Stat tiles get an accent top edge and the number first, so the four key numbers read at a glance.
+- Findings sit in two columns (one on phones), each with a color edge by kind: price band accent, building age condo, speed seller, bedrooms buyer. These reuse the existing tokens, so no new hex values.
+- `.revnm-hero` styles the WPA poster that DoS Market Images 1.9.0 puts above the panel. Without Market Images 1.9.0 the page just has no image.
+
+
 
 Styles for the new city page template (step 1 of the city-page plan, Ryan's go
 2026-12-15). Only adds rules; nothing in 0.1.0 changes, so pages rendered by

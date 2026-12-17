@@ -209,7 +209,7 @@
 	padding: var(--blnm-space-4);
 	border: 1px solid var(--blnm-rule);
 	border-radius: var(--blnm-radius-m);
-	background: var(--blnm-paper-sunk); /* same shade as the filter panel (Ryan, 2026-10-06); chips and blocks inside sit on paper-raised */
+	background: var(--blnm-paper-sunk); /* same shade as the filter panel (Department of Search LLC, 2026-10-06); chips and blocks inside sit on paper-raised */
 	box-shadow: var(--blnm-shadow-card);
 	color: var(--blnm-ink);
 	overflow-wrap: break-word;
@@ -288,7 +288,7 @@
 	color: var(--blnm-on-spruce);
 }
 .blnm-score-solid {
-	/* Same dark spruce as strong (Ryan, 2026-10-06): 60-100 all read as a recommended score; fair and unscored stay light */
+	/* Same dark spruce as strong (Department of Search LLC, 2026-10-06): 60-100 all read as a recommended score; fair and unscored stay light */
 	background: var(--blnm-spruce);
 	color: var(--blnm-on-spruce);
 }

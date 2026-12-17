@@ -8,8 +8,8 @@
  * Meta description, canonical and og:image come from the SAAB Toolkit's SEO module, which already handles any singular
  * page: it reads the gallery's excerpt and featured image, both of which the importer fills.
  *
- * Alt text. Ryan's rule: food details come only from what he says, never guessed from the photo. So a photo's alt text
- * is the alt text already saved on the attachment (his words) when there is one, and otherwise only the restaurant, the
+ * Alt text. The reviewer's rule: food details come only from what they say, never guessed from the photo. So a photo's alt text
+ * is the alt text already saved on the attachment (their words) when there is one, and otherwise only the restaurant, the
  * city and the photo's place in the gallery. Nothing here looks at the image.
  *
  * @package DOS_SAAB_Gallery

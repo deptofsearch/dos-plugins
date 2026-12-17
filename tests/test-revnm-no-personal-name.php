@@ -1,12 +1,13 @@
 <?php
 /**
- * Plugins that run on realestatevaluesnearme.com ship every file publicly
- * readable under /wp-content/plugins/, and that site must never name an
- * individual. Credit decisions to Department of Search LLC instead.
+ * Plugins ship every file publicly readable under /wp-content/plugins/, and
+ * these sites must never name an individual: realestatevaluesnearme.com and the
+ * Agents, Best Lenders, Outdoor Seating, For Sale By Owner and Tax Votes sites.
+ * Credit decisions to Department of Search LLC instead.
  */
 
 $root    = dirname( __DIR__ );
-$plugins = array( 'dos-toolkit', 'dos-city-search', 'dos-market-images', 'dos-revnm-styles', 'dos-noindex', 'dos-market-news' );
+$plugins = array( 'dos-toolkit', 'dos-city-search', 'dos-market-images', 'dos-revnm-styles', 'dos-noindex', 'dos-market-news', 'dos-agents', 'dos-best-lenders', 'dos-outdoor-seating', 'dos-fsbo-core', 'dos-tax-votes' );
 $banned  = '/\bRyan\b/i';
 $pass    = 0;
 $fail    = 0;

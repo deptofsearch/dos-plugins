@@ -74,7 +74,7 @@ class SAAB_Bestof {
 	 *   "picks":    [{"business_id": "0x..", "name": "Swampy's BBQ", "city": "Kennewick",
 	 *                 "dish": "Double Pepperoni",   // optional: what to order here
 	 *                 "note": "Amazing value",       // optional short aside
-	 *                 "photo_id": 0,                 // optional: Ryan's photo choice for this row
+	 *                 "photo_id": 0,                 // optional: the reviewer's photo choice for this row
 	 *                 "no_photo": false}],           // optional: true hides this row's photo
 	 *   "hero_id":  0,                              // optional; else the featured image
 	 *   "hero_caption": "Bacon Cheeseburger @ The Jackalope Bar & Grill"   // optional
@@ -363,13 +363,13 @@ class SAAB_Bestof {
 	}
 
 	/**
-	 * Ryan's own photo choice for this row (set with "Choose photo" in the Best-Of
-	 * Layout box) beats the automatic one. Caption: the dish he had, else the dish
+	 * The reviewer's own photo choice for this row (set with "Choose photo" in the Best-Of
+	 * Layout box) beats the automatic one. Caption: the dish they had, else the dish
 	 * from the post the photo was uploaded to, else the pick's "Order" dish.
 	 */
 	private static function apply_photo_override( $data, $pick ) {
 		if ( $pick['no_photo'] ) {
-			// Ryan removed the photo for this row: show the plain tile instead.
+			// The reviewer removed the photo for this row: show the plain tile instead.
 			$data['photo_id'] = 0;
 			$data['caption']  = '';
 			return $data;

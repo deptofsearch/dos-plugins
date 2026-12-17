@@ -150,7 +150,7 @@ final class Public_Pages {
 		sort( $ladder );
 		$low  = (int) min( $prices );
 		$high = (int) max( $prices );
-		// The first step is the lowest-priced home itself (Ryan, 2026-12-01), then the ladder's round
+		// The first step is the lowest-priced home itself (Department of Search LLC, 2026-12-01), then the ladder's round
 		// steps above it, ending at the first step at or above the highest price.
 		$stops = array( $low );
 		$top   = null;
@@ -511,7 +511,7 @@ final class Public_Pages {
 
 		$html = '<div class="fsbo-single">';
 		// Photos on the left, price/address/facts on the right on wide screens (stacked on phones),
-		// so the photo isn't the whole first screen (Ryan, 2026-11-13).
+		// so the photo isn't the whole first screen (Department of Search LLC, 2026-11-13).
 		$gallery = self::gallery_html( $post, $addr );
 		$html   .= '<div class="fsbo-single-top' . ( '' === $gallery ? ' fsbo-single-top--nophoto' : '' ) . '">';
 		$html   .= '' === $gallery ? '' : '<div class="fsbo-single-media">' . $gallery . '</div>';

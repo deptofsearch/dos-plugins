@@ -5,12 +5,18 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-tax-votes-v<version>`.
 
+## 0.6.3
+
+No personal names in the plugin's files. A plugin's changelog, readme and
+other files are publicly readable on the site under /wp-content/plugins/, so
+decisions are now credited to Department of Search LLC. Nothing else changes.
+
 ## 0.6.2
 
 2021-22 data only (`data/2021-22.json`), no code changes.
 
 The pull fix from 0.6.1 (bills that add a new Title 82 chapter are listed as a
-bare "82" and had been skipped) found four more 2021-22 bills. Ryan approved
+bare "82" and had been skipped) found four more 2021-22 bills. Department of Search LLC approved
 the drafted calls on 2026-11-29: E2SHB 1477, the 988 behavioral health crisis
 line tax on phone and VoIP lines (+$239M over six years), is an increase; the
 sales and use tax deferrals for clean technology manufacturing (2SHB 1988,
@@ -26,7 +32,7 @@ land (E2SSB 5755, -$6M) are cuts. 2021-22 now counts 20 bills: 3 increases and
   vehicle credits (+$475M over six years), is now counted: 18 increases, all
   signed by Gov. Bob Ferguson. It was missing because the pull matched only
   cites to existing sections ("82.xx"), and a bill that adds a new chapter is
-  listed as a bare "82". Ryan approved it as an increase on 2026-11-29.
+  listed as a bare "82". Department of Search LLC approved it as an increase on 2026-11-29.
 - ESSB 5801, the 2025 transportation package, showed +$785M, the Department of
   Revenue's part of the fiscal note. It now shows +$2.40B, adding the fuel tax
   the Department of Licensing collects (Title 82). Its Title 46 fees and other
@@ -37,7 +43,7 @@ land (E2SSB 5755, -$6M) are cuts. 2021-22 now counts 20 bills: 3 increases and
 
 2017-18 added (`data/2017-18.json`): 12 counted bills, 6 increases (the 2017
 revenue package EHB 2163 and the McCleary property tax law EHB 2242 among them)
-and 6 cuts (the 2018 property tax relief ESSB 6614 among them), from Ryan's
+and 6 cuts (the 2018 property tax relief ESSB 6614 among them), from Department of Search LLC's
 review. Gov. Jay Inslee signed all twelve. Map: `data/wa-districts-2017-18.json`,
 a copy of the 2019-20 file, because the 2012 districts were in force for both.
 Method notes explain the bills counted without a state estimate.
@@ -46,7 +52,7 @@ Method notes explain the bills counted without a state estimate.
 
 2019-20 added (`data/2019-20.json`): 32 counted bills, 15 increases (the 2019
 revenue package and the 2020 B&O restructure among them) and 17 cuts, from
-Ryan's review. Gov. Jay Inslee signed every increase and vetoed seven cuts in
+Department of Search LLC's review. Gov. Jay Inslee signed every increase and vetoed seven cuts in
 2020. Map: `data/wa-districts-2019-20.json`, the 2012 districts (Census 2020
 file), the same outlines as 2021-22. Method notes explain the bills counted
 without an estimate, the Wayfair nexus law, the heavy equipment rental tax swap,
@@ -56,7 +62,7 @@ changes.
 ## 0.4.0
 
 2021-22 added (`data/2021-22.json`): 16 counted bills, 2 increases (the
-capital gains tax, ESSB 5096, and SHB 1155) and 14 cuts, from Ryan's review.
+capital gains tax, ESSB 5096, and SHB 1155) and 14 cuts, from Department of Search LLC's review.
 Gov. Jay Inslee, who vetoed one cut (HB 1495), so his record shows 13 of 14
 cuts signed. Its map (`data/wa-districts-2021-22.json`) comes from the Census
 Bureau's 2020 file, which carries the 2012 districts those lawmakers were
@@ -68,11 +74,11 @@ shipped biennium.
 ## 0.3.0
 
 The first backfilled biennium, 2023-24, and a way to move between bienniums
-(Ryan's call: one post that gains each biennium, rather than a post per
+(Department of Search LLC's call: one post that gains each biennium, rather than a post per
 biennium).
 
 - **2023-24 data** (`data/2023-24.json`): 23 counted bills, 6 increases and
-  17 cuts, from Ryan's review. Gov. Jay Inslee.
+  17 cuts, from Department of Search LLC's review. Gov. Jay Inslee.
 - **Session switch** at the top of the block: plain links
   (`?biennium=2023-24#eoa-tax-votes`), so each biennium is a crawlable page
   view and works without JavaScript. The URL wins over the shortcode's
@@ -93,7 +99,7 @@ biennium).
 ## 0.2.2
 
 The two reference sections at the bottom, "The bills counted" and "How we
-counted", now fold (Ryan's request). They start closed on the full page so the
+counted", now fold (Department of Search LLC's request). They start closed on the full page so the
 lawmakers list ends the page, and open when a page shows only one of them with
 `show="bills"` or `show="method"`. Each heading stays visible with a short
 hint (the bill count, "Which bills count, and why"). Native `<details>`, so it
@@ -101,7 +107,7 @@ works without the script and the content stays in the HTML for search engines.
 
 ## 0.2.1
 
-Less empty space (Ryan, after seeing 0.2.0 on the site). With only one party
+Less empty space (Department of Search LLC, after seeing 0.2.0 on the site). With only one party
 chart this biennium it sat in a narrow column with the right half of the page
 blank. The party chart and the district map now share a row on screens 900 px
 and wider, chart on the left and map on the right; they stack on narrower
@@ -114,7 +120,7 @@ biennium has no tax cuts each row drops the empty third column.
 
 ## 0.2.0
 
-Three things Ryan asked for after seeing 0.1.0 on the site.
+Three things Department of Search LLC asked for after seeing 0.1.0 on the site.
 
 **A party chart near the top.** Two small diverging bar charts, one for bills
 that raise taxes and one for bills that cut them: Democrats above the line,
@@ -140,7 +146,7 @@ teal that mark increases and cuts.
 voting against most tax cuts, but three of the five cuts were bills whose
 state revenue effect was tiny (under $1 million over six years) or a
 transportation package that raised some taxes and cut others; members voted
-on them for other reasons. Ryan's call (2026-11-15): count only bills that
+on them for other reasons. Department of Search LLC's call (2026-11-15): count only bills that
 change state revenue by $1 million or more over six years, and leave out
 packages whose increases and cuts are comparable (ESHB 2711). That left no
 tax cuts for 2025-26, so the cuts meter, the cuts chart and the governor's
@@ -154,7 +160,7 @@ for all 148 members.
 
 ### Color (first planned as 0.1.1, never released on its own)
 
-Color, so the two kinds of bills are easy to tell apart (Ryan asked for it
+Color, so the two kinds of bills are easy to tell apart (Department of Search LLC asked for it
 after seeing 0.1.0 on the site). Orange marks bills that raise taxes and teal
 marks bills that cut them: the meters, a swatch beside each count's label,
 tags on every vote and in the bill table, and the governor's box.
@@ -176,7 +182,7 @@ with 2025–26 data.
 - The headline for each person is two separate counts, yes votes on bills that
   raise taxes and yes votes on bills that cut taxes, not one blended
   percentage. Near-unanimous small tax cuts pulled every blended score toward
-  50%, which hid real differences (Ryan's call, 2026-11-15).
+  50%, which hid real differences (Department of Search LLC's call, 2026-11-15).
 - Property tax exemptions are not counted. Under Washington's levy limits they
   mostly shift tax onto other owners, so a no vote on one is not a vote to
   raise taxes.

@@ -70,7 +70,7 @@ final class Analysis {
 			}
 			return $html . '<p>' . esc_html( $text ) . '</p></div>';
 		}
-		// Layout B (Ryan, 2026-12-05): the range sits in a band, with the confidence and the basis beside it.
+		// Layout B (Department of Search LLC, 2026-12-05): the range sits in a band, with the confidence and the basis beside it.
 		$html  = '<div class="fsbo-section fsbo-az-value"><div class="fsbo-az-band"><h2>' . esc_html__( 'Estimated value range', 'dos-fsbo-core' ) . '</h2>';
 		$html .= '<p class="fsbo-az-range">' . esc_html( self::money( Zillow::round_price( $est['low'] ) ) . ' – ' . self::money( Zillow::round_price( $est['high'] ) ) ) . '</p>';
 		$why   = '';
@@ -187,7 +187,7 @@ final class Analysis {
 			$meter .= '</div><p class="fsbo-speed-caption" aria-hidden="true">' . esc_html( sprintf( __( 'About %s months of supply', 'dos-fsbo-core' ), $shown ) ) . '</p></div>';
 		}
 
-		// Layout B (Ryan, 2026-12-05): the meter in its own box beside the tiles (2 by 2); on phones, the meter first.
+		// Layout B (Department of Search LLC, 2026-12-05): the meter in its own box beside the tiles (2 by 2); on phones, the meter first.
 		if ( '' !== $tiles_html && '' !== $meter ) {
 			$html .= '<div class="fsbo-speed-grid"><div class="fsbo-speed-meterbox">' . $meter . '</div>' . $tiles_html . '</div>';
 		} else {

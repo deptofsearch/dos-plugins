@@ -4,7 +4,7 @@
  *
  * Each hub's stored content holds a 3-column table linking every city page in the state (Utah: 272), under an
  * "All Cities in {State} (N)" heading. The city boxes above it (includes/home.php) already link the cities that have
- * an agent list, so those cities were on the page twice. Ryan chose (2026-11-17) a plain list of only the rest over
+ * an agent list, so those cities were on the page twice. Department of Search LLC chose (2026-11-17) a plain list of only the rest over
  * boxes alone, so a city without an agent list (about 235 of Utah's 272, and the same in every state) keeps its one
  * link from the hub. Nothing is written into the pages: the table is swapped in `the_content`, and
  * `dos_agents_hub_rest_list` (false) puts the full table back exactly as stored.

@@ -2,6 +2,13 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.32.1
+
+- No personal names in the plugin's files. A plugin's changelog, readme and
+  other files are publicly readable on the site under /wp-content/plugins/, so
+  decisions are now credited to Department of Search LLC. Nothing else
+  changes.
+
 ## 0.32.0
 
 - Moved into the dos-plugins repository so it is released and updated like

@@ -6,7 +6,7 @@
  * switches the counts between all taxes, business taxes and individual taxes.
  *
  * Data: data/<biennium>.json, written by electedorappointed/tax-votes/export_public.py in the
- * deptofsearch/Claude repository from Ryan's reviewed bill classifications.
+ * deptofsearch/Claude repository from Department of Search LLC's reviewed bill classifications.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

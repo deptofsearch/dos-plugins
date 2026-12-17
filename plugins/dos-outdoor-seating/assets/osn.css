@@ -264,7 +264,7 @@ body.home.osn-home-on .themify_builder_content:not(:has(.osn-home)) { display: n
 .osn-home__lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; margin: 32px 0 0; }
 .osn-home__lead > .osn-city-search, .osn-home__lead > .osn-home__seo { margin-top: 0; margin-bottom: 0; }
 .osn-home__seo--lead p:last-child { margin-bottom: 0; }
-/* 0.4.2: flipped (Ryan) - copy on the left, search box on the right. DOM order stays search-first, so it still stacks first on mobile. */
+/* 0.4.2: flipped (Department of Search LLC) - copy on the left, search box on the right. DOM order stays search-first, so it still stacks first on mobile. */
 .osn-home__lead > .osn-city-search { order: 2; }
 .osn-home .osn-city-search__heading { font-size: clamp(1.15rem, 1.05rem + .4vw, 1.375rem); line-height: 1.25; margin: 0 0 6px; }
 .osn-home .osn-city-search__intro { color: var(--osn-muted); font-size: 1rem; line-height: 1.4; }
@@ -346,7 +346,7 @@ body.home.osn-home-on .themify_builder_content:not(:has(.osn-home)) { display: n
 }
 @media (prefers-reduced-motion: reduce) { .osn-hc__track { scroll-behavior: auto; } .osn-hc__card { transition: none; } }
 
-/* 0.3.4: wider homepage (Ryan: text column too narrow). The block breaks out of the theme's 1160px
+/* 0.3.4: wider homepage (Department of Search LLC: text column too narrow). The block breaks out of the theme's 1160px
    #layout to min(1280px, viewport - 48px); intro, search and SEO copy use the full width, aligned with the carousel. */
 body.osn-home-on .osn-home { max-width: none !important; width: min(1280px, calc(100vw - 48px)) !important; position: relative; left: 50%; transform: translateX(-50%); padding-left: 0 !important; padding-right: 0 !important; }
 body.osn-home-on .osn-home__intro, body.osn-home-on .osn-home__seo, body.osn-home-on .osn-home .osn-city-search { max-width: none !important; width: auto !important; margin-left: 0 !important; margin-right: 0 !important; }

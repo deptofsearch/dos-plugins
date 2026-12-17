@@ -7,6 +7,15 @@ Versions are the plugin's, tagged `dos-outdoor-seating-v<version>`. Releases
 up to 0.6.3 are described in `readme.txt`, which was this plugin's changelog
 before it moved here.
 
+## 0.6.21
+
+No personal names in the plugin's files or on the page. A plugin's changelog,
+readme and other files are publicly readable on the site under
+/wp-content/plugins/, so decisions are now credited to Department of Search
+LLC, and the source note's default name (the `osn_compiled_by` filter) is now
+"Department of Search LLC", so hub pages read "Compiled by Department of
+Search LLC.". A site can still set its own name with the filter.
+
 ## 0.6.20
 
 Neighborhood and district landing pages with no text of their own get an opening paragraph written from their own
@@ -109,7 +118,7 @@ The cached set stays for what the flag cannot give: the homepage's per-state cou
 ## 0.6.16
 
 Fixes 0.6.15 on the live site. A city page is empty when its first `[table]` shortcode, rendered, prints neither a
-card nor a table row. The source note reads "Compiled by Ryan R. Listings come from..." and no longer "Ryan R..".
+card nor a table row. The source note reads "Compiled by <name>. Listings come from..." and no longer ends the name with a doubled full stop.
 
 Why. After 0.6.15 went live, the 133 empty city pages that print "No patios listed here yet." (Illinois, Texas)
 were noindex and out of the sitemap, and the 79 that still print an empty TablePress table (Washington,
@@ -168,7 +177,7 @@ hook runs); the next rebuild catches it. To stay cheap on bulk purges (turning t
 set calls non-empty with a term count above zero is not queried; one that dropped to only closed venues is caught at
 the next rebuild.
 
-Hub pages (city grids, state pages, the homepage) end with one line: "Compiled by Ryan R. Listings come from Google
+Hub pages (city grids, state pages, the homepage) end with one line: "Compiled by <name>. Listings come from Google
 Maps listing data and each venue's own website.", a date, and a "How this directory is made" link to the page with
 the slug "about". On a city grid the date is "Last checked <date>": the newest check among the cards on the current
 numbered page. On state pages and the homepage it is "Directory last updated <date>": the newest check across all
@@ -396,7 +405,7 @@ the page.
 
 Both numbers come from each venue's Google Maps listing. Whether a site may
 republish them is a question about the data provider's terms that has not
-been settled, and Ryan chose to stop showing them rather than leave it open
+been settled, and Department of Search LLC chose to stop showing them rather than leave it open
 (2026-11-09). The values are still stored and still used where a visitor
 never sees them: `Util::sorted_ids()` ranks a city's venues by review count,
 and the state page's top-cities query uses it too. Do not remove the fields.

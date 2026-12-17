@@ -7,7 +7,7 @@
  * as a photo card, A–Z, so the page works and indexes without JavaScript;
  * restaurant-browse.js then filters those cards in place by name/dish search,
  * city pill and cuisine pill. Dish search reads a JSON block of each place's
- * menu items, Google-review dishes and Ryan's dishes.
+ * menu items, Google-review dishes and the reviewer's dishes.
  *
  * Loaded and started by SAAB_Restaurants::init().
  */
@@ -189,7 +189,7 @@ class SAAB_Restaurant_Browse {
 			$cuisines[ $category->slug ] = self::short_cuisine( $category->name );
 		}
 
-		// Dish names for search: menu items, Google-review dishes, Ryan's dishes.
+		// Dish names for search: menu items, Google-review dishes, the reviewer's dishes.
 		$dishes = array();
 		foreach ( array( 'saab_ryan_dishes', 'saab_popular_dishes', 'saab_menu' ) as $key ) {
 			foreach ( SAAB_Restaurants::get_json_meta( $post_id, $key ) as $row ) {

@@ -5,13 +5,20 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-toolkit-v<version>`.
 
+## 0.9.8
+
+No personal names in the plugin's files. A plugin's changelog, readme and
+other files are publicly readable on the site under /wp-content/plugins/, so
+notes and comments now say "the reviewer" where they named a person. Nothing
+else changes.
+
 ## 0.9.7
 
 **Themify Builder layouts are out of the sitemap.** With the index readable
 again (0.9.6), it listed `wp-sitemap-posts-tbuilder_layout-1.xml`: two saved
 builder layouts, `/tbuilder-layout/tc-best/` and `/tbuilder-layout/tc-best-2/`.
 Themify registers them as a public post type, so core lists them, but they are
-templates, not pages. Ryan: "drop the Themify Builder layouts from the
+templates, not pages. The reviewer: "drop the Themify Builder layouts from the
 sitemap". `wp_sitemaps_post_types` now removes `tbuilder_layout` (and
 `tbuilder_layout_part`, should it ever be public).
 
@@ -20,7 +27,7 @@ marked noindex.
 
 ## 0.9.6
 
-**The sitemap index works again.** Ryan: "I need a sitemap for this". The site
+**The sitemap index works again.** The reviewer: "I need a sitemap for this". The site
 already had one: robots.txt points to `/wp-sitemap.xml`, and WordPress's own
 sitemaps behind it were fine (656 posts, 821 restaurant pages, 47 pages, the
 review taxonomies). But `/wp-sitemap.xml` itself returned the homepage, as HTML
@@ -51,7 +58,7 @@ homepage copy of `/wp-sitemap.xml`.
 ## 0.9.5
 
 **The phone frame follows the image too.** 0.9.2's fixed 2:1 phone frame trimmed
-the right edge of Ethos Bakery's 2.16:1 logo (the "TM"). Ryan: "fix the phone
+the right edge of Ethos Bakery's 2.16:1 logo (the "TM"). The reviewer: "fix the phone
 frame too". Under 600px a lone photo now uses `--saab-photo-ratio` like desktop,
 capped at 200px tall: `width: min(100%, 200px * ratio)`, centered. Ethos fills
 the width uncropped (351x163); Tony's 4:3 storefront is 267x200, centered. The
@@ -61,14 +68,14 @@ credit is centered on phones as well.
 
 **A lone photo is centered on desktop.** 0.9.3's shaped frame is narrower than the
 content column for anything under 2.66:1 (Tony's Sub Shop's 4:3 storefront is
-533px of 1064), and it sat at the left with empty space beside it. Ryan: "center
+533px of 1064), and it sat at the left with empty space beside it. The reviewer: "center
 it". The item gets `justify-self: center` and the credit right after a
 `--count-1` strip is centered too. Phones are unchanged (the photo is full width
 there and the credit stays left).
 
 ## 0.9.3
 
-**A lone photo on desktop.** Ryan, on Ethos Bakery: "The B in Bakery isn't
+**A lone photo on desktop.** The reviewer, on Ethos Bakery: "The B in Bakery isn't
 displaying and it's clickable but when clicked, it's showing something worthless".
 At desktop width a page's only photo filled the whole content column in a fixed
 16:9 frame (1064x598), so a 2.16:1 logo lost its sides; clicking it opened the
@@ -81,14 +88,14 @@ back to the page itself.
   unknown. Ethos now shows whole at 864x400. Phones keep 0.9.2's full-width 2:1.
 - A page's only photo, when it came from the restaurant's website
   (`_saab_source_image_url`), renders in a `span.saab-restaurant__photo-strip-static`
-  instead of the lightbox link. A lone photo from one of Ryan's posts stays a link:
+  instead of the lightbox link. A lone photo from one of the reviewer's posts stays a link:
   its lightbox caption leads to that post.
 
 ## 0.9.2
 
 **A lone photo fits a phone.** Under 600px the photo strip is a swipeable row of
 80%-wide 4:3 cards, which suits several photos. Most directory pages have exactly
-one (from the restaurant's website), and Ryan found those "too big" on mobile:
+one (from the restaurant's website), and the reviewer found those "too big" on mobile:
 a wide image was zoomed and cropped to 4:3 (Ethos Bakery's logo read "thos AKER").
 `--count-1` now drops the scroll row on phones and shows the photo full width at
 2:1, capped at 200px tall. Pages with 2+ photos keep the row. Checked at iPhone
@@ -98,9 +105,9 @@ width against the live page's HTML and CSS: 351x176 frame, whole image visible.
 
 **One photo, not two.** Once directory pages got a featured image (0.9.0), the
 Themify theme printed it above the page and the photo strip showed it again
-right under it (Ryan, on Tony's Sub Shop: "the two images are redundant and too
+right under it (the reviewer, on Tony's Sub Shop: "the two images are redundant and too
 much. we just need one pic"). The strip stays, since it carries the photo credit
-and Ryan's visit photos; the theme's copy goes.
+and the reviewer's visit photos; the theme's copy goes.
 
 - `filter_themify_layout_meta()` now also answers Themify's per-post
   `hide_post_image` with `yes` on a restaurant page (same request-only
@@ -114,12 +121,12 @@ stored alt text names whichever location saved it first, so the Kennewick
 Spudnut Shop page described its photo as "Spudnut Shop in Pasco".
 `SAAB_Restaurants::photo_alt()` builds the alt for the page being shown
 ("<name> in <city>") for any photo marked `_saab_source_image_url`, in the photo
-strip and the lightbox data; Ryan's own photos keep their stored alt. Nothing in
+strip and the lightbox data; the reviewer's own photos keep their stored alt. Nothing in
 the database changes, so the 103 photos already set are fixed on upload.
 
 ## 0.9.0
 
-**Photos for directory pages.** The ~800 pages built for places Ryan hasn't
+**Photos for directory pages.** The ~800 pages built for places the reviewer hasn't
 eaten at had no photos: the Google data the sync reads stopped returning place
 photos, and Google Maps photos are customers' uploads that the site should not
 republish anyway. DoS Outdoor Seating already solves this with
@@ -137,7 +144,7 @@ so this ports it.
   image already sideloaded from the same URL is reused (chains share one).
 - The credit goes in `saab_photo_credit_url` / `saab_photo_credit_text`
   (default "Photo: <title>'s website"), and shows, linked, under the photo strip
-  while that photo leads the strip. When one of Ryan's photos takes the lead the
+  while that photo leads the strip. When one of the reviewer's photos takes the lead the
   credit goes with it.
 - `SAAB_Restaurants::get_city_name()` is public now (the alt text uses it).
 
@@ -146,7 +153,7 @@ so this ports it.
 **"I haven't eaten here yet" once, not twice.** On a directory page (Ann's
 Best, 2026-10-30) the Ryan's Take box said "I haven't eaten here yet." and the
 hit list right under it opened with "I haven't eaten here yet, so here's what
-Google reviewers say to order." Ryan asked to drop the duplicate. With no take
+Google reviewers say to order." The reviewer asked to drop the duplicate. With no take
 written and a hit list to show, `render_take()` now leaves its box out; the
 hit list's line carries the message. A page with no hit list (no review
 dishes) keeps the box, so it still says something, and a written take always
@@ -157,7 +164,7 @@ shows. Pinned in `tests/test-saab-toolkit-dishes.php`.
 **Hill's lost a visit.** The live page showed Pulled Pork Benedict "4×,
 last time December 2025"; the March 8, 2026 visit was linked but not counted.
 `SAAB_Dishes::from_title()` reads `post_title` as WordPress stores it, and
-WordPress stores the "-" Ryan types, only showing it as "–". The trailing-date
+WordPress stores the "-" the reviewer types, only showing it as "–". The trailing-date
 rule allowed any text up to the year after a plain hyphen, so on "Breakfast at
 Hill's Restaurant — Pulled Pork Benedict - March 8, 2026" it removed
 everything from the em dash on and the dish came out as "Breakfast". The test
@@ -172,26 +179,26 @@ fixture reproduces the live page exactly: 4 visits, December 2025.
 drinks came out on top. `SAAB_Dishes::is_generic()` drops a Google-reviews
 dish that is one word from `GENERIC` or a kind of food ("Indian Food",
 "Mexican Cuisine"), on the dish board and the hit list, so every page is fixed
-without a re-sync. Ryan's own dishes never go through it. Single-word dishes
+without a re-sync. The reviewer's own dishes never go through it. Single-word dishes
 that are the thing you order ("Steak", "Pho", "Burger") stay.
 
 ## 0.8.0
 
-**A hit list on pages Ryan hasn't eaten at.** The restaurant directory is
-growing from places Ryan has reviewed to every non-chain restaurant, bar,
+**A hit list on pages the reviewer hasn't eaten at.** The restaurant directory is
+growing from places the reviewer has reviewed to every non-chain restaurant, bar,
 brewery and taproom in Kennewick, Richland, Pasco, West Richland, Prosser,
-Benton City and Walla Walla. Most of those pages will have no visits, so Ryan
+Benton City and Walla Walla. Most of those pages will have no visits, so the reviewer
 asked for "a short hit list of menu items to eat based on other people's
 reviews on Google".
 
 The sync already stores what reviewers order (`saab_popular_dishes`: dishes
 named in two or more of ~100 Google reviews, plus Google's photo tags), and the
-board showed all of it as "The Dishes". On a page with no dishes of Ryan's it is
+board showed all of it as "The Dishes". On a page with no dishes of the reviewer's it is
 now **The Hit List**: at most five dishes, numbered, review dishes first by
 mentions, then photo tags only to fill the list
 (`SAAB_Dishes::hit_list()`, pinned in `tests/test-saab-toolkit-dishes.php`). A
-tag that is the same dish as one already listed is dropped. Once Ryan eats
-there, the page goes back to the full board with his dishes shaded, so nothing
+tag that is the same dish as one already listed is dropped. Once the reviewer eats
+there, the page goes back to the full board with their dishes shaded, so nothing
 else changes for reviewed places.
 
 Google's review feed now gives the sync only about 15-20 reviews per place, so
@@ -227,7 +234,7 @@ names and data are unchanged.
 
 ## 0.7.2
 
-**The size setting now actually changes the tile size.** Ryan saw no
+**The size setting now actually changes the tile size.** The reviewer saw no
 reduction after 0.7.0. The grid was `repeat(auto-fill, minmax(<tile>, 1fr))`:
 `--saab-hub-scale` only lowered the *minimum* tile width, and the `1fr` then
 stretched the tiles back out to fill the row. The scale changed how many
@@ -240,14 +247,14 @@ The tile width is now a fixed share of the row that does not stretch:
 `--saab-hub-cols` tiles across at full size (4 on desktop, 3 under 1000 px,
 2 under 760 px), times `--saab-hub-scale`. At scale 1 that is the size the
 0.7.0 tiles had on a full desktop row (278 px at 1160 px), so the scale is
-measured against what Ryan saw first. At the shipped `0.81`, desktop tiles
-are 225 px: the two 10% steps he asked for. The room a smaller scale frees up
+measured against what the reviewer saw first. At the shipped `0.81`, desktop tiles
+are 225 px: the two 10% steps they asked for. The room a smaller scale frees up
 stays at the end of each row, not spread back into the tiles. Phones (one
 tile per row, under 480 px) stay full width with the scale not applied.
 
 ## 0.7.1
 
-**Hub tiles another 10% smaller.** Ryan saw 0.7.0 live and asked for the tiles
+**Hub tiles another 10% smaller.** The reviewer saw 0.7.0 live and asked for the tiles
 to come down another 10%. `--saab-hub-scale` goes from `0.9` to `0.81`, 10%
 under the 0.7.0 size, not 20% under the base: each round is relative to what is
 on the page. Tile minimum width is now about 211 px (was 234 px), label
@@ -259,7 +266,7 @@ about 1.09rem.
 is the most-linked page on the site (it is in the main menu), but as a Themify
 Builder page it was a grid of 20 hand-placed 1920×1080 PNG tiles: only 2 of
 them linked anywhere, the page weighed 10.3 MB and had no H1 (SEO audit,
-September 2026). Ryan also wants the tiles smaller, and Builder styling can't be
+September 2026). The reviewer also wants the tiles smaller, and Builder styling can't be
 tuned from code.
 
 - New `SAAB_Bestof_Hub` (`includes/class-saab-bestof-hub.php`, template
@@ -356,7 +363,7 @@ board now reads the dish list through `SAAB_Restaurants::get_ryan_dishes()`:
   when there is none, the featured image of a visit whose title names *only*
   this dish. The sync's "no photo of this dish" still holds for a two-dish post
   ("Spring Rolls and Beef Pho" lends nothing to "Spring Rolls").
-- A Google-review dish that is the same dish as one of Ryan's joins his card.
+- A Google-review dish that is the same dish as one of the reviewer's joins that card.
 
 The lightbox's photo list uses the same resolved cards, so every card photo
 opens in it. Nothing is written back: the stored meta is as the syncs left it.

@@ -5,10 +5,17 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-home-v<version>`.
 
+## 0.2.1
+
+No personal names in the plugin's files. A plugin's changelog, readme and
+other files are publicly readable on the site under /wp-content/plugins/, so
+notes and comments now say "the reviewer" where they named a person. Nothing
+else changes.
+
 ## 0.2.0
 
 The site's 404 was the theme's bare "404 Page not found." with nothing to click.
-Ryan picked two concepts from a set of mockups ("Empty Plate" and "Wrong Table")
+The reviewer picked two concepts from a set of mockups ("Empty Plate" and "Wrong Table")
 plus a third that combines them, and asked for all three on rotation.
 
 - **A 404 page of the plugin's own** (`includes/class-not-found.php`,
@@ -24,7 +31,7 @@ plus a third that combines them, and asked for all three on rotation.
   cacheable (search, 404 or password-protected)" and the host proxy misses
   (checked 2026-12-15). If a cache that stores 404s is ever added, the rotation
   would freeze on one version until it clears.
-- **The plate is drawn, not a photo**: SAAB uses only Ryan's own food photos,
+- **The plate is drawn, not a photo**: SAAB uses only the reviewer's own food photos,
   never stock or AI ones. Review cards use each review's own featured image.
 - **Specials are links only.** They come from published pages whose slug
   matches `best-*-in-tri-cities` (the hub itself left out), shuffled, eight at
@@ -44,7 +51,7 @@ plus a third that combines them, and asked for all three on rotation.
 
 The homepage search hero read as too airy: the eyebrow, headline, intro, scope
 pills and search box sat in a tall grey band that pushed the category cards
-below the fold. Ryan asked for it tightened.
+below the fold. The reviewer asked for it tightened.
 
 - **Hero padding** 64/56px to 36/32px on desktop, 36/32px to 24/22px on phones.
 - **Gaps between the hero's parts**: eyebrow to headline 10 to 6px, headline to
@@ -166,7 +173,7 @@ layout part.
 
 ## 0.1.0
 
-The shotandabeer.com homepage, after the "Taproom" mockup Ryan picked on
+The shotandabeer.com homepage, after the "Taproom" mockup the reviewer picked on
 2026-10-18 (white page, black text, grey cards, Oswald over Barlow; layout
 modelled on the outdoorseatingnearme.com homepage).
 

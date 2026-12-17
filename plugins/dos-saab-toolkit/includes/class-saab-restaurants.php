@@ -334,7 +334,7 @@ class SAAB_Restaurants {
 		}
 
 		// Themify's per-post "Hide Featured Image" (postmeta `hide_post_image`): the theme would print the featured
-		// image above the page, and the photo strip already leads with it (Ryan, 2026-11-04: "we just need one pic").
+		// image above the page, and the photo strip already leads with it (the reviewer, 2026-11-04: "we just need one pic").
 		// restaurants.css hides `.post-image` too, in case this theme version reads the setting from somewhere else.
 		$out = 'layout' === $meta_key ? 'sidebar-none' : 'yes';
 		return $single ? $out : array( $out );
@@ -703,13 +703,13 @@ class SAAB_Restaurants {
 
 	/**
 	 * Prepends a dish card's photo to the page's photo list when it isn't
-	 * already in the pool — e.g. Ryan ate the dish on a visit that isn't (or
+	 * already in the pool — e.g. the reviewer ate the dish on a visit that isn't (or
 	 * isn't yet) one of the linked review posts. Dish card photos always
 	 * show and always open the lightbox; saab_photo_exclude only trims the
 	 * strip/pool, not a photo the card itself is already displaying.
 	 */
 	/**
-	 * Ryan's dishes as the page shows them: saab_ryan_dishes with near-duplicate names merged, visits counted
+	 * The reviewer's dishes as the page shows them: saab_ryan_dishes with near-duplicate names merged, visits counted
 	 * from the linked review titles, and a photo for every card that has one.
 	 *
 	 * The syncs match dishes by exact name and read each new post's title once, so on Hill's "Pulled Pork Eggs
@@ -1009,7 +1009,7 @@ class SAAB_Restaurants {
 				<?php
 				// A lone photo gets a frame shaped like the image (see single_photo_ratio()); a lone photo from the
 				// restaurant's own website isn't a link: the lightbox would only repeat it, with "1 / 1" and a "Read
-				// the post" back to this same page (Ryan, 2026-11-04: "it's showing something worthless").
+				// the post" back to this same page (the reviewer, 2026-11-04: "it's showing something worthless").
 				$item_style = '';
 				$static     = false;
 				if ( 1 === $count ) {
@@ -1061,7 +1061,7 @@ class SAAB_Restaurants {
 
 	/**
 	 * "Photo: Ann's Best's website", linked, under the strip while the lead photo is the one taken from the restaurant's
-	 * own site (SAAB_Restaurant_Image). Once one of Ryan's photos leads, the credit goes away with it.
+	 * own site (SAAB_Restaurant_Image). Once one of the reviewer's photos leads, the credit goes away with it.
 	 */
 	private static function render_photo_credit( $post_id, $lead_id ) {
 		$text = (string) get_post_meta( $post_id, SAAB_Restaurant_Image::CREDIT_TEXT, true );
@@ -1204,14 +1204,14 @@ class SAAB_Restaurants {
 	private static function render_take( $post_id, $content ) {
 		$has_content = '' !== trim( wp_strip_all_tags( $content ) );
 
-		// No take written yet, but Ryan has eaten here (linked review posts):
+		// No take written yet, but the reviewer has eaten here (linked review posts):
 		// "I haven't eaten here yet" would be false, so leave the section out
-		// until he writes one. The dishes section already shows what he ate.
+		// until they write one. The dishes section already shows what they ate.
 		if ( ! $has_content && ( self::get_json_meta( $post_id, 'saab_linked_posts' ) || self::get_json_meta( $post_id, 'saab_ryan_dishes' ) ) ) {
 			return '';
 		}
 
-		// No take and he hasn't eaten here: the hit list right below already opens with "I haven't eaten here yet",
+		// No take and they haven't eaten here: the hit list right below already opens with "I haven't eaten here yet",
 		// so saying it twice in a row reads like a glitch (Ann's Best, 2026-10-30). Only a page with no hit list
 		// keeps the line here.
 		if ( ! $has_content && SAAB_Dishes::hit_list( self::get_json_meta( $post_id, 'saab_popular_dishes' ) ) ) {
@@ -1233,7 +1233,7 @@ class SAAB_Restaurants {
 	}
 
 	/**
-	 * A dashed box predicting what Ryan would order, shown only until he's
+	 * A dashed box predicting what the reviewer would order, shown only until they've
 	 * actually eaten here — once saab_ryan_dishes has anything in it, the
 	 * dish board below covers the same ground with real data.
 	 */
@@ -1260,18 +1260,18 @@ class SAAB_Restaurants {
 
 	/**
 	 * "The dishes" board: saab_ryan_dishes and saab_popular_dishes merged
-	 * into one grid, matched case-insensitively by name so a dish Ryan ate
+	 * into one grid, matched case-insensitively by name so a dish the reviewer ate
 	 * that Google reviewers also mention gets a single card with both tags.
-	 * Where Ryan hasn't eaten (no dishes of his), it is "The Hit List"
+	 * Where the reviewer hasn't eaten (no dishes of theirs), it is "The Hit List"
 	 * instead: the top few review dishes, numbered (SAAB_Dishes::hit_list()).
 	 */
 	private static function render_dishes_board( $post_id, $photo_index = array() ) {
 		$popular_dishes = self::get_json_meta( $post_id, 'saab_popular_dishes' );
 
-		// Ryan's dishes come merged and with their photos resolved (see get_ryan_dishes()).
+		// The reviewer's dishes come merged and with their photos resolved (see get_ryan_dishes()).
 		$ryan_dishes = self::get_ryan_dishes( $post_id );
 
-		// Somewhere Ryan hasn't eaten: the board becomes a short hit list of what Google reviewers order.
+		// Somewhere the reviewer hasn't eaten: the board becomes a short hit list of what Google reviewers order.
 		$is_hit_list = ! $ryan_dishes;
 		if ( $is_hit_list ) {
 			$popular_dishes = SAAB_Dishes::hit_list( $popular_dishes );
@@ -1359,8 +1359,8 @@ class SAAB_Restaurants {
 			<div class="saab-restaurant__board">
 				<?php foreach ( $cards as $card ) : ?>
 					<?php $is_ryan_dish = null !== $card['post_id']; ?>
-					<?php // A dish Ryan ate shows that visit's featured image across the card's top; a
-					// Google-only card, or a Ryan dish whose post has no featured image, stays text-only. ?>
+					<?php // A dish the reviewer ate shows that visit's featured image across the card's top; a
+					// Google-only card, or a dish of the reviewer's whose post has no featured image, stays text-only. ?>
 					<?php $thumb_id = $is_ryan_dish ? (int) $card['photo_id'] : 0; ?>
 					<article class="saab-restaurant__card<?php echo $is_ryan_dish ? ' saab-restaurant__card--ate' : ''; ?>">
 						<?php if ( $thumb_id ) : ?>

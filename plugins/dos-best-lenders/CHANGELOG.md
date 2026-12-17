@@ -5,6 +5,12 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-best-lenders-v<version>`.
 
+## 0.8.2
+
+No personal names in the plugin's files. A plugin's changelog, readme and
+other files are publicly readable on the site under /wp-content/plugins/, so
+decisions are now credited to Department of Search LLC. Nothing else changes.
+
 ## 0.8.1
 
 New York City gets its own county label.
@@ -39,7 +45,7 @@ The plugin purges the page cache itself after an update.
 - New `Cache::purge_all()`: fires `litespeed_purge_all`, sends `X-LiteSpeed-Purge: *` when headers are still open,
   fires any Hostinger cache hook something is listening on, and flushes our transients via `Rest::flush_index()`.
   Why: the site runs behind Hostinger's server-level LiteSpeed cache, so after an update cached city pages kept
-  serving old HTML with old `?ver` assets, and the LiteSpeed Cache plugin's Purge All is not available to Ryan.
+  serving old HTML with old `?ver` assets, and the LiteSpeed Cache plugin's Purge All is not available to Department of Search LLC.
   The response header works from any response with no plugin installed. The object cache is left alone on purpose.
 - Runs once per version: `admin_init` compares option `blnm_purged_version` to `VERSION` (an admin request, so the
   header can be sent). `upgrader_process_complete` sets `blnm_purge_pending` when this plugin is updated, because the

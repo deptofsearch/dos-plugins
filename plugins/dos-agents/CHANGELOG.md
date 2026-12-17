@@ -5,12 +5,18 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-agents-v<version>`.
 
+## 0.4.1
+
+No personal names in the plugin's files. A plugin's changelog, readme and
+other files are publicly readable on the site under /wp-content/plugins/, so
+decisions are now credited to Department of Search LLC. Nothing else changes.
+
 ## 0.4.0
 
 State hubs: the old all-cities table now lists only the cities that have no agent list.
 
 ### Changed
-- **The hub's stored 3-column "All Cities in {State} (N)" table is swapped for a plain alphabetical list of the cities without an agent list** (`includes/hub-rest.php`, from the hub's `the_content` filter, after the missing-city merge). The heading becomes "More cities in {State} (n)" and the list carries `id="all-cities"`. Why: every city with an agent list was on the page twice, once as a box and once in the table (Utah: 37 of 272). Ryan chose (2026-11-17) a plain list of the rest over boxes alone, so the ~235 Utah cities without a list, and the same in every state, keep their only link from the hub; no city page loses an internal link. Links are printed as stored and sorted by name, case-insensitively.
+- **The hub's stored 3-column "All Cities in {State} (N)" table is swapped for a plain alphabetical list of the cities without an agent list** (`includes/hub-rest.php`, from the hub's `the_content` filter, after the missing-city merge). The heading becomes "More cities in {State} (n)" and the list carries `id="all-cities"`. Why: every city with an agent list was on the page twice, once as a box and once in the table (Utah: 37 of 272). Department of Search LLC chose (2026-11-17) a plain list of the rest over boxes alone, so the ~235 Utah cities without a list, and the same in every state, keep their only link from the hub; no city page loses an internal link. Links are printed as stored and sorted by name, case-insensitively.
 - **The facts line keeps the full total** ("Utah has 272 city pages on this site"): the count is read from the stored heading before it is renamed. The next step reads "or find yours among the other 235 cities in Utah", since the carded cities are the boxes just below.
 - When every city page has an agent list, the table and its heading are removed and the next step takes its short form. If the table is not found or has no links, the page is printed as stored.
 - Nothing is written into the pages. `dos_agents_hub_rest_list` (false) puts the full table back, with the old "all N cities" wording.
@@ -32,7 +38,7 @@ Share previews and the sitemap: a wide share image for pages without one, and no
 The re-audit's copy fixes: no "trusted agents" claim on the state pages, a next step on each, and a heading on the blog index.
 
 ### Changed
-- **The hubs' stock paragraph "At Best Real Estate Agents Near Me, we help connect you with trusted real estate agents in {State}..." is left out** (`includes/hub-copy.php`, from the hub's `the_content` filter). Why: it contradicts the source line added in 0.3.7 ("Information only, not a ranking or endorsement"), and 50 of the 51 hubs carry it (Oregon twice). Ryan chose to drop only that paragraph (2026-11-11). The "Finding the best real estate agent in {State}" and "Some of the top cities in {State}" paragraphs stay, since they carry the wording people search for.
+- **The hubs' stock paragraph "At Best Real Estate Agents Near Me, we help connect you with trusted real estate agents in {State}..." is left out** (`includes/hub-copy.php`, from the hub's `the_content` filter). Why: it contradicts the source line added in 0.3.7 ("Information only, not a ranking or endorsement"), and 50 of the 51 hubs carry it (Oregon twice). Department of Search LLC chose to drop only that paragraph (2026-11-11). The "Finding the best real estate agent in {State}" and "Some of the top cities in {State}" paragraphs stay, since they carry the wording people search for.
 - **A second "Some of the top cities in {State}" paragraph is left out.** Oregon has its whole closing block twice; it goes from 6 closing paragraphs to 3.
 - Both work on `<p>` paragraphs and on plain blank-line paragraphs (the form wpautop turns into `<p>` later). A dry run on all 51 live hubs removed exactly those 52 paragraphs and nothing else. The pages are not edited.
 
@@ -51,14 +57,14 @@ State hubs say what their agent lists hold and who compiles them. "Agent cards" 
   - **Agents are counted once per state, by profile ID.** The same agent is listed in several cities (Meridian, Boise and Kuna list 215, 169 and 130, with heavy overlap), so adding up the city counts would claim agents the state does not have.
   - Singular and zero cases have their own wording ("with 1 agent who has", "1 of the 9 has", "All 5 have", "None of the 2 has", "1 of the 5 is a team", no team sentence when there are none). A state with no lists gets no paragraph, because the hub block already says so.
   - Cached 12 hours per state (`breanm_agents_hub_facts_v1_<st>`, an empty state cached as zero) and cleared by `dos_agents_index_touch()` after the index is written (so a hub view cannot cache facts from the old index), so every push and page save the sweep makes in that state refreshes it. `dos_agents_index_rebuild()` clears every state.
-- **A "How this list works." line under the city boxes**: "Compiled by {site name} from public agent profiles and reviews. Information only, not a ranking or endorsement, and we are not a brokerage. Each city page explains how its list is built." It does not name the profile site, as Ryan asked (2026-11-11); each city page's disclosure does. Filter `dos_agents_hub_source_text`.
+- **A "How this list works." line under the city boxes**: "Compiled by {site name} from public agent profiles and reviews. Information only, not a ranking or endorsement, and we are not a brokerage. Each city page explains how its list is built." It does not name the profile site, as Department of Search LLC asked (2026-11-11); each city page's disclosure does. Filter `dos_agents_hub_source_text`.
 - `dos_agents_hub_facts` (false) turns both off. Neither is written into the pages. Styles are in `breanm-brand.css`, scoped under `body.breanm-brand` like the hub heading.
 
 ### Changed
-- **"Agent cards" is now "agent list(s)" in everything a visitor reads**, at Ryan's request (2026-11-11): the hub heading over the city boxes ("14 cities in Washington with agent lists"), the hub's no-cities message, the "Browse by state" note on the homepage and `/by-state/`, the homepage search's no-match message, and the hub and `/by-state/` meta descriptions (singular when there is one city). Code, comments and CSS class names keep "cards".
+- **"Agent cards" is now "agent list(s)" in everything a visitor reads**, at Department of Search LLC's request (2026-11-11): the hub heading over the city boxes ("14 cities in Washington with agent lists"), the hub's no-cities message, the "Browse by state" note on the homepage and `/by-state/`, the homepage search's no-match message, and the hub and `/by-state/` meta descriptions (singular when there is one city). Code, comments and CSS class names keep "cards".
 
 ### Unchanged
-- The hubs' stored text, including the closing marketing paragraphs, which Ryan chose to leave for now.
+- The hubs' stored text, including the closing marketing paragraphs, which Department of Search LLC chose to leave for now.
 
 ## 0.3.6
 
@@ -177,7 +183,7 @@ The 49 state hub pages, and a grid for the by-state page.
 
 The homepage lead row: intro copy on the left, the city box on the right.
 
-- `.breanm-home__lead` in `breanm-brand.css` is a two-column grid, half the width each, vertically centered. The box is moved right with `order: 2` rather than by markup order, so the single-column phone layout can put it FIRST and the copy under it — on a phone the point is to search, not to read. Why this shape: it is the one Outdoor Seating Near Me already uses (`.osn-home__lead`), so the two sites behave the same way, and Ryan asked for this page to match it.
+- `.breanm-home__lead` in `breanm-brand.css` is a two-column grid, half the width each, vertically centered. The box is moved right with `order: 2` rather than by markup order, so the single-column phone layout can put it FIRST and the copy under it — on a phone the point is to search, not to read. Why this shape: it is the one Outdoor Seating Near Me already uses (`.osn-home__lead`), so the two sites behave the same way, and Department of Search LLC asked for this page to match it.
 - The dek loses its top margin and width cap inside the row, where it sets the row height and the 62ch cap would fight the column.
 - The page content wraps the dek in `.breanm-home__lead-copy` and the two of them in `.breanm-home__lead`; without the wrapper the page just stacks as before, so content and plugin can be updated in either order.
 

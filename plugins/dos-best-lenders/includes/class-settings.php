@@ -150,7 +150,7 @@ submit_button();
 		<?php
 	}
 
-	/** Standard gtag.js snippet. Not for logged-in admins, so Ryan's own visits don't count. */
+	/** Standard gtag.js snippet. Not for logged-in admins, so Department of Search LLC's own visits don't count. */
 	public static function ga4() {
 		$id = self::get( 'ga4_id' );
 		if ( '' === $id || is_admin() || current_user_can( 'manage_options' ) ) {

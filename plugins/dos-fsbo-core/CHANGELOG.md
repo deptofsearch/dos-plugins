@@ -2,6 +2,28 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.35.0
+
+- **"Your competition" on the seller's dashboard.** For a listing that is live or not listed yet,
+  a card shows the other homes for sale in its ZIP from a weekly check: how many are like the
+  seller's (same kind of home, beds within one, size within 30%; the whole ZIP when fewer than 3),
+  how many are new this week and how many cut their price, median asking and days listed, a
+  12-week bar chart of homes for sale, and up to 10 homes (beds, baths, sq ft, asking, $/sq ft,
+  days listed, New / Cut x% / By owner tags). The seller's own home is left out when it has a
+  Zillow twin. Facts only: no street, photo or link is stored or shown, and only the seller sees it.
+- **Weekly email:** new homes like the seller's and price cuts since the last email, sent only when
+  there is something new. On by default once the listing is live, off before it is listed; a
+  checkbox on the card switches it. Switching it on starts from that moment, so there's no backlog.
+- **For the weekly workflow** (n8n "FSBO - ZIP Competition Watch", signed in as an administrator):
+  `GET fsbo/v1/competition/zips` lists the ZIPs to check (ZIPs only, never addresses).
+  `POST fsbo/v1/competition/rows` takes one ZIP's homes in one request (`zip`, `complete`,
+  `rows[]` of zpid, ptype, beds, baths, sqft, price, byOwner, listedAt; up to 500); anything else
+  in a row is dropped. With `complete`, homes not reported are marked gone and the week's count is
+  saved. The first check of a ZIP is the baseline, so its homes aren't called new.
+  `POST fsbo/v1/competition/done` sends the weekly emails five minutes later.
+- New tables `fsbo_zip_listings` and `fsbo_zip_weeks` (database version 7). Homes gone for 30 days
+  and weeks older than 26 are deleted by the daily cleanup.
+
 ## 0.34.0
 
 - **"If you listed today."** The home value result, the not-found result and the seller's analysis

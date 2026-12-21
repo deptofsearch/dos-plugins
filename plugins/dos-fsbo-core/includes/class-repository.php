@@ -683,6 +683,8 @@ final class Repository {
 				: null,
 			'analysis'      => (int) $post->post_author === get_current_user_id() ? Value::analysis_summary( $post->ID ) : null,
 			'agentMatches'  => Watch::owner_payload( $post )['matches'],
+			// The seller's "Your competition" card loads from my/listings/<id>/competition when this is true (0.35.0).
+			'competition'   => (int) $post->post_author === get_current_user_id() && Competition::is_watched( $post ),
 			'agentPaused'   => Watch::is_agent_paused( $post->ID ),
 			'expires_ts'    => (int) self::get_field( $post->ID, 'expires_ts' ),
 			// Paperwork items the seller has ticked, so Overview can skip city alerts they've handled (0.23.0).

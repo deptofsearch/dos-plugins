@@ -16,7 +16,7 @@
 		return VIEWS.indexOf( name ) >= 0 ? name : '';
 	}
 
-	var state = { view: hashView() || 'overview', loaded: false, topic: '', listings: [], foreign: null, editing: null, newDraft: null, step: 0, started: false, uploading: false, threads: [], unread: 0, thread: null, notice: null, act: { entries: {}, loading: {}, reload: {}, form: null, all: {}, prompt: null }, agent: { form: null, done: {} }, an: { open: {}, html: {}, loading: {} }, agentAsk: {}, zl: { data: {}, loading: {}, msg: {}, pending: {}, error: {}, sig: {}, busy: false } };
+	var state = { view: hashView() || 'overview', loaded: false, topic: '', listings: [], foreign: null, editing: null, newDraft: null, step: 0, started: false, uploading: false, threads: [], unread: 0, thread: null, notice: null, act: { entries: {}, loading: {}, reload: {}, form: null, all: {}, prompt: null }, agent: { form: null, done: {} }, an: { open: {}, html: {}, loading: {} }, comp: { data: {}, loading: {}, error: {} }, agentAsk: {}, zl: { data: {}, loading: {}, msg: {}, pending: {}, error: {}, sig: {}, busy: false } };
 
 	/* ---------- Helpers ---------- */
 
@@ -2452,6 +2452,9 @@
 		analysisCards().forEach( function ( card ) {
 			wrap.appendChild( card );
 		} );
+		competitionCards().forEach( function ( card ) {
+			wrap.appendChild( card );
+		} );
 		wrap.appendChild( h( 'div', { class: 'fsbo-two' }, [ todoCard(), messagesCard() ] ) );
 		agentCards().forEach( function ( card ) {
 			wrap.appendChild( card );
@@ -2570,6 +2573,125 @@
 			} );
 		}
 		render();
+	}
+
+	/* ---------- Your competition (0.35.0) ---------- */
+
+	/** One card per listing whose ZIP is checked each week. Loads its numbers the first time it shows. */
+	function competitionCards() {
+		return state.listings.filter( function ( listing ) {
+			return listing.competition;
+		} ).map( competitionCard );
+	}
+
+	function loadCompetition( id ) {
+		state.comp.loading[ id ] = true;
+		api( 'GET', 'my/listings/' + id + '/competition' ).then( function ( data ) {
+			state.comp.data[ id ] = data;
+		} ).catch( function () {
+			state.comp.error[ id ] = true;
+		} ).then( function () {
+			state.comp.loading[ id ] = false;
+			render();
+		} );
+	}
+
+	function setCompetitionEmail( id, on ) {
+		api( 'POST', 'my/listings/' + id + '/competition', { email: on } ).then( function ( data ) {
+			state.comp.data[ id ] = data;
+			say( 'ok', on ? 'We\u2019ll email you each week when there\u2019s something new.' : 'Weekly competition emails are off.' );
+			render();
+		} ).catch( fail );
+	}
+
+	function competitionTrend( trend ) {
+		var max = 1;
+		trend.forEach( function ( w ) {
+			max = Math.max( max, w.homes );
+		} );
+		return h( 'div', { class: 'fsbo-cp-trend', role: 'img', 'aria-label': 'Homes for sale each week, oldest first: ' + trend.map( function ( w ) { return w.homes; } ).join( ', ' ) }, trend.map( function ( w ) {
+			return h( 'span', { class: 'fsbo-cp-col', title: w.week + ': ' + w.homes + ' for sale' }, [
+				h( 'span', { class: 'fsbo-cp-bar', style: 'height:' + Math.max( 4, Math.round( w.homes / max * 100 ) ) + '%' } )
+			] );
+		} ) );
+	}
+
+	function competitionCard( listing ) {
+		var id = listing.id;
+		var d = state.comp.data[ id ];
+		var body = [ h( 'h3', { class: 'fsbo-card-title' }, 'Your competition' ) ];
+		if ( ! d && ! state.comp.loading[ id ] && ! state.comp.error[ id ] ) {
+			loadCompetition( id );
+		}
+		if ( ! d ) {
+			body.push( h( 'p', null, state.comp.error[ id ] ? 'Couldn\u2019t load this right now.' : 'Loading…' ) );
+			return h( 'div', { class: 'fsbo-card fsbo-cp-card' }, body );
+		}
+		if ( ! d.checked ) {
+			body.push( h( 'p', null, 'Each week we look at the other homes for sale in ' + d.zip + '. Your first report comes after the next weekly check.' ) );
+		} else {
+			var like = 'similar' === d.basis ? 'homes like yours' : 'homes';
+			var head = d.total + ' ' + like + ' for sale in ' + d.zip + ' (checked ' + d.checkedAt + ').';
+			var notes = [];
+			if ( d.newThisWeek ) {
+				notes.push( d.newThisWeek + ' new this week' );
+			}
+			if ( d.cutsThisWeek ) {
+				notes.push( d.cutsThisWeek + ' cut ' + ( 1 === d.cutsThisWeek ? 'its price' : 'their prices' ) );
+			}
+			body.push( h( 'p', null, head + ( notes.length ? ' ' + notes.join( ', ' ) + '.' : '' ) ) );
+			var stats = [];
+			if ( null !== d.medianPrice ) {
+				stats.push( h( 'span', null, 'Median asking ' + money( d.medianPrice ) ) );
+			}
+			if ( null !== d.medianDays ) {
+				stats.push( h( 'span', null, 'Median ' + Math.round( d.medianDays ) + ' days listed' ) );
+			}
+			if ( d.byOwner ) {
+				stats.push( h( 'span', null, d.byOwner + ' by owner' ) );
+			}
+			if ( stats.length ) {
+				body.push( h( 'p', { class: 'fsbo-an-meta' }, stats ) );
+			}
+			if ( d.trend && d.trend.length > 1 ) {
+				body.push( h( 'p', { class: 'fsbo-cp-label' }, 'Homes for sale in ' + d.zip + ', last ' + d.trend.length + ' weeks' ) );
+				body.push( competitionTrend( d.trend ) );
+			}
+			if ( d.homes && d.homes.length ) {
+				body.push( h( 'div', { class: 'fsbo-table-wrap' }, h( 'table', { class: 'fsbo-rp-table' }, [
+					h( 'thead', null, h( 'tr', null, [ 'Beds', 'Baths', 'Sq ft', 'Asking', '$/sq ft', 'Days listed', '' ].map( function ( t ) { return h( 'th', { scope: 'col' }, t ); } ) ) ),
+					h( 'tbody', null, d.homes.map( function ( r ) {
+						var tags = [];
+						if ( r.isNew ) {
+							tags.push( 'New' );
+						}
+						if ( null !== r.cutPct ) {
+							tags.push( 'Cut ' + r.cutPct + '%' );
+						}
+						if ( r.byOwner ) {
+							tags.push( 'By owner' );
+						}
+						return h( 'tr', null, [
+							h( 'td', null, null === r.beds ? '–' : String( r.beds ) ),
+							h( 'td', null, null === r.baths ? '–' : String( r.baths ) ),
+							h( 'td', null, null === r.sqft ? '–' : r.sqft.toLocaleString() ),
+							h( 'td', null, money( r.price ) ),
+							h( 'td', null, null === r.ppsf ? '–' : '$' + r.ppsf.toLocaleString() ),
+							h( 'td', null, String( r.daysListed ) ),
+							h( 'td', null, tags.join( ' · ' ) )
+						] );
+					} ) )
+				] ) ) );
+			}
+			if ( 'zip' === d.basis ) {
+				body.push( h( 'p', { class: 'fsbo-hint' }, 'Fewer than 3 homes like yours are for sale, so this shows every home for sale in ' + d.zip + '.' ) );
+			}
+			body.push( h( 'p', { class: 'fsbo-hint' }, 'Homes for sale with an agent or by owner, from a weekly check. Facts only, not pricing advice.' ) );
+		}
+		var box = h( 'input', { type: 'checkbox', checked: d.email ? 'checked' : null, onchange: function ( e ) { setCompetitionEmail( id, e.target.checked ); } } );
+		box.checked = !! d.email;
+		body.push( h( 'label', { class: 'fsbo-cp-email' }, [ box, ' Email me each week about new homes like mine and price cuts' ] ) );
+		return h( 'div', { class: 'fsbo-card fsbo-cp-card' }, body );
 	}
 
 	/* ---------- Seller resources and news ---------- */

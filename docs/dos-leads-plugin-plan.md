@@ -174,7 +174,8 @@ In `class-agent-requests.php`, right after the request is recorded and before th
 - **consent:** `share_with_agent` true and `contact_by_phone` true (they asked for a call and gave
   a best time); `contact_by_text` and `marketing_email` false; the exact consent text shown, as
   `fsbo-agent-1`.
-- **context:** listing URL, city and state, asking price, listing status, days live, views in the
+- **context:** listing ID (not its URL: FSBO listing URLs are built from the street address, so
+  no street address reaches the ledger or backups), city and state, asking price, listing status, days live, views in the
   last 7 days, showings and offer count, best time to call, the seller's note to the agent, and
   FSBO's request id. Never the seller's private activity notes or message bodies.
 - The email to the agent and the existing optional webhook stay exactly as they are for the

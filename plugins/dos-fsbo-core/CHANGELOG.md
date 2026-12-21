@@ -2,6 +2,14 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.36.0
+
+- **Address suggestions in the listing editor.** On My listings, the Location step's Street address
+  box now shows Google suggestions as the seller types (through DoS - City Search 2.2.1+, when a
+  Google browser key is saved). Picking one fills the unit, city (the matching city on the list, or
+  "Another city" with the name), state and ZIP; every field can still be changed. A live listing's
+  address stays locked, so no suggestions there. Without City Search or a key the box stays plain.
+
 ## 0.35.0
 
 - **"Your competition" on the seller's dashboard.** For a listing that is live or not listed yet,

@@ -214,4 +214,11 @@ cs_set( array() );
 dos_city_search_register_lookup_route();
 check( 'POST /dos-city-search/v1/lookup is registered and public', 'POST' === ( $GLOBALS['routes']['dos-city-search/v1/lookup']['methods'] ?? '' ) );
 
+echo "\n--- Suggestion area ---\n";
+$b = dos_city_search_parse_bounds( '33.70, -118.95, 34.83, -117.65' );
+check( 'a map box parses to south, west, north, east', $b && 33.7 === $b['south'] && -118.95 === $b['west'] && 34.83 === $b['north'] && -117.65 === $b['east'] );
+check( 'spaces alone separate too', null !== dos_city_search_parse_bounds( '33.7 -118.95 34.83 -117.65' ) );
+check( 'empty, short, wordy or flipped boxes are refused', null === dos_city_search_parse_bounds( '' ) && null === dos_city_search_parse_bounds( '33.7, -118.95, 34.83' ) && null === dos_city_search_parse_bounds( 'a, b, c, d' ) && null === dos_city_search_parse_bounds( '34.83, -118.95, 33.7, -117.65' ) );
+check( 'the address script restricts to the box and hides other states', false !== strpos( dos_city_search_address_js(), 'req.locationRestriction = cfg.bounds' ) && false !== strpos( dos_city_search_address_js(), 'inStates(' ) );
+
 finish();

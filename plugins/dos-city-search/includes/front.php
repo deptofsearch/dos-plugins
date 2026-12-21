@@ -202,7 +202,13 @@ function dos_city_search_enqueue() {
 	if ( dos_city_search_google_on() ) {
 		// The script only takes over boxes marked data-mode="address", so a city-mode box stays a city search.
 		// Only the browser key (shown in the page anyway, restricted by referrer). Never the server key.
-		wp_add_inline_script( 'dos-city-search', 'window.dosCitySearchCfg=' . wp_json_encode( array( 'key' => trim( (string) dos_city_search_settings()['google_key'] ) ) ) . ';' );
+		$o   = dos_city_search_settings();
+		$cfg = array(
+			'key'    => trim( (string) $o['google_key'] ),
+			'states' => dos_city_search_allowed_states(),
+			'bounds' => dos_city_search_parse_bounds( $o['bounds'] ),
+		);
+		wp_add_inline_script( 'dos-city-search', 'window.dosCitySearchCfg=' . wp_json_encode( $cfg ) . ';' );
 		wp_add_inline_script( 'dos-city-search', dos_city_search_address_js() );
 	}
 }

@@ -160,6 +160,8 @@ function dos_city_search_sanitize( $in ) {
 		}
 	}
 	$out['states']    = implode( ', ', $states );
+	$box              = dos_city_search_parse_bounds( isset( $in['bounds'] ) ? (string) $in['bounds'] : '' );
+	$out['bounds']    = $box ? implode( ', ', array( $box['south'], $box['west'], $box['north'], $box['east'] ) ) : '';
 	$out['on_street'] = isset( $in['on_street'] ) && 'form' === $in['on_street'] ? 'form' : 'page';
 	$url              = isset( $in['street_url'] ) ? trim( (string) $in['street_url'] ) : '';
 	// A path on this site ("/home-value/") or a full https URL; anything else is dropped.
@@ -419,7 +421,9 @@ function dos_city_search_render_page() {
 <p class="description" style="color:#b32d2e">No page found for: <?php echo esc_html( implode( '; ', array_slice( $zip_misses, 0, 20 ) ) ); ?></p>
 	<?php endif; ?></td></tr>
 <tr><th scope="row"><label for="dos-cs-states">Only these states</label></th><td><input type="text" id="dos-cs-states" class="small-text" name="<?php echo esc_attr( $name ); ?>[states]" value="<?php echo esc_attr( $o['states'] ); ?>" placeholder="CA">
-<p class="description">Leave empty for any. On a site whose city pages are matched by name, this stops a Glendale, AZ address opening the Glendale, CA page.</p></td></tr>
+<p class="description">Leave empty for any. On a site whose city pages are matched by name, this stops a Glendale, AZ address opening the Glendale, CA page. Address suggestions outside these states are hidden too.</p></td></tr>
+<tr><th scope="row"><label for="dos-cs-bounds">Suggest addresses only in this area</label></th><td><input type="text" id="dos-cs-bounds" class="regular-text" name="<?php echo esc_attr( $name ); ?>[bounds]" value="<?php echo esc_attr( $o['bounds'] ); ?>" placeholder="33.70, -118.95, 34.83, -117.65">
+<p class="description">A map box as south, west, north, east (latitude and longitude). Google then suggests only addresses inside it. Leave empty for the whole country. Los Angeles County (mainland) is <code>33.70, -118.95, 34.83, -117.65</code>.</p></td></tr>
 <tr><th scope="row"><label for="dos-cs-onstreet">On a street address</label></th><td><select id="dos-cs-onstreet" name="<?php echo esc_attr( $name ); ?>[on_street]">
 <option value="page" <?php selected( $o['on_street'], 'page' ); ?>>Go to its city or neighborhood page</option>
 <option value="form" <?php selected( $o['on_street'], 'form' ); ?>>Go to the form below, with the address filled in</option>

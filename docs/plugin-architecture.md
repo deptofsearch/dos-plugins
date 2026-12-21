@@ -177,8 +177,8 @@ Department of Search sites are meant to generate leads. Today:
 | Open Houses In | Planner accounts, saved open houses and buying-journey stages stay in WordPress user meta. Nothing leaves the site. |
 | Real Estate Values Near Me | No capture at all, though its home-value pages carry the strongest seller intent. |
 
-No site sends leads to a CRM, so nobody can see one person across sites or
-compare sites by lead volume. FSBO's signing key is derived from
+No site keeps its leads anywhere shared, so nobody can see one person across
+sites or compare sites by lead volume. FSBO's signing key is derived from
 `wp_salt( 'auth' )`, so rotating WordPress salts silently breaks its
 webhook.
 
@@ -186,12 +186,19 @@ webhook.
 captures leads, plus one intake workflow in n8n and a lead ledger the
 business owns.
 
+> **Standing rule (2026-12-21): no Follow Up Boss, and no outside CRM.** No
+> DoS site (For Sale By Owner In, Open Houses In, Real Estate Values Near Me,
+> or any new one) is ever connected to Follow Up Boss: not from the site, not
+> through n8n, not through the ledger. The ledger is the CRM. Leads are worked
+> from the site's email and the ledger, by hand. Don't plan, build or suggest
+> a connection to Follow Up Boss for these sites.
+
 ```
 site plugin ──dos_lead()──> DoS Leads ──signed JSON──> n8n "DoS - Lead Intake"
-                             (outbox)                   verify → ledger → reply → route
-                                                                  │            │
-                                                         lead ledger      CRM (in-market,
-                                                         (every lead)      with consent)
+                             (outbox)                   verify → ledger → reply
+                                                                  │
+                                                         lead ledger (every lead;
+                                                         nothing leaves it)
 ```
 
 **What a site calls.** One function, guarded so a site keeps working (and
@@ -217,9 +224,9 @@ config, never the domain), `person`, `consent`, `intent`, a per-type
 
 - **Consent per channel:** `share_with_agent`, `contact_by_phone`,
   `contact_by_text`, `marketing_email`, with the exact words agreed to, the
-  wording's version, the time, the form URL and a hash of the IP. A CRM
-  automation that texts or calls runs only when its flag is true. A lead
-  without `share_with_agent` is stored but never routed to an agent.
+  wording's version, the time, the form URL and a hash of the IP. Whoever
+  texts or calls a lead checks its flag first. A lead without
+  `share_with_agent` is stored but never passed to an agent.
 - **Never sent:** private seller notes, buyer–seller message bodies,
   passwords, sign-in codes.
 - **The contract** is the event-type table in `docs/leads.md` (to be
@@ -262,13 +269,10 @@ config, never the domain), `person`, `consent`, `intent`, a per-type
    `INSERT … ON CONFLICT (event_id) DO NOTHING`.
 3. **Reply 200 only after the insert succeeds**, so a site never marks a
    lead sent before it's stored.
-4. Then route it:
-   - In-market leads with `share_with_agent` go to the CRM. For Follow Up
-     Boss that's `POST /v1/events`: `Seller Inquiry`, `Saved Property`,
-     `Registration`, `General Inquiry` or `Unsubscribed` by lead type, with
-     tags in `person.tags`. A 204 (archived lead flow) is final, not a retry.
-   - Everything else stays in the ledger and appears in a daily digest.
-   - A sweep re-routes rows that should have been routed but weren't.
+4. Nothing else. The intake never sends a lead anywhere but the ledger.
+   Each site still emails its own notice as before, and that email is what
+   someone works from. `route_status` in the schema is unused and stays
+   `pending`.
 
 **The ledger.** Postgres on Neon's free plan (decision 7), moving to a paid
 Neon plan when it outgrows it. Upgrading is a billing change, not a data
@@ -310,7 +314,7 @@ don't.
 | 7 | OHI Core adopts the shared updater; delete retired OHI City Search | OHI sites | Yes |
 | 8 | Move BREANM brand layer to `dos-breanm-styles`; generalize Market Images | Yes | Yes |
 | 9 | Lead ledger (Neon Postgres behind `Ledger - Write`, nightly export), `DoS - Lead Intake` in n8n, DoS Leads 0.1.0; FSBO agent requests send through it, email kept, a week in parallel | FSBO (release) | Yes |
-| 10 | Privacy policy and consent wording per site, then the rest of FSBO's lead events and CRM routing for in-market leads | FSBO | Yes |
+| 10 | Privacy policy and consent wording per site, then the rest of FSBO's lead events, into the ledger only (no CRM, no Follow Up Boss) | FSBO | Yes |
 | 11 | Open Houses In lead events, market by market | OHI sites | Yes, per market |
 | 12 | Real Estate Values Near Me `valuation.requested` form | REVNM, new feature | Yes |
 
@@ -341,16 +345,16 @@ below are made.
 
 ## Open decisions (added 2026-12-21, item 11)
 
-6. **Out-of-market leads:** the CRM in use covers one market. Phoenix, Los
-   Angeles and Bay Area leads have no agent there. Recommended: route only
-   in-market leads to the CRM, and keep the rest in the ledger until a
-   referral partner exists. **Open.**
+6. **Out-of-market leads:** **Decided 2026-12-21: no CRM routing for any
+   market.** No DoS site connects to Follow Up Boss or any outside CRM.
+   Every lead stays in the ledger and is worked from the site's email.
 7. **Ledger database:** **Decided 2026-12-21: Postgres on Neon's free
    plan** from the start, behind the `Ledger - Write` sub-workflow, with a
    nightly export as the backup. Move to a paid Neon plan when it outgrows
    1 GB or needs a longer restore window.
 8. **FSBO agent-request wording:** it calls the agent independent of the
-   site. If leads route to an affiliated team, the wording has to say so.
-   **Open.**
+   site. **Decided 2026-12-21: it stays that way.** Leads never go to an
+   affiliated team's CRM, so the wording doesn't change.
 9. **Legal review** of texting (TCPA) and, for the California sites,
-   whether CCPA applies, before phase 10 turns on CRM routing. **Open.**
+   whether CCPA applies, before phase 10's new consent wording goes live.
+   **Open.**

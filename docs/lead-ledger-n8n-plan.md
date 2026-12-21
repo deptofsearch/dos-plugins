@@ -3,7 +3,7 @@
 Status: built and tested, 2026-12-21. Covers phase 9's first two pieces from
 `plugin-architecture.md` item 11: the `Ledger - Write` sub-workflow and the nightly backup.
 The backup and the error alert are published; `Ledger - Write` stays unpublished until the
-intake is. The intake webhook (`DoS - Lead Intake`) and Follow Up Boss routing
+intake is. The intake webhook (`DoS - Lead Intake`) and phase 10
 come after, in their own plan.
 
 What exists already:

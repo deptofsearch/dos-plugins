@@ -1,24 +1,56 @@
 # Plugin inventory
 
-Status: **partial** — taken 2026-10-01 from public signals only (front-end asset
-paths, `/wp-json` REST namespaces, page markup). Plugins that enqueue nothing and
-register no REST routes are invisible this way, so every site still needs an
-authenticated pass (`GET /wp-json/wp/v2/plugins`) before decisions are final.
+Status: plugin versions and code homes refreshed **2026-12-21** from `main` of this repository and of `deptofsearch/openhousesin-plugins`. The sections from "Live sites" down are still the **2026-10-01** public-signals pass and are older than this table.
+
+The plan for consolidating these plugins is [`plugin-architecture.md`](plugin-architecture.md). This page is the record of what exists and what is duplicated. Check it before adding a feature to a site plugin.
 
 ## DoS source code and where it lives
 
-| Plugin | Version | Source today | Running on |
+Every DoS plugin's source is in one of two repositories. Nothing is released from local folders.
+
+| Plugin | Version on `main` | Source | Site(s) |
 |---|---|---|---|
-| DoS Toolkit | 0.20.5 (0.21.0 on branch) | `plugins/dos-toolkit` (this repo) | not detectable publicly (no front-end assets) |
-| DoS City Search | 1.1.1 | `~/Claude/realestatevaluesnearme/dos-city-search` (local only) | realestatevaluesnearme.com |
-| DoS Market Images | 1.5.2 | `~/Claude/realestatevaluesnearme/dos-market-images` (local only) | realestatevaluesnearme.com |
-| DoS Open Houses In Core | 0.6.0 | `deptofsearch/openhousesin-plugins` + `~/Claude/openhousesin/plugin` | Open Houses In market sites |
-| DoS Open Houses In City Search | 1.0.0 | `~/Claude/openhousesin/plugin` (local only) | Open Houses In market sites |
-| DoS Outdoor Seating | 0.6.3 | `plugins/dos-outdoor-seating` (this repo, moved 2026-10-07) | outdoorseatingnearme.com |
-| DoS Works | 0.1.0 | `plugins/dos-works` (this repo, moved 2026-10-07) | departmentofsearch.com |
-| DoS Best Lenders | 0.4.9 | `plugins/dos-best-lenders` (this repo, added 2026-10-07; updater from 0.4.9) | bestlendersnearme.com |
-| DoS Department, DoS Magazine Child (themes) | 0.1.1, 0.1.0 | `themes/` (this repo, moved 2026-10-07) | departmentofsearch.com |
-| Legacy (BREANM ×2, Media Usage Manager, Page Tags, Last Updated, SAAB Toolkit) | — | `legacy/` (this repo) | unknown until authenticated pass |
+| DoS Toolkit | 0.22.2 | `plugins/dos-toolkit` | platform: every site that installs it |
+| DoS City Search | 2.3.0 | `plugins/dos-city-search` | Real Estate Values Near Me, every Open Houses In market, For Sale By Owner In |
+| DoS Market Images | 1.9.1 | `plugins/dos-market-images` | Real Estate Values Near Me |
+| DoS Market News | 0.2.0 | `plugins/dos-market-news` | Real Estate Values Near Me |
+| DoS Noindex | 1.1.0 | `plugins/dos-noindex` | Real Estate Values Near Me |
+| DoS REVNM Styles | 0.3.1 | `plugins/dos-revnm-styles` | Real Estate Values Near Me |
+| DoS For Sale By Owner Core | 0.38.1 | `plugins/dos-fsbo-core` (moved here 2026-12-09) | For Sale By Owner In markets |
+| DoS Agents | 0.4.1 | `plugins/dos-agents` | Best Real Estate Agents Near Me |
+| DoS Best Lenders | 0.8.2 | `plugins/dos-best-lenders` | Best Lenders Near Me |
+| DoS Outdoor Seating | 0.6.21 | `plugins/dos-outdoor-seating` | Outdoor Seating Near Me |
+| DoS Works | 0.1.1 | `plugins/dos-works` | departmentofsearch.com |
+| DoS SAAB Home | 0.2.1 | `plugins/dos-saab-home` | shotandabeer.com |
+| DoS SAAB Toolkit | 0.9.8 | `plugins/dos-saab-toolkit` | shotandabeer.com |
+| DoS SAAB Food Trucks | 0.1.3 | `plugins/dos-saab-food-trucks` | shotandabeer.com |
+| DoS SAAB Gallery | 0.3.1 | `plugins/dos-saab-gallery` | shotandabeer.com |
+| DoS Tax Votes | 0.6.3 | `plugins/dos-tax-votes` | Elected or Appointed |
+| DoS Open Houses In Core | 0.14.0 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
+| DoS Open Houses Accounts | 0.5.3 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
+| DoS Open Houses Homes | 0.1.3 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
+| DoS Department, DoS Magazine Child, DoS SAAB Child (themes) | not released | `themes/` | departmentofsearch.com, shotandabeer.com |
+| Retired: DoS Open Houses In City Search | 1.0.0 | `legacy/dos-ohi-city-search` (reference only) | none; replaced by DoS City Search 2.0.0 on 2026-10-07 |
+
+Versions are the plugin header on `main`. What a site actually runs is checked on the site, since sites update themselves through the GitHub updater.
+
+## Shared capabilities by site
+
+A capability built once and reused should be a tier 1 or tier 2 plugin (see [`plugin-architecture.md`](plugin-architecture.md)). **Own copy** means the site plugin has its own version of something another site also built, which is debt to pay down.
+
+| Capability | For Sale By Owner In | Open Houses In | Real Estate Values Near Me |
+|---|---|---|---|
+| Visitor accounts | own copy (FSBO Core: sellers and buyers) | own copy (OHI Accounts) | — (planned on DoS Accounts) |
+| Emailed 6-digit sign-in code | own copy | own copy | — |
+| Bot protection (Turnstile, honeypot, rate limit) | own copy | own copy | — |
+| Header Sign In / account item | own copy | own copy | — |
+| Visitor kept out of wp-admin | own copy | own copy | — |
+| Signed-in dashboard | own copy (seller dashboard) | own copy (Open House Planner) | — (planned on DoS Accounts) |
+| Privacy export / erase | own copy | own copy | — |
+| Lead delivery off the site | own copy (agent requests: email plus signed webhook) | none (accounts stay in WordPress) | none |
+| City search | shared: DoS City Search | shared: DoS City Search | shared: DoS City Search |
+| GitHub updater | shared copy (from 0.32.0) | own updater in OHI Core | shared copy |
+| Site styles | inside FSBO Core | inside OHI Core | shared pattern: DoS REVNM Styles |
 
 ## Live sites (public signals)
 
@@ -58,7 +90,7 @@ pieces are listed here as build work.
 | WPConsent cookie banner | bestrealestateagentsnearme | DoS - Consent | Small, but legal behaviour matters; ties into the analytics tag |
 | Google Reviews widget | kenmoreteam | DoS - Reviews | Needs Places API key and caching |
 | FooBox / FooGallery | shotandabeer | DoS SAAB Gallery (`plugins/dos-saab-gallery`) | 204 galleries in one album at /photo-galleries/ plus at least 2 posts with `[foogallery]`. 0.1.0 imports them at the same addresses and replaces FooBox; remove this row once both plugins are deleted |
-| TablePress Premium | realestatevaluesnearme, outdoorseatingnearme | DoS - Tables | **Ryan wants to build this (roadmap).** Standalone plugin since it owns data. Needs: inventory of which TablePress features the sites use (sorting, search, responsive, imports), an importer for existing tables, and shortcode compatibility so pages don't break on swap |
+| TablePress Premium | realestatevaluesnearme, outdoorseatingnearme | DoS - Tables | **On the roadmap.** Standalone plugin since it owns data. Needs: inventory of which TablePress features the sites use (sorting, search, responsive, imports), an importer for existing tables, and shortcode compatibility so pages don't break on swap |
 | UserFeedback | outdoorseatingnearme | — | Probably just remove |
 | WPForms, Contact Form 7, Formidable Pro | several | DoS - Forms (later) | Bigger job: spam, email delivery, entries; consolidate to one form plugin first |
 

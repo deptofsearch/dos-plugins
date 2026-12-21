@@ -20,7 +20,8 @@ gets its own go-ahead.
 4. Shows the queue under **DoS Tools → DoS Leads**, with resend and delete for stuck leads.
 
 Not in 0.1.0: lead events other than FSBO's agent request, Open Houses In and Real Estate Values
-Near Me events, DoS Accounts hooks, and anything about routing to a CRM. Those are phases 10–12.
+Near Me events, DoS Accounts hooks. Those are phases 10–12. Never in any version: sending leads to Follow Up
+Boss or any other CRM (standing rule, 2026-12-21).
 
 ## Files
 

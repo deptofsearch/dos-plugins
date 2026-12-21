@@ -5,7 +5,7 @@ Status: approved 2026-12-21, with the recommended choices. Covers the last n8n p
 plugin sends to. It builds on `lead-ledger-n8n-plan.md` (the ledger, `Ledger - Write`, the
 backup and the error alert, all built).
 
-Not in this plan: Follow Up Boss routing, the daily digest and the re-route sweep (phase 10, their
+Never in this plan or any later one: Follow Up Boss or any outside CRM (standing rule, 2026-12-21). Not in this plan: the daily digest (phase 10, its
 own plan, after the legal review), and the DoS Leads WordPress plugin itself (its own plan; this
 one fixes the contract it has to meet).
 
@@ -20,8 +20,8 @@ site ──POST, signed──> DoS - Lead Intake ──> check signature (Neon) 
 3. Store the lead through `Ledger - Write`.
 4. Reply. A 200 means the lead is stored, and only then.
 
-Every lead it stores gets `route_status = 'pending'`. Phase 10's router picks pending leads up;
-until then they simply wait in the ledger.
+Every lead it stores gets `route_status = 'pending'`. Nothing reads that column: no lead is ever
+sent from the ledger to Follow Up Boss or any other CRM.
 
 ## The contract with the sites
 

@@ -199,7 +199,8 @@ function dos_city_search_enqueue() {
 	wp_register_script( 'dos-city-search', false, array(), DOS_CITY_SEARCH_VERSION, true );
 	wp_enqueue_script( 'dos-city-search' );
 	wp_add_inline_script( 'dos-city-search', dos_city_search_js() );
-	if ( dos_city_search_address_on() ) {
+	if ( dos_city_search_google_on() ) {
+		// The script only takes over boxes marked data-mode="address", so a city-mode box stays a city search.
 		// Only the browser key (shown in the page anyway, restricted by referrer). Never the server key.
 		wp_add_inline_script( 'dos-city-search', 'window.dosCitySearchCfg=' . wp_json_encode( array( 'key' => trim( (string) dos_city_search_settings()['google_key'] ) ) ) . ';' );
 		wp_add_inline_script( 'dos-city-search', dos_city_search_address_js() );
@@ -209,10 +210,11 @@ function dos_city_search_enqueue() {
 /**
  * For other plugins (FSBO Core's home value form): loads the address script on this page without
  * the box, so window.dosCitySearch.attach() can put Google suggestions on their own input.
- * True when address mode is on; false (nothing loaded) without it, so the caller keeps its plain form.
+ * True when a Google browser key is saved (the box itself may stay in city mode); false (nothing
+ * loaded) without one, so the caller keeps its plain form.
  */
 function dos_city_search_enqueue_address() {
-	if ( ! dos_city_search_address_on() ) {
+	if ( ! dos_city_search_google_on() ) {
 		return false;
 	}
 	dos_city_search_enqueue();

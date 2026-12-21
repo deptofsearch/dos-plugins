@@ -3,7 +3,7 @@
  * Plugin Name: DoS - City Search
  * Plugin URI: https://github.com/deptofsearch/dos-plugins
  * Description: City search box for a market site. Autocompletes from the site's published city pages (by URL ending in a state code, or by a City taxonomy) and jumps straight to the chosen page. Auto-inserted on the homepage; also available as [dos_city_search]. Settings and index status under Tools → City Search.
- * Version: 2.1.0
+ * Version: 2.2.0
  * Author: Department of Search
  * Text Domain: dos-city-search
  * Update URI: https://github.com/deptofsearch/dos-plugins
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOS_CITY_SEARCH_VERSION', '2.1.0' );
+define( 'DOS_CITY_SEARCH_VERSION', '2.2.0' );
 // The index changed shape in 2.0.0 (objects, not "label|slug" strings), so it gets a new key.
 // The old revnm_city_index_v1 transient is never read: it holds strings.
 define( 'DOS_CITY_SEARCH_TRANSIENT', 'dos_city_search_index_v2' );
@@ -79,6 +79,12 @@ function dos_city_search_defaults() {
 		'address_placeholder' => 'Start typing your address',
 		'log_searches'        => 1,
 		'log_days'            => 0,
+		// 2.2.0: routing for a city split into neighbourhood pages, and handing a street address to a form.
+		'match_order'         => 'city',
+		'zip_map'             => '',
+		'states'              => '',
+		'on_street'           => 'page',
+		'street_url'          => '',
 	);
 }
 

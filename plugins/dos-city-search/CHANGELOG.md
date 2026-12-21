@@ -6,6 +6,44 @@ later change quietly undoing a deliberate decision.
 Versions are the plugin's, tagged `dos-city-search-v<version>`. There is no 1.2.0:
 the updater work planned for it shipped inside 2.0.0.
 
+## 2.2.0
+
+Routing for a city split into neighbourhood pages, and a way to hand a picked street address to
+another plugin's form. For Sale By Owner in Los Angeles asked for it: Google's locality for an
+address in Silver Lake or Sherman Oaks is "Los Angeles", so 2.1.0 sent every City of LA address to
+one page, and the site wants sellers' addresses to land in its home value tool, not only on a page.
+All of it is off until chosen; a site that saves nothing behaves exactly as on 2.1.0.
+
+- **Match addresses to: City first / Neighborhood first.** Neighborhood first tries Google's
+  neighborhood, then sublocality, then the ZIP map, then the city names as before. An incorporated
+  city (Santa Monica, Pasadena) has no neighbourhood page, so it still lands on its own page.
+  The browser now sends the names with their types (`parts`), because the old list did not say
+  which one was the neighbourhood; it still sends the list, so a 2.1.0 server keeps working.
+- **ZIP map.** "90026 = silver-lake", one per line, for when Google names no neighbourhood or one
+  with no page. A value matches a page slug, a slug plus a suffix (`silver-lake-california`), or a
+  page's city name. Typed-in text has its ZIP read from the end. The settings page lists entries
+  that match no page. Many ZIPs span two neighbourhoods; the map picks the main one, which is
+  fine for routing.
+- **Only these states.** Sites whose pages are City terms match by name only, so Glendale, AZ
+  opened the Glendale, CA page. With a state list, an address known to be elsewhere has no page.
+- **On a street address: go to its page / go to a form.** With a form page set (`/home-value/`),
+  a street address picked from Google goes there and the address is carried in sessionStorage,
+  never in the URL, so it stays out of server logs, analytics and referrers. A picked city,
+  neighbourhood or ZIP still goes to its page. The log still records the page the address matched,
+  so "searched, no page" stays a build list.
+- **For other plugins.** `dos_city_search_enqueue_address()` loads the address script on a page
+  without the box (false, and nothing loaded, when address mode is off).
+  `window.dosCitySearch.attach( input, onPlace )` puts Google suggestions on any input with the
+  same key, lazy load, session token and quiet fallback, and `window.dosCitySearch.takeHandoff()`
+  returns the address the homepage box carried over (once, under 30 minutes old). A picked address
+  fires `dos-city-search:place` (detail: street, unit, city, state, ZIP, place ID, parts); a
+  listener on the box's form that calls `preventDefault()` takes it over. The data also carries
+  `postal_city`, the mailing city from Google's formatted address ("North Hollywood"), because
+  Google's locality there is "Los Angeles" and property lookups expect the postal name. The Google code stays in
+  this one plugin. Only the browser key is put in the page, as before; never the server key.
+- Enter on an open suggestion list now picks the highlighted suggestion in the keydown handler,
+  so an attached input inside another form does not submit that form instead.
+
 ## 2.1.0
 
 Address mode: the box can take a visitor's street address instead of a city, send them to

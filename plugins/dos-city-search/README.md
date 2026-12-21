@@ -27,6 +27,11 @@ City Search). It needs a Google browser key (Maps JavaScript API + Places API
 lets the log keep full addresses within Google's terms. Without Google it falls
 back to the city search. See `CHANGELOG.md` 2.1.0.
 
+**Neighborhood routing and form handoff** (2.2.0, off by default): match
+neighborhood first with a ZIP map fallback, limit matches to some states, send a
+picked street address to a form page, and let other plugins put the same Google
+suggestions on their own input (`window.dosCitySearch.attach`). See `CHANGELOG.md` 2.2.0.
+
 The index is cached in a transient (`dos_city_search_index_v2`) for 12 hours and
 rebuilt when a page is published, saved or unpublished, and, on the taxonomy
 source, when a city tag changes. Up to 200 cities ride along in the markup;

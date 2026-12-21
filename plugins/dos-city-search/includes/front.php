@@ -200,8 +200,23 @@ function dos_city_search_enqueue() {
 	wp_enqueue_script( 'dos-city-search' );
 	wp_add_inline_script( 'dos-city-search', dos_city_search_js() );
 	if ( dos_city_search_address_on() ) {
+		// Only the browser key (shown in the page anyway, restricted by referrer). Never the server key.
+		wp_add_inline_script( 'dos-city-search', 'window.dosCitySearchCfg=' . wp_json_encode( array( 'key' => trim( (string) dos_city_search_settings()['google_key'] ) ) ) . ';' );
 		wp_add_inline_script( 'dos-city-search', dos_city_search_address_js() );
 	}
+}
+
+/**
+ * For other plugins (FSBO Core's home value form): loads the address script on this page without
+ * the box, so window.dosCitySearch.attach() can put Google suggestions on their own input.
+ * True when address mode is on; false (nothing loaded) without it, so the caller keeps its plain form.
+ */
+function dos_city_search_enqueue_address() {
+	if ( ! dos_city_search_address_on() ) {
+		return false;
+	}
+	dos_city_search_enqueue();
+	return true;
 }
 
 /**
@@ -260,6 +275,14 @@ function dos_city_search_css() {
 		. '.dos-city-search .dos-cs-list mark{background:none;color:inherit;font-weight:700;padding:0}'
 		. '.dos-city-search .dos-cs-list .dos-cs-sub{color:#6b7280;font-size:.92em}'
 		. '.dos-city-search .dos-cs-list li.dos-cs-attr{cursor:default;padding:6px 14px 4px;font-size:11px;color:#6b7280;text-align:right;background:none}'
+		// The list window.dosCitySearch.attach() adds under another plugin's input.
+		. '.dos-cs-awrap{position:relative;display:block}'
+		. '.dos-cs-alist{position:absolute;z-index:50;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px 0;list-style:none;background:#fff;border:1px solid rgba(0,0,0,.15);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:min(320px,50vh);overflow-y:auto;text-align:left}'
+		. '.dos-cs-alist li{list-style:none;margin:0;padding:10px 14px;cursor:pointer;color:#111;line-height:1.3;background:none}'
+		. '.dos-cs-alist li::before{content:none;display:none}'
+		. '.dos-cs-alist li[aria-selected=true],.dos-cs-alist li:hover{background:#f1f5f9}'
+		. '.dos-cs-alist .dos-cs-sub{color:#6b7280;font-size:.92em}'
+		. '.dos-cs-alist li.dos-cs-attr{cursor:default;padding:6px 14px 4px;font-size:11px;color:#6b7280;text-align:right;background:none}'
 		. '.dos-city-search .dos-cs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
 		. '@media (max-width:480px){' . $box . '{padding:' . ( $site_box ? '20px 16px' : '16px' ) . '}.dos-city-search .dos-cs-wrap{flex-basis:100%}.dos-city-search .dos-cs-btn{width:100%;margin:0}}';
 

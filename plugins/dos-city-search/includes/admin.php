@@ -143,6 +143,32 @@ function dos_city_search_sanitize( $in ) {
 	// 0 keeps rows until deleted; coordinates are cleared after 30 days whatever this says.
 	$out['log_days'] = isset( $in['log_days'] ) ? min( 3650, absint( $in['log_days'] ) ) : $d['log_days'];
 
+	// Routing (2.2.0).
+	$out['match_order'] = isset( $in['match_order'] ) && 'neighborhood' === $in['match_order'] ? 'neighborhood' : 'city';
+	$lines              = array();
+	foreach ( dos_city_search_zip_map( isset( $in['zip_map'] ) ? (string) $in['zip_map'] : '' ) as $zip => $name ) {
+		$name = sanitize_title( $name );
+		if ( '' !== $name ) {
+			$lines[] = $zip . ' = ' . $name;
+		}
+	}
+	$out['zip_map'] = implode( "\n", array_slice( $lines, 0, 2000 ) );
+	$states         = array();
+	foreach ( preg_split( '/[\s,]+/', strtolower( isset( $in['states'] ) ? (string) $in['states'] : '' ), -1, PREG_SPLIT_NO_EMPTY ) as $st ) {
+		if ( in_array( $st, dos_city_search_states(), true ) && ! in_array( strtoupper( $st ), $states, true ) ) {
+			$states[] = strtoupper( $st );
+		}
+	}
+	$out['states']    = implode( ', ', $states );
+	$out['on_street'] = isset( $in['on_street'] ) && 'form' === $in['on_street'] ? 'form' : 'page';
+	$url              = isset( $in['street_url'] ) ? trim( (string) $in['street_url'] ) : '';
+	// A path on this site ("/home-value/") or a full https URL; anything else is dropped.
+	if ( '' !== $url && '/' === $url[0] ) {
+		$out['street_url'] = '/' . ltrim( preg_replace( '#[^A-Za-z0-9/_-]#', '', (string) wp_parse_url( $url, PHP_URL_PATH ) ), '/' );
+	} else {
+		$out['street_url'] = 0 === strpos( $url, 'https://' ) ? esc_url_raw( $url ) : '';
+	}
+
 	// Set by the migration, not by the form: keep it across saves.
 	if ( ! empty( $old['migrated_from'] ) ) {
 		$out['migrated_from'] = sanitize_text_field( $old['migrated_from'] );
@@ -374,6 +400,32 @@ function dos_city_search_render_page() {
 <tr><th scope="row"><label for="dos-cs-aph">Address placeholder</label></th><td><input type="text" id="dos-cs-aph" class="regular-text" name="<?php echo esc_attr( $name ); ?>[address_placeholder]" value="<?php echo esc_attr( $o['address_placeholder'] ); ?>"></td></tr>
 <tr><th scope="row">Log searches</th><td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[log_searches]" value="1" <?php checked( $o['log_searches'] ); ?>> Record every address searched (report below)</label>
 <p class="description">Keep rows for <input type="number" class="small-text" min="0" max="3650" name="<?php echo esc_attr( $name ); ?>[log_days]" value="<?php echo esc_attr( $o['log_days'] ); ?>"> days (0 = until deleted). Map coordinates are always cleared after 30 days, as Google requires. Settings → Privacy has suggested policy wording.</p></td></tr>
+<tr><th scope="row"><label for="dos-cs-order">Match addresses to</label></th><td><select id="dos-cs-order" name="<?php echo esc_attr( $name ); ?>[match_order]">
+<option value="city" <?php selected( $o['match_order'], 'city' ); ?>>City first: the city’s page, then its neighborhood</option>
+<option value="neighborhood" <?php selected( $o['match_order'], 'neighborhood' ); ?>>Neighborhood first: the neighborhood’s page, then the ZIP map, then the city</option>
+</select>
+<p class="description">Neighborhood first is for a city whose pages are its neighborhoods. In Los Angeles, Google calls Silver Lake and Sherman Oaks alike “Los Angeles”.</p></td></tr>
+<tr><th scope="row"><label for="dos-cs-zipmap">ZIP map</label></th><td><textarea id="dos-cs-zipmap" class="large-text code" rows="5" name="<?php echo esc_attr( $name ); ?>[zip_map]" placeholder="90026 = silver-lake"><?php echo esc_textarea( $o['zip_map'] ); ?></textarea>
+<p class="description">One per line: a ZIP and the page (its slug or city name). Used with Neighborhood first when Google names no neighborhood, or one with no page.</p>
+	<?php
+	$zip_misses = array();
+	foreach ( dos_city_search_zip_map() as $zip => $want ) {
+		if ( ! dos_city_search_match_zip( $zip ) ) {
+			$zip_misses[] = $zip . ' = ' . $want;
+		}
+	}
+	if ( $zip_misses ) :
+		?>
+<p class="description" style="color:#b32d2e">No page found for: <?php echo esc_html( implode( '; ', array_slice( $zip_misses, 0, 20 ) ) ); ?></p>
+	<?php endif; ?></td></tr>
+<tr><th scope="row"><label for="dos-cs-states">Only these states</label></th><td><input type="text" id="dos-cs-states" class="small-text" name="<?php echo esc_attr( $name ); ?>[states]" value="<?php echo esc_attr( $o['states'] ); ?>" placeholder="CA">
+<p class="description">Leave empty for any. On a site whose city pages are matched by name, this stops a Glendale, AZ address opening the Glendale, CA page.</p></td></tr>
+<tr><th scope="row"><label for="dos-cs-onstreet">On a street address</label></th><td><select id="dos-cs-onstreet" name="<?php echo esc_attr( $name ); ?>[on_street]">
+<option value="page" <?php selected( $o['on_street'], 'page' ); ?>>Go to its city or neighborhood page</option>
+<option value="form" <?php selected( $o['on_street'], 'form' ); ?>>Go to the form below, with the address filled in</option>
+</select>
+<input type="text" class="regular-text" name="<?php echo esc_attr( $name ); ?>[street_url]" value="<?php echo esc_attr( $o['street_url'] ); ?>" placeholder="/home-value/" aria-label="Form page">
+<p class="description">The address travels in the visitor’s browser, never in the link. A city or ZIP picked from the list still goes to its page.</p></td></tr>
 <tr><th scope="row"><label for="dos-cs-insert">Where on the homepage</label></th><td><select id="dos-cs-insert" name="<?php echo esc_attr( $name ); ?>[insert_after]">
 <option value="auto" <?php selected( $o['insert_after'], 'auto' ); ?>>Automatic: after the opening section, or before the first heading</option>
 <option value="hero_class" <?php selected( $o['insert_after'], 'hero_class' ); ?>>Right after the section with the class below</option>

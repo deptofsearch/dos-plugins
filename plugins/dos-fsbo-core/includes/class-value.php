@@ -335,6 +335,7 @@ final class Value {
 
 	/** One call to the lookup service. Any answer other than 200 with JSON counts as down. */
 	private static function webhook( array $body ) {
+		$body['site'] = self::site_host();
 		$response = wp_safe_remote_post(
 			self::url(),
 			array(
@@ -372,9 +373,14 @@ final class Value {
 					'Content-Type'  => 'application/json',
 					'x-fsbo-secret' => (string) get_option( self::OPTION_SECRET, '' ),
 				),
-				'body'        => wp_json_encode( array( 'mode' => 'seen', 'source' => $source, 'street' => $street, 'unit' => $unit, 'city' => $city, 'state' => $state, 'zip' => $zip ) ),
+				'body'        => wp_json_encode( array( 'mode' => 'seen', 'site' => self::site_host(), 'source' => $source, 'street' => $street, 'unit' => $unit, 'city' => $city, 'state' => $state, 'zip' => $zip ) ),
 			)
 		);
+	}
+
+	/** This site's host name, sent with every call so one n8n table can hold lookups from several sites. */
+	private static function site_host() {
+		return strtolower( (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) );
 	}
 
 	/** MySQL lock names are server-wide: a short hash of this site's database keeps two sites on one server apart. */

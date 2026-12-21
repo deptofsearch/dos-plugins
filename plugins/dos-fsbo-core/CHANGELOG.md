@@ -11,6 +11,8 @@ Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
   Why: Ryan ranks addresses by how often they're looked up, as a sign the owner may sell. These
   notes go only to the existing n8n workflow (Ryan's decision, 2026-12-21). They cost no API
   calls, and the visitor is never slowed down.
+- **Every call to the home value workflow now names the site** (`site`, the host name). This lets one n8n
+  address table serve several FSBO sites.
 
 ## 0.37.0
 

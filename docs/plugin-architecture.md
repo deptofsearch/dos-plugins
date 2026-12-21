@@ -4,6 +4,9 @@ Status: **all five decisions made by Ryan on 2026-12-15** (see the end).
 Nothing has been built, merged, deleted or deactivated yet. Each phase that
 changes a live site still gets its own go-ahead before it ships.
 
+Item 11 (leads) was added on 2026-12-21. Its decisions are open; see
+"Open decisions" at the end.
+
 Covers both plugin repositories: `deptofsearch/dos-plugins` (13 plugins, 3
 themes) and `deptofsearch/openhousesin-plugins` (OHI Core, Accounts, Homes,
 and the retired OHI City Search).
@@ -16,7 +19,7 @@ it may contain and what it may depend on.
 | Tier | What it is | Rule | Plugins |
 |---|---|---|---|
 | **1. Platform** | Installed on every site | No site names, no content. Everything ships off until a box is ticked. | **DoS Toolkit** (SEO, AI Search, Images, Links, Redirects, Utilities), the shared GitHub updater |
-| **2. Shared features** | Installed on any site that needs the feature | Configured per site, styled from shared tokens, no brand strings | **DoS City Search**, **DoS Market Images** (generalize), **DoS Accounts** (new, extracted), **DoS SAAB Gallery** (generalize later as DoS Gallery), **DoS Tables** (roadmap) |
+| **2. Shared features** | Installed on any site that needs the feature | Configured per site, styled from shared tokens, no brand strings | **DoS City Search**, **DoS Market Images** (generalize), **DoS Accounts** (new, extracted), **DoS Leads** (new, item 11), **DoS SAAB Gallery** (generalize later as DoS Gallery), **DoS Tables** (roadmap) |
 | **3. Site plugins** | One site's data model and pages | May hold a site's post types, REST routes and templates. Hands SEO, images, accounts and styling to tiers 1–2 instead of building its own. | Agents (BREANM), Best Lenders, Outdoor Seating, Works, Tax Votes (EOA), the SAAB plugins, FSBO Core, OHI Core and Homes, plus one **styles plugin per site** (`dos-<site>-styles`) |
 
 "Work in concert" means a tier 3 plugin never prints its own `<title>`, meta
@@ -164,6 +167,122 @@ domain = slug, tag `<slug>-v<version>`, a CHANGELOG per plugin, tests at
 `tests/test-<slug>-*.php`. REST namespaces stay as they are, since n8n
 depends on them.
 
+### 11. Leads leave each site in a different way, or not at all
+
+Department of Search sites are meant to generate leads. Today:
+
+| Site | Where a lead goes |
+|---|---|
+| For Sale By Owner In | "Talk to a listing agent" requests: an email plus an optional JSON webhook, signed with HMAC-SHA256 and retried once. The contact form and new-listing alert sign-ups: email or WordPress only. |
+| Open Houses In | Planner accounts, saved open houses and buying-journey stages stay in WordPress user meta. Nothing leaves the site. |
+| Real Estate Values Near Me | No capture at all, though its home-value pages carry the strongest seller intent. |
+
+No site sends leads to a CRM, so nobody can see one person across sites or
+compare sites by lead volume. FSBO's signing key is derived from
+`wp_salt( 'auth' )`, so rotating WordPress salts silently breaks its
+webhook.
+
+**Fix:** a tier 2 plugin, **DoS Leads**, installed on every site that
+captures leads, plus one intake workflow in n8n and a lead ledger the
+business owns.
+
+```
+site plugin ──dos_lead()──> DoS Leads ──signed JSON──> n8n "DoS - Lead Intake"
+                             (outbox)                   verify → ledger → reply → route
+                                                                  │            │
+                                                         lead ledger      CRM (in-market,
+                                                         (every lead)      with consent)
+```
+
+**What a site calls.** One function, guarded so a site keeps working (and
+falls back to its email) when DoS Leads isn't installed:
+
+```php
+if ( function_exists( 'dos_lead' ) ) {
+    dos_lead( 'seller.agent_request', array(
+        'person'  => array( 'email' => $email, 'name' => $name, 'phone' => $phone ),
+        'consent' => array( 'share_with_agent' => true, 'contact_by_phone' => true, 'text' => $consent_text ),
+        'context' => array( 'listing_url' => $url ),
+    ) );
+}
+```
+
+DoS Accounts calls it too (for example `*.account_created`), so a site with
+accounts gets lead events without its own code.
+
+**The event (`dos.lead/1`).** One JSON envelope: `event_id` (a UUID made
+once and reused on every retry), `type`, `occurred_at`, `site` (`key` from
+config, never the domain), `person`, `consent`, `intent`, a per-type
+`context`, and `attribution` (landing URL, referrer, UTM fields).
+
+- **Consent per channel:** `share_with_agent`, `contact_by_phone`,
+  `contact_by_text`, `marketing_email`, with the exact words agreed to, the
+  wording's version, the time, the form URL and a hash of the IP. A CRM
+  automation that texts or calls runs only when its flag is true. A lead
+  without `share_with_agent` is stored but never routed to an agent.
+- **Never sent:** private seller notes, buyer–seller message bodies,
+  passwords, sign-in codes.
+- **The contract** is the event-type table in `docs/leads.md` (to be
+  written with the plugin). A new type goes there first.
+
+| Type | Site |
+|---|---|
+| `seller.agent_request`, `seller.account_created`, `seller.listing_live` | For Sale By Owner In |
+| `buyer.account_created`, `buyer.message_sent` (no body), `alerts.subscribed` (after double opt-in) | For Sale By Owner In |
+| `visitor.account_created`, `visitor.saved_open_house` (1st and 3rd save), `visitor.journey_stage` | Open Houses In |
+| `valuation.requested` | Real Estate Values Near Me (new form) |
+| `contact.message`, `person.unsubscribed`, `person.erased` | Every site |
+
+**Delivery.**
+
+- **Send right away.** `dos_lead()` writes an outbox row and sends after the
+  page response is flushed, so most leads arrive in seconds.
+- **Outbox as the fallback.** Table `{prefix}dos_lead_outbox`, with
+  `event_id` unique and rows claimed atomically so two workers never send
+  one twice. Retries back off over about a day, then the row is marked
+  failed with an admin notice and an email copy.
+- **Retries need real cron.** WP-Cron can't be relied on (cached pages
+  never trigger it), so every site gets a server cron calling `wp-cron.php`
+  every 5 minutes.
+- **No lead data left behind.** A sent row's body is cleared at once and
+  the row is deleted after 30 days. Tools → DoS Leads lists pending and
+  failed rows with resend.
+- **Signing:** header `X-DoS-Signature: t=<unix time>,v1=<HMAC-SHA256 of
+  "t.body">`, re-signed on every attempt. The intake rejects anything more
+  than 5 minutes old.
+- **Configuration:** one random key per site, plus the intake URL and site
+  key, set as `DOS_LEADS_KEY`, `DOS_LEADS_URL` and `DOS_LEADS_SITE` in
+  `wp-config.php`, never in this repository.
+
+**The intake (n8n).**
+
+1. Read the raw body (HMAC over re-encoded JSON won't match), then verify
+   the key, timestamp and signature.
+2. Insert into the ledger with `ON CONFLICT (event_id) DO NOTHING`.
+3. **Reply 200 only after the insert succeeds**, so a site never marks a
+   lead sent before it's stored.
+4. Then route it:
+   - In-market leads with `share_with_agent` go to the CRM. For Follow Up
+     Boss that's `POST /v1/events`: `Seller Inquiry`, `Saved Property`,
+     `Registration`, `General Inquiry` or `Unsubscribed` by lead type, with
+     tags in `person.tags`. A 204 (archived lead flow) is final, not a retry.
+   - Everything else stays in the ledger and appears in a daily digest.
+   - A sweep re-routes rows that should have been routed but weren't.
+
+**The ledger.** Postgres in a database that never pauses (not an n8n data
+table, and not a free tier that suspends idle projects). Two tables:
+`people` (one row per email, sites seen on, unsubscribe flags) and
+`lead_events` (every envelope, raw). A per-site export is one query, which
+keeps each site separable if one is ever sold.
+
+**Not in scope:** single sign-on across sites (people are matched by email
+in the ledger), and building a CRM.
+
+**Before any of this ships:** each site's privacy policy and sign-up
+wording must say that details may be shared with an agent. Today only
+FSBO's agent request asks, and Open Houses In and the other FSBO forms
+don't.
+
 ## Order of work
 
 | Phase | Work | Changes a live site? | Needs Ryan |
@@ -176,9 +295,15 @@ depends on them.
 | 6 | OHI planner and FSBO dashboard move onto DoS Accounts, with user migration | Yes | Yes, per site |
 | 7 | OHI Core adopts the shared updater; delete retired OHI City Search | OHI sites | Yes |
 | 8 | Move BREANM brand layer to `dos-breanm-styles`; generalize Market Images | Yes | Yes |
+| 9 | Lead ledger database, `DoS - Lead Intake` in n8n, DoS Leads 0.1.0; FSBO agent requests send through it, email kept, a week in parallel | FSBO (release) | Yes |
+| 10 | Privacy policy and consent wording per site, then the rest of FSBO's lead events and CRM routing for in-market leads | FSBO | Yes |
+| 11 | Open Houses In lead events, market by market | OHI sites | Yes, per market |
+| 12 | Real Estate Values Near Me `valuation.requested` form | REVNM, new feature | Yes |
 
 Phases 1 and 2 are safe to start now: they add hooks and stand-downs and
-change nothing on a site until a module is switched on.
+change nothing on a site until a module is switched on. Phases 9–12 (leads)
+don't depend on 1–8 and can run alongside them once the open decisions
+below are made.
 
 ## Decisions (made 2026-12-15)
 
@@ -199,3 +324,17 @@ change nothing on a site until a module is switched on.
    plugin as PR #95 does now? **Ryan: one styles plugin per site, filling
    the shared `--dos-*` tokens (2026-12-15).** REVNM's is `dos-revnm-styles`
    (PR #95); BREANM's moves out of Agents later.
+
+## Open decisions (added 2026-12-21, item 11)
+
+6. **Out-of-market leads:** the CRM in use covers one market. Phoenix, Los
+   Angeles and Bay Area leads have no agent there. Recommended: route only
+   in-market leads to the CRM, and keep the rest in the ledger until a
+   referral partner exists. **Open.**
+7. **Ledger database:** Postgres on existing hosting (recommended) or a
+   paid managed Postgres. **Open.**
+8. **FSBO agent-request wording:** it calls the agent independent of the
+   site. If leads route to an affiliated team, the wording has to say so.
+   **Open.**
+9. **Legal review** of texting (TCPA) and, for the California sites,
+   whether CCPA applies, before phase 10 turns on CRM routing. **Open.**

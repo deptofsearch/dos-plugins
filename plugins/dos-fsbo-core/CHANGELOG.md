@@ -2,12 +2,13 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
-## 0.36.1
+## 0.37.0
 
-- No personal names in the plugin's files. A plugin's changelog, readme and
-  other files are publicly readable on the site under /wp-content/plugins/, so
-  decisions are now credited to Department of Search LLC. Nothing else
-  changes.
+- **The weekly "Your competition" email is now formatted.** It's an HTML email in the site's colors,
+  with a navy header, three counts (homes like yours, new this week, price cuts), the new homes and
+  price cuts as rows with "By owner" and "Down x%" tags, and an orange button to the dashboard. A
+  plain-text copy rides along for mail apps that don't show HTML. It is still facts only: no
+  street, photo or link to another site.
 
 ## 0.36.0
 

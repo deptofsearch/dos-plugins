@@ -6,6 +6,19 @@ later change quietly undoing a deliberate decision.
 Versions are the plugin's, tagged `dos-city-search-v<version>`. There is no 1.2.0:
 the updater work planned for it shipped inside 2.0.0.
 
+## 2.3.0
+
+- **Address suggestions can stay inside the site's area.** New setting "Suggest addresses only in
+  this area" takes a map box (south, west, north, east). Google is asked with a location
+  restriction, so it suggests nothing outside the box. Why: on a one-county site, suggestions from
+  other states (Alhambra, IL) were noise, and a seller can't list there anyway. A box is the only
+  shape Google takes for a hard limit, so a county's edges are approximate. For LA County it picks
+  up some border towns in Orange and Ventura counties, which the site's ZIP check still catches.
+- **"Only these states" now also hides suggestions from other states.** This is a client-side check
+  on the suggestion text (", CA, USA"). It applies whether or not a box is set.
+- The page config (`window.dosCitySearchCfg`) now carries `states` and `bounds` along with the
+  browser key. It still never carries the server key.
+
 ## 2.2.1
 
 - Address suggestions on other plugins' forms (FSBO Core's home value form) now need only a saved

@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Messages {
 
-	const DB_VERSION = '6';
+	const DB_VERSION = '7';
 
 	public static function hooks() {
 		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade' ) );
@@ -97,6 +97,9 @@ final class Messages {
 		);
 		dbDelta( Alerts::schema( $charset ) );
 		dbDelta( Watch::schema( $charset ) );
+		foreach ( Competition::schema( $charset ) as $sql ) {
+			dbDelta( $sql );
+		}
 		update_option( 'fsbo_db_version', self::DB_VERSION );
 	}
 

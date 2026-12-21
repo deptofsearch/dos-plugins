@@ -5073,3 +5073,11 @@ label.fsbo-paper-title {
 .fsbo-rp-table th, .fsbo-rp-table td { padding: 6px 8px; border-bottom: 1px solid rgba(0, 0, 0, 0.1); text-align: right; white-space: nowrap; }
 .fsbo-rp-tag { display: inline-block; padding: 0 0.4em; border-radius: 4px; background: var(--fsbo-sand, #f6efe4); font-size: 0.8em; }
 .fsbo-table-wrap { overflow-x: auto; }
+
+/* "Your competition" dashboard card (0.35.0). */
+.fsbo-cp-card .fsbo-cp-label { margin: 12px 0 4px; font-size: 0.9em; color: #555; }
+.fsbo-cp-trend { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-bottom: 12px; }
+.fsbo-cp-col { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; background: rgba(0, 0, 0, 0.04); border-radius: 3px; }
+.fsbo-cp-bar { display: block; width: 100%; background: #1f4e79; border-radius: 3px; }
+.fsbo-cp-card .fsbo-rp-table td:last-child { text-align: left; color: #555; }
+.fsbo-cp-email { display: flex; gap: 8px; align-items: center; margin-top: 12px; }

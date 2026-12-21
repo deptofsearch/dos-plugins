@@ -258,9 +258,8 @@ config, never the domain), `person`, `consent`, `intent`, a per-type
 
 1. Read the raw body (HMAC over re-encoded JSON won't match), then verify
    the key, timestamp and signature.
-2. Write to the ledger through `Ledger - Write`, once per `event_id` (in
-   Postgres, `ON CONFLICT (event_id) DO NOTHING`; in the Sheet, a lookup
-   before the append).
+2. Write to the ledger through `Ledger - Write`:
+   `INSERT … ON CONFLICT (event_id) DO NOTHING`.
 3. **Reply 200 only after the insert succeeds**, so a site never marks a
    lead sent before it's stored.
 4. Then route it:
@@ -271,23 +270,24 @@ config, never the domain), `person`, `consent`, `intent`, a per-type
    - Everything else stays in the ledger and appears in a daily digest.
    - A sweep re-routes rows that should have been routed but weren't.
 
-**The ledger.** It starts as a Google Sheet and moves to Postgres before
-Open Houses In events begin (decision 7). Either way it has two parts:
-`people` (one row per email, sites seen on, unsubscribe flags) and
-`lead_events` (every envelope, raw), and a per-site export is one filter,
-which keeps each site separable if one is ever sold.
+**The ledger.** Postgres on Neon's free plan (decision 7), moving to a paid
+Neon plan when it outgrows it. Upgrading is a billing change, not a data
+migration. Two tables: `people` (one row per email, sites seen on,
+unsubscribe flags) and `lead_events` (every envelope, raw, `event_id`
+unique). A per-site export is one query, which keeps each site separable
+if one is ever sold.
 
-- **Every ledger write goes through one n8n sub-workflow, `Ledger - Write`.**
-  Moving to Postgres then replaces that one sub-workflow, not the intake.
-- **While it's a Sheet,** `Ledger - Write` looks up `event_id` before
-  appending, since a Sheet can't refuse a duplicate. Text formatting stops
-  Sheets rewriting phone numbers and ZIP codes. Sharing is limited to the
-  owner and the n8n account, with no link sharing. A Google API error or
-  timeout is answered as a failure, so the site keeps the lead and retries.
-- **Move to Postgres** (on the server that already runs n8n, or managed;
-  never an n8n data table or a free tier that pauses) before phase 11, or
-  sooner if duplicates or Google rate limits show up. The Sheet can stay
-  afterwards as a read-only daily view.
+- **Every ledger write goes through one n8n sub-workflow, `Ledger - Write`,**
+  so changing where the ledger lives later means replacing that one piece.
+- **The free plan allows 1 GB per project** and suspends compute after 5 idle
+  minutes. The first write after a quiet spell takes a moment longer; the
+  intake waits for it, and a failed write is answered as a failure so the
+  site keeps the lead and retries.
+- **Backups:** the free plan's restore window is short, so a nightly n8n job
+  exports both tables to private storage. Restoring from that export gets
+  tested once before phase 10.
+- **Never an n8n data table** (it lives inside n8n's own database, which is
+  near its size cap) **and never a free tier that pauses for inactivity.**
 
 **Not in scope:** single sign-on across sites (people are matched by email
 in the ledger), and building a CRM.
@@ -309,9 +309,9 @@ don't.
 | 6 | OHI planner and FSBO dashboard move onto DoS Accounts, with user migration | Yes | Yes, per site |
 | 7 | OHI Core adopts the shared updater; delete retired OHI City Search | OHI sites | Yes |
 | 8 | Move BREANM brand layer to `dos-breanm-styles`; generalize Market Images | Yes | Yes |
-| 9 | Lead ledger (Google Sheet behind `Ledger - Write`), `DoS - Lead Intake` in n8n, DoS Leads 0.1.0; FSBO agent requests send through it, email kept, a week in parallel | FSBO (release) | Yes |
+| 9 | Lead ledger (Neon Postgres behind `Ledger - Write`, nightly export), `DoS - Lead Intake` in n8n, DoS Leads 0.1.0; FSBO agent requests send through it, email kept, a week in parallel | FSBO (release) | Yes |
 | 10 | Privacy policy and consent wording per site, then the rest of FSBO's lead events and CRM routing for in-market leads | FSBO | Yes |
-| 11 | Move the ledger to Postgres, then Open Houses In lead events, market by market | OHI sites | Yes, per market |
+| 11 | Open Houses In lead events, market by market | OHI sites | Yes, per market |
 | 12 | Real Estate Values Near Me `valuation.requested` form | REVNM, new feature | Yes |
 
 Phases 1 and 2 are safe to start now: they add hooks and stand-downs and
@@ -345,10 +345,10 @@ below are made.
    Angeles and Bay Area leads have no agent there. Recommended: route only
    in-market leads to the CRM, and keep the rest in the ledger until a
    referral partner exists. **Open.**
-7. **Ledger database:** **Decided 2026-12-21: a Google Sheet to begin,**
-   behind the `Ledger - Write` sub-workflow, then Postgres (on the server
-   that runs n8n, or managed) before phase 11. Which Postgres is still
-   open.
+7. **Ledger database:** **Decided 2026-12-21: Postgres on Neon's free
+   plan** from the start, behind the `Ledger - Write` sub-workflow, with a
+   nightly export as the backup. Move to a paid Neon plan when it outgrows
+   1 GB or needs a longer restore window.
 8. **FSBO agent-request wording:** it calls the agent independent of the
    site. If leads route to an affiliated team, the wording has to say so.
    **Open.**

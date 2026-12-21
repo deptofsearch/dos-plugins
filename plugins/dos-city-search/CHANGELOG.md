@@ -6,6 +6,13 @@ later change quietly undoing a deliberate decision.
 Versions are the plugin's, tagged `dos-city-search-v<version>`. There is no 1.2.0:
 the updater work planned for it shipped inside 2.0.0.
 
+## 2.2.1
+
+- Address suggestions on other plugins' forms (FSBO Core's home value form) now need only a saved
+  Google browser key. Before, they also needed "Search by" set to Address, so a site that keeps the
+  homepage box as a city search got no suggestions on its value form. The box itself still follows
+  "Search by".
+
 ## 2.2.0
 
 Routing for a city split into neighbourhood pages, and a way to hand a picked street address to

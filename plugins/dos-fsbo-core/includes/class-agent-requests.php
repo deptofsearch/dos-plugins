@@ -2,8 +2,8 @@
 /**
  * "Talk to a listing agent": when the dashboard offers it, and how a seller's request is recorded and delivered.
  *
- * Delivery is an email to the address in Settings, plus an optional JSON webhook. Nothing else
- * receives a seller's details; this is the one place they leave the site, and only after the seller ticks the consent box.
+ * Delivery is an email to the address in Settings, plus an optional JSON webhook, plus the lead queue when
+ * DoS Leads is active. This is the one place a seller's details leave the site, and only after the seller ticks the consent box.
  *
  * @package FSBO
  */
@@ -224,7 +224,8 @@ final class Agent_Requests {
 		$list[] = $entry;
 		self::save_requests( $post->ID, $list );
 
-		$payload           = self::payload( $post, $entry );
+		$payload = self::payload( $post, $entry );
+		self::queue_lead( $post, $entry, $payload );
 		$entry['email_ok'] = self::send_email( $post, $entry, $payload );
 		if ( $entry['webhook'] ) {
 			$entry['webhook_ok'] = self::send_webhook( $entry, $payload );
@@ -235,6 +236,60 @@ final class Agent_Requests {
 			wp_schedule_single_event( time() + 15 * MINUTE_IN_SECONDS, self::RETRY_HOOK, array( $post->ID, $entry['id'] ) );
 		}
 		return rest_ensure_response( Repository::owner_view( get_post( $post->ID ) ) );
+	}
+
+	/**
+	 * Hand the request to DoS Leads, if it is active. The request's own UUID is the event ID, so it can
+	 * only ever be one lead. A failure here never stops the email.
+	 */
+	private static function queue_lead( $post, array $entry, array $payload ) {
+		if ( ! function_exists( 'dos_lead' ) ) {
+			return;
+		}
+		try {
+			$result = \dos_lead(
+				'seller.agent_request',
+				array(
+					'event_id' => $entry['id'],
+					'person'   => array(
+						'email' => $payload['seller_email'],
+						'name'  => $payload['seller_name'],
+						'phone' => $entry['phone'],
+					),
+					'consent'  => array(
+						'share_with_agent' => true,
+						'contact_by_phone' => true,
+						'contact_by_text'  => false,
+						'marketing_email'  => false,
+						'text'             => self::consent_text(),
+						'text_version'     => 'fsbo-agent-1',
+					),
+					'intent'   => 'sell',
+					// The offers are counted only: no activity notes or message bodies.
+					'context'  => array(
+						// The listing ID, not its URL: listing slugs are built from the street address.
+						'listing_id'  => (int) $post->ID,
+						'city'        => (string) Repository::get_field( $post->ID, 'city' ),
+						'state'       => (string) Repository::get_field( $post->ID, 'state' ),
+						'price'       => $payload['price'],
+						'status'      => $payload['status'],
+						'days_live'   => $payload['days_live'],
+						'views_7d'    => $payload['views_7d'],
+						'showings'    => $payload['showings'],
+						'offers'      => count( $payload['offers'] ),
+						'best_time'   => $entry['best_time'],
+						'note'        => $entry['note'],
+						'request_id'  => $entry['id'],
+					),
+				)
+			);
+			if ( is_wp_error( $result ) ) {
+				error_log( 'FSBO: agent request lead not queued (' . $result->get_error_code() . ')' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
+		} catch ( \Throwable $e ) {
+			// The message is left out: it could quote the lead.
+			error_log( 'FSBO: agent request lead not queued (exception)' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		}
 	}
 
 	/** Write the delivery flags of one stored request. */

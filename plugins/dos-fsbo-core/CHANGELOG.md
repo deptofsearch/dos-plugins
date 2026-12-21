@@ -2,6 +2,15 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.39.0
+
+- **Listing agent requests also go to the lead ledger when DoS Leads is active.** Each request is
+  queued once, under its own request ID, with the seller's contact details, the consent they gave
+  and facts about the listing; never the activity notes, buyer messages or the street address (the
+  listing goes by its ID, since listing URLs are built from the address). Without DoS Leads nothing
+  changes. The email and the optional webhook are exactly as before, so both can run side by side
+  while the ledger is checked against the emails.
+
 ## 0.38.1
 
 - No personal names in the plugin's files. A plugin's changelog, readme and

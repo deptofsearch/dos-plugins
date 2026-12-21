@@ -7,7 +7,7 @@
  */
 
 $root    = dirname( __DIR__ );
-$plugins = array( 'dos-toolkit', 'dos-city-search', 'dos-market-images', 'dos-revnm-styles', 'dos-noindex', 'dos-market-news', 'dos-agents', 'dos-best-lenders', 'dos-outdoor-seating', 'dos-fsbo-core', 'dos-tax-votes' );
+$plugins = array( 'dos-toolkit', 'dos-city-search', 'dos-market-images', 'dos-revnm-styles', 'dos-noindex', 'dos-market-news', 'dos-agents', 'dos-best-lenders', 'dos-outdoor-seating', 'dos-fsbo-core', 'dos-tax-votes', 'dos-leads' );
 $banned  = '/\bRyan\b/i';
 $pass    = 0;
 $fail    = 0;

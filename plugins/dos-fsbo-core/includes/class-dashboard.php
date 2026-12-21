@@ -57,6 +57,10 @@ final class Dashboard {
 		}
 
 		wp_enqueue_script( 'fsbo-proceeds' );
+		// Google address suggestions on the listing's street box, when City Search has a browser key.
+		if ( function_exists( 'dos_city_search_enqueue_address' ) ) {
+			dos_city_search_enqueue_address();
+		}
 		wp_enqueue_script( 'fsbo-dashboard' );
 		wp_add_inline_script( 'fsbo-dashboard', 'window.fsboDashboard = ' . wp_json_encode( self::config(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 

@@ -31,6 +31,11 @@ function dos_city_search_table() {
  * Whether the box runs in address mode: chosen in the settings and a browser key is set. Without the
  * key it stays a city search, so switching the mode on early breaks nothing.
  */
+/** A Google browser key is saved: enough for other plugins' address fields (FSBO's value form), whatever the box's mode. */
+function dos_city_search_google_on() {
+	return '' !== trim( (string) dos_city_search_settings()['google_key'] );
+}
+
 function dos_city_search_address_on() {
 	$o = dos_city_search_settings();
 	return 'address' === $o['mode'] && '' !== trim( (string) $o['google_key'] );

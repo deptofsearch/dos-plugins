@@ -93,15 +93,30 @@ function dos_city_search_markup() {
 
 	$label = 'taxonomy' === $source ? 'City' : 'City, State';
 
+	// Address mode: the copy is its own, and the city placeholder rides along for the fallback.
+	$heading     = $o['heading'];
+	$intro       = $o['intro'];
+	$placeholder = $o['placeholder'];
+	if ( dos_city_search_address_on() ) {
+		$attrs      .= ' data-mode="address"';
+		$attrs      .= ' data-gkey="' . esc_attr( trim( $o['google_key'] ) ) . '"';
+		$attrs      .= ' data-lookup="' . esc_url( rest_url( 'dos-city-search/v1/lookup' ) ) . '"';
+		$attrs      .= ' data-city-ph="' . esc_attr( $o['placeholder'] ) . '"';
+		$heading     = $o['address_heading'];
+		$intro       = $o['address_intro'];
+		$placeholder = $o['address_placeholder'];
+		$label       = 'Street address';
+	}
+
 	ob_start();
 	?>
 <section class="<?php echo esc_attr( dos_city_search_classes( 'dos-city-search', $o['section_class'] ) ); ?>"<?php echo $attrs; // phpcs:ignore WordPress.Security.EscapeOutput -- each value is escaped above ?>>
-<h2><?php echo esc_html( $o['heading'] ); ?></h2>
-<?php if ( '' !== $o['intro'] ) : ?><p><?php echo esc_html( $o['intro'] ); ?></p><?php endif; ?>
+<h2><?php echo esc_html( $heading ); ?></h2>
+<?php if ( '' !== $intro ) : ?><p><?php echo esc_html( $intro ); ?></p><?php endif; ?>
 <form class="<?php echo esc_attr( dos_city_search_classes( 'dos-cs-form', $o['form_class'] ) ); ?>" role="search" action="<?php echo esc_url( home_url( '/' ) ); ?>" method="get" autocomplete="off">
 <label class="dos-cs-sr" for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
 <div class="dos-cs-wrap">
-<input id="<?php echo esc_attr( $id ); ?>" name="s" type="text" placeholder="<?php echo esc_attr( $o['placeholder'] ); ?>" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="<?php echo esc_attr( $id ); ?>-list" spellcheck="false" autocapitalize="words" enterkeyhint="go">
+<input id="<?php echo esc_attr( $id ); ?>" name="s" type="text" placeholder="<?php echo esc_attr( $placeholder ); ?>" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="<?php echo esc_attr( $id ); ?>-list" spellcheck="false" autocapitalize="words" enterkeyhint="go">
 <ul id="<?php echo esc_attr( $id ); ?>-list" class="dos-cs-list" role="listbox" hidden></ul>
 </div>
 <button type="submit" class="<?php echo esc_attr( dos_city_search_classes( 'dos-cs-btn', $o['button_class'] ) ); ?>"><?php echo esc_html( $o['button_label'] ); ?></button>
@@ -184,6 +199,9 @@ function dos_city_search_enqueue() {
 	wp_register_script( 'dos-city-search', false, array(), DOS_CITY_SEARCH_VERSION, true );
 	wp_enqueue_script( 'dos-city-search' );
 	wp_add_inline_script( 'dos-city-search', dos_city_search_js() );
+	if ( dos_city_search_address_on() ) {
+		wp_add_inline_script( 'dos-city-search', dos_city_search_address_js() );
+	}
 }
 
 /**
@@ -240,6 +258,8 @@ function dos_city_search_css() {
 		. '.dos-city-search .dos-cs-list li::before{content:none;display:none}'
 		. '.dos-city-search .dos-cs-list li[aria-selected=true],.dos-city-search .dos-cs-list li:hover{background:' . $hover . '}'
 		. '.dos-city-search .dos-cs-list mark{background:none;color:inherit;font-weight:700;padding:0}'
+		. '.dos-city-search .dos-cs-list .dos-cs-sub{color:#6b7280;font-size:.92em}'
+		. '.dos-city-search .dos-cs-list li.dos-cs-attr{cursor:default;padding:6px 14px 4px;font-size:11px;color:#6b7280;text-align:right;background:none}'
 		. '.dos-city-search .dos-cs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
 		. '@media (max-width:480px){' . $box . '{padding:' . ( $site_box ? '20px 16px' : '16px' ) . '}.dos-city-search .dos-cs-wrap{flex-basis:100%}.dos-city-search .dos-cs-btn{width:100%;margin:0}}';
 
@@ -278,6 +298,8 @@ function dos_city_search_js() {
   }
 
   function init(sec) {
+    // Address mode has its own script; it hands the box back here if Google can't be reached.
+    if (sec.getAttribute('data-mode') === 'address') return;
     var inline = null;
     try { inline = JSON.parse(sec.getAttribute('data-cities') || 'null'); } catch (e) { inline = null; }
     // An inline list that is empty means a site with no city pages: leave the form a plain site search.
@@ -398,6 +420,7 @@ function dos_city_search_js() {
     });
   }
 
+  window.dosCitySearchInit = init;
   function boot() { document.querySelectorAll('.dos-city-search').forEach(init); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

@@ -129,6 +129,20 @@ function dos_city_search_sanitize( $in ) {
 	// 0 means no cap.
 	$out['max_results'] = isset( $in['max_results'] ) ? min( 500, absint( $in['max_results'] ) ) : $d['max_results'];
 
+	// Address mode (2.1.0).
+	$out['mode'] = isset( $in['mode'] ) && 'address' === $in['mode'] ? 'address' : 'city';
+	foreach ( array( 'google_key', 'google_server_key' ) as $k ) {
+		$out[ $k ] = isset( $in[ $k ] ) ? substr( preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $in[ $k ] ), 0, 100 ) : '';
+	}
+	foreach ( array( 'address_heading', 'address_placeholder' ) as $k ) {
+		$v         = isset( $in[ $k ] ) ? sanitize_text_field( $in[ $k ] ) : '';
+		$out[ $k ] = '' === $v ? $d[ $k ] : $v;
+	}
+	$out['address_intro'] = isset( $in['address_intro'] ) ? sanitize_textarea_field( $in['address_intro'] ) : $d['address_intro'];
+	$out['log_searches']  = empty( $in['log_searches'] ) ? 0 : 1;
+	// 0 keeps rows until deleted; coordinates are cleared after 30 days whatever this says.
+	$out['log_days'] = isset( $in['log_days'] ) ? min( 3650, absint( $in['log_days'] ) ) : $d['log_days'];
+
 	// Set by the migration, not by the form: keep it across saves.
 	if ( ! empty( $old['migrated_from'] ) ) {
 		$out['migrated_from'] = sanitize_text_field( $old['migrated_from'] );
@@ -150,6 +164,92 @@ add_action(
 		exit;
 	}
 );
+
+add_action(
+	'admin_post_dos_city_search_export',
+	function () {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Not allowed.' );
+		}
+		check_admin_referer( 'dos_city_search_export' );
+		$days = isset( $_GET['days'] ) ? absint( $_GET['days'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification -- checked above
+		list( $cols, $rows ) = dos_city_search_csv_rows( $days );
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="address-searches-' . gmdate( 'Y-m-d' ) . '.csv"' );
+		$fh = fopen( 'php://output', 'w' );
+		fputcsv( $fh, $cols );
+		foreach ( $rows as $r ) {
+			// A cell starting = + - @ would run as a formula in a spreadsheet.
+			fputcsv( $fh, array_map( function ( $v ) { return is_string( $v ) && preg_match( '/^[=+\-@]/', $v ) ? "'" . $v : $v; }, $r ) );
+		}
+		fclose( $fh );
+		exit;
+	}
+);
+
+/**
+ * The address search report under the settings: totals, cities searched that have no page, the
+ * most searched cities, the latest searches, and the CSV export.
+ */
+function dos_city_search_render_log() {
+	$o   = dos_city_search_settings();
+	$rep = dos_city_search_log_report( 50 );
+	$csv = function ( $days ) {
+		return wp_nonce_url( admin_url( 'admin-post.php?action=dos_city_search_export&days=' . (int) $days ), 'dos_city_search_export' );
+	};
+	?>
+<div class="dos-cs-box" style="margin-top:24px;max-width:1200px">
+<h2>Address searches</h2>
+	<?php if ( ! $rep ) : ?>
+<p>Nothing logged yet. Searches are logged once the box is in address mode<?php echo $o['log_searches'] ? '' : ' and logging is switched on'; ?>.</p>
+	<?php else : ?>
+<div class="dos-cs-cards">
+<div class="dos-cs-card"><b><?php echo esc_html( number_format_i18n( $rep['day'] ) ); ?></b><span>last 24 hours</span></div>
+<div class="dos-cs-card"><b><?php echo esc_html( number_format_i18n( $rep['week'] ) ); ?></b><span>last 7 days</span></div>
+<div class="dos-cs-card"><b><?php echo esc_html( number_format_i18n( $rep['month'] ) ); ?></b><span>last 30 days</span></div>
+<div class="dos-cs-card"><b><?php echo esc_html( number_format_i18n( $rep['unmatched'] ) ); ?></b><span>with no city page (30 days)</span></div>
+</div>
+<p>Download: <a href="<?php echo esc_url( $csv( 30 ) ); ?>">last 30 days (CSV)</a> · <a href="<?php echo esc_url( $csv( 0 ) ); ?>">everything (CSV)</a></p>
+<div class="dos-cs-grid">
+<div><h3>Searched, but no city page (90 days)</h3>
+		<?php if ( $rep['missing'] ) : ?>
+<ol>
+			<?php foreach ( $rep['missing'] as $r ) : ?>
+<li><?php echo esc_html( $r->city . ( $r->state ? ', ' . $r->state : '' ) ); ?> <span class="description">(<?php echo esc_html( number_format_i18n( $r->n ) ); ?>)</span></li>
+			<?php endforeach; ?>
+</ol>
+		<?php else : ?><p>None.</p><?php endif; ?>
+</div>
+<div><h3>Most searched cities (30 days)</h3>
+		<?php if ( $rep['top'] ) : ?>
+<ol>
+			<?php foreach ( $rep['top'] as $r ) : ?>
+<li><?php echo esc_html( $r->city . ( $r->state ? ', ' . $r->state : '' ) ); ?> <span class="description">(<?php echo esc_html( number_format_i18n( $r->n ) ); ?>)</span></li>
+			<?php endforeach; ?>
+</ol>
+		<?php else : ?><p>None yet.</p><?php endif; ?>
+</div>
+</div>
+<h3>Latest 50</h3>
+<table class="widefat striped">
+<thead><tr><th>When (UTC)</th><th>Address</th><th>Typed</th><th>City</th><th>Sent to</th></tr></thead>
+<tbody>
+		<?php foreach ( $rep['latest'] as $r ) : ?>
+<tr>
+<td><?php echo esc_html( $r->created_at ); ?></td>
+<td><?php echo esc_html( '' !== $r->address ? $r->address : '—' ); ?></td>
+<td><?php echo esc_html( $r->query ); ?></td>
+<td><?php echo esc_html( $r->city . ( $r->state ? ', ' . $r->state : '' ) ); ?></td>
+<td><?php echo $r->matched ? '<a href="' . esc_url( $r->page_url ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( $r->page_url, PHP_URL_PATH ) ) . '</a>' : '<em>no page</em>'; ?></td>
+</tr>
+		<?php endforeach; ?>
+</tbody>
+</table>
+	<?php endif; ?>
+</div>
+	<?php
+}
 
 add_action(
 	'admin_enqueue_scripts',
@@ -257,6 +357,23 @@ function dos_city_search_render_page() {
 <table class="form-table" role="presentation">
 <tr><th scope="row">Homepage</th><td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[auto_insert]" value="1" <?php checked( $o['auto_insert'] ); ?>> Show on the homepage automatically</label>
 <p class="description">Turn off to place it yourself with the <span class="dos-cs-code">[dos_city_search]</span> shortcode.</p></td></tr>
+<tr><th scope="row"><label for="dos-cs-mode">Search by</label></th><td><select id="dos-cs-mode" name="<?php echo esc_attr( $name ); ?>[mode]">
+<option value="city" <?php selected( $o['mode'], 'city' ); ?>>City: suggest the site’s city pages</option>
+<option value="address" <?php selected( $o['mode'], 'address' ); ?>>Address: suggest street addresses (Google), go to that city’s page</option>
+</select>
+	<?php if ( 'address' === $o['mode'] && '' === trim( $o['google_key'] ) ) : ?>
+<p class="description" style="color:#b32d2e">Address mode needs a Google browser key below. Until then the box stays a city search.</p>
+	<?php endif; ?>
+<p class="description">If Google can’t be reached, the box quietly turns back into a city search.</p></td></tr>
+<tr><th scope="row"><label for="dos-cs-gkey">Google browser key</label></th><td><input type="text" id="dos-cs-gkey" class="regular-text" autocomplete="off" name="<?php echo esc_attr( $name ); ?>[google_key]" value="<?php echo esc_attr( $o['google_key'] ); ?>">
+<p class="description">Shown in the page source, so restrict it in Google Cloud to this site’s address (HTTP referrers) and to the Maps JavaScript API and Places API (New).</p></td></tr>
+<tr><th scope="row"><label for="dos-cs-gskey">Google server key</label></th><td><input type="password" id="dos-cs-gskey" class="regular-text" autocomplete="off" name="<?php echo esc_attr( $name ); ?>[google_server_key]" value="<?php echo esc_attr( $o['google_server_key'] ); ?>">
+<p class="description">Optional, but needed to keep full addresses: Google’s terms let the site keep addresses from the Geocoding API, not from Places. With it, each logged search is re-read from the Geocoding API in the background. Without it, the street address is cleared after 30 days (city, state and the Google place ID stay). Restrict it to the Geocoding API.</p></td></tr>
+<tr><th scope="row"><label for="dos-cs-aheading">Address heading</label></th><td><input type="text" id="dos-cs-aheading" class="regular-text" name="<?php echo esc_attr( $name ); ?>[address_heading]" value="<?php echo esc_attr( $o['address_heading'] ); ?>"></td></tr>
+<tr><th scope="row"><label for="dos-cs-aintro">Address intro</label></th><td><textarea id="dos-cs-aintro" class="large-text" rows="2" name="<?php echo esc_attr( $name ); ?>[address_intro]"><?php echo esc_textarea( $o['address_intro'] ); ?></textarea></td></tr>
+<tr><th scope="row"><label for="dos-cs-aph">Address placeholder</label></th><td><input type="text" id="dos-cs-aph" class="regular-text" name="<?php echo esc_attr( $name ); ?>[address_placeholder]" value="<?php echo esc_attr( $o['address_placeholder'] ); ?>"></td></tr>
+<tr><th scope="row">Log searches</th><td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[log_searches]" value="1" <?php checked( $o['log_searches'] ); ?>> Record every address searched (report below)</label>
+<p class="description">Keep rows for <input type="number" class="small-text" min="0" max="3650" name="<?php echo esc_attr( $name ); ?>[log_days]" value="<?php echo esc_attr( $o['log_days'] ); ?>"> days (0 = until deleted). Map coordinates are always cleared after 30 days, as Google requires. Settings → Privacy has suggested policy wording.</p></td></tr>
 <tr><th scope="row"><label for="dos-cs-insert">Where on the homepage</label></th><td><select id="dos-cs-insert" name="<?php echo esc_attr( $name ); ?>[insert_after]">
 <option value="auto" <?php selected( $o['insert_after'], 'auto' ); ?>>Automatic: after the opening section, or before the first heading</option>
 <option value="hero_class" <?php selected( $o['insert_after'], 'hero_class' ); ?>>Right after the section with the class below</option>
@@ -350,6 +467,7 @@ function dos_city_search_render_page() {
 </div>
 </div>
 </div>
+	<?php dos_city_search_render_log(); ?>
 </div>
 	<?php
 }

@@ -1,0 +1,651 @@
+<?php
+/**
+ * Address mode: the box takes a street address (Google Places suggestions, US only), works out the
+ * city and state, and sends the visitor to that city's page. Every lookup is logged to its own table
+ * so the site can see which addresses people search and which cities have no page yet.
+ *
+ * Google's terms shape what is kept:
+ * - place_id may be kept indefinitely.
+ * - Latitude and longitude from Google may be kept for 30 days at most; a daily job clears them.
+ * - Address text from the Places API has no caching allowance, but the Geocoding API's structured
+ *   address may be kept. With a server key set, each logged row is re-read from the Geocoding API
+ *   (by place_id, in the background) and the stored address comes from there.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'DOS_CITY_SEARCH_DB_VERSION', '1' );
+define( 'DOS_CITY_SEARCH_DB_OPTION', 'dos_city_search_db' );
+define( 'DOS_CITY_SEARCH_GEO_DAYS', 30 );
+// Lookups logged per visitor (hashed IP) per ten minutes; past it the visitor is still sent on, just not logged.
+define( 'DOS_CITY_SEARCH_LOG_LIMIT', 30 );
+
+function dos_city_search_table() {
+	global $wpdb;
+	return $wpdb->prefix . 'dos_city_searches';
+}
+
+/**
+ * Whether the box runs in address mode: chosen in the settings and a browser key is set. Without the
+ * key it stays a city search, so switching the mode on early breaks nothing.
+ */
+function dos_city_search_address_on() {
+	$o = dos_city_search_settings();
+	return 'address' === $o['mode'] && '' !== trim( (string) $o['google_key'] );
+}
+
+/**
+ * Creates or updates the log table. No activation hook fires on updater installs, so this runs from
+ * admin_init and before the first write, and costs one get_option() once the table is current.
+ */
+function dos_city_search_install_table() {
+	if ( DOS_CITY_SEARCH_DB_VERSION === get_option( DOS_CITY_SEARCH_DB_OPTION ) ) {
+		return;
+	}
+	global $wpdb;
+	if ( ! function_exists( 'dbDelta' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	}
+	$t       = dos_city_search_table();
+	$charset = $wpdb->get_charset_collate();
+	dbDelta(
+		"CREATE TABLE $t (
+		id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+		created_at datetime NOT NULL,
+		query varchar(255) NOT NULL DEFAULT '',
+		address varchar(255) NOT NULL DEFAULT '',
+		street varchar(191) NOT NULL DEFAULT '',
+		unit varchar(50) NOT NULL DEFAULT '',
+		city varchar(100) NOT NULL DEFAULT '',
+		county varchar(100) NOT NULL DEFAULT '',
+		state varchar(2) NOT NULL DEFAULT '',
+		zip varchar(10) NOT NULL DEFAULT '',
+		lat decimal(9,6) NULL,
+		lng decimal(9,6) NULL,
+		place_id varchar(255) NOT NULL DEFAULT '',
+		address_source varchar(12) NOT NULL DEFAULT '',
+		matched tinyint(1) NOT NULL DEFAULT 0,
+		page_url varchar(255) NOT NULL DEFAULT '',
+		from_page varchar(255) NOT NULL DEFAULT '',
+		referrer varchar(255) NOT NULL DEFAULT '',
+		visitor char(16) NOT NULL DEFAULT '',
+		PRIMARY KEY  (id),
+		KEY created_at (created_at),
+		KEY city_state (state,city),
+		KEY matched (matched)
+		) $charset;"
+	);
+	update_option( DOS_CITY_SEARCH_DB_OPTION, DOS_CITY_SEARCH_DB_VERSION );
+}
+
+/**
+ * "Saint John's  Wood" -> "st johns wood": the same folding the browser script does, so a city from
+ * Google and a city in the page index compare equal however each was written.
+ */
+function dos_city_search_norm( $s ) {
+	$s = strtolower( remove_accents( html_entity_decode( (string) $s, ENT_QUOTES, 'UTF-8' ) ) );
+	$s = preg_replace( array( '/\bsaint\b/', '/\bmount\b/', '/\bfort\b/' ), array( 'st', 'mt', 'ft' ), $s );
+	$s = preg_replace( '/[.,\'’]/u', '', $s );
+	return trim( preg_replace( '/[\s-]+/', ' ', $s ) );
+}
+
+/**
+ * "Coeur d'Alene", "ID" -> "coeur-dalene-id": the slug a city page would have.
+ */
+function dos_city_search_slug_for( $city, $state ) {
+	$s = strtolower( remove_accents( $city . ' ' . $state ) );
+	$s = preg_replace( '/[.\'’]/u', '', $s );
+	return trim( preg_replace( '/[^a-z0-9]+/', '-', $s ), '-' );
+}
+
+/**
+ * The city page for an address: the first of $cities (most specific name first: locality, then
+ * postal town, neighbourhood, township) that has a page in $state. Matches the page slug, then the
+ * label ("City, ST", or just "City" on a site whose list comes from City tags). Null when none has one.
+ */
+function dos_city_search_match_city( array $cities, $state, $index = null ) {
+	$index = null === $index ? dos_city_search_get_index() : $index;
+	$state = strtoupper( (string) $state );
+	if ( ! $index || ! $cities ) {
+		return null;
+	}
+
+	$by_slug  = array();
+	$by_label = array();
+	foreach ( $index as $c ) {
+		$by_slug[ $c['s'] ]                    = $c;
+		$by_label[ dos_city_search_norm( $c['n'] ) ] = $c;
+	}
+
+	foreach ( $cities as $city ) {
+		$city = trim( (string) $city );
+		if ( '' === $city ) {
+			continue;
+		}
+		$keys = array();
+		if ( '' !== $state ) {
+			// A page slug can't hold "saint": Google says "Saint Paul", the page is st-paul-mn.
+			$keys[] = array( $by_slug, dos_city_search_slug_for( $city, $state ) );
+			$keys[] = array( $by_slug, dos_city_search_slug_for( dos_city_search_norm( $city ), $state ) );
+			$keys[] = array( $by_label, dos_city_search_norm( $city . ', ' . $state ) );
+		}
+		$keys[] = array( $by_label, dos_city_search_norm( $city ) );
+		foreach ( $keys as $k ) {
+			if ( isset( $k[0][ $k[1] ] ) ) {
+				return $k[0][ $k[1] ];
+			}
+		}
+	}
+	return null;
+}
+
+/**
+ * Best guess at city and state from text typed without picking a suggestion:
+ * "12 Oak St, Kennewick, WA 99336" or "Kennewick WA" -> array( 'Kennewick', 'WA' ). Null if no state code ends it.
+ */
+function dos_city_search_parse_typed( $q ) {
+	$q      = trim( preg_replace( '/\s*,?\s*(usa|united states)$/i', '', trim( (string) $q ) ) );
+	$states = implode( '|', dos_city_search_states() );
+	if ( ! preg_match( '/(?:^|,)\s*([^,]+?)[\s,]+(' . $states . ')\.?(?:\s+\d{5}(?:-\d{4})?)?$/i', $q, $m ) ) {
+		return null;
+	}
+	// "12 Oak St Kennewick" with no comma: the city is whatever words follow the street number run.
+	$city = trim( $m[1] );
+	return array( $city, strtoupper( $m[2] ) );
+}
+
+/**
+ * Cleans what the browser sent. Every field is optional; anything unexpected is dropped.
+ */
+function dos_city_search_clean_lookup( array $in ) {
+	$s   = function ( $k, $len ) use ( $in ) {
+		return isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) ? mb_substr( sanitize_text_field( (string) $in[ $k ] ), 0, $len ) : '';
+	};
+	$num = function ( $k, $lim ) use ( $in ) {
+		if ( ! isset( $in[ $k ] ) || ! is_numeric( $in[ $k ] ) ) {
+			return null;
+		}
+		$v = round( (float) $in[ $k ], 6 );
+		return abs( $v ) <= $lim ? $v : null;
+	};
+
+	$cities = array();
+	foreach ( isset( $in['cities'] ) && is_array( $in['cities'] ) ? array_slice( $in['cities'], 0, 5 ) : array() as $c ) {
+		$c = is_scalar( $c ) ? mb_substr( sanitize_text_field( (string) $c ), 0, 100 ) : '';
+		if ( '' !== $c && ! in_array( $c, $cities, true ) ) {
+			$cities[] = $c;
+		}
+	}
+
+	$state = strtoupper( $s( 'state', 2 ) );
+	$state = in_array( strtolower( $state ), dos_city_search_states(), true ) ? $state : '';
+	$zip   = preg_match( '/^\d{5}(-\d{4})?$/', $s( 'zip', 10 ) ) ? $s( 'zip', 10 ) : '';
+
+	$out = array(
+		'query'    => $s( 'q', 255 ),
+		'address'  => $s( 'address', 255 ),
+		'street'   => $s( 'street', 191 ),
+		'unit'     => $s( 'unit', 50 ),
+		'cities'   => $cities,
+		'county'   => $s( 'county', 100 ),
+		'state'    => $state,
+		'zip'      => $zip,
+		'lat'      => $num( 'lat', 90 ),
+		'lng'      => $num( 'lng', 180 ),
+		'place_id' => preg_replace( '/[^A-Za-z0-9_-]/', '', $s( 'place_id', 255 ) ),
+		'page'     => $s( 'page', 255 ),
+		'referrer' => isset( $in['ref'] ) && is_string( $in['ref'] ) ? mb_substr( esc_url_raw( $in['ref'] ), 0, 255 ) : '',
+	);
+
+	// Typed and submitted without a suggestion (or Google unavailable): read city and state from the text.
+	if ( ! $out['cities'] && '' === $out['place_id'] ) {
+		$typed = dos_city_search_parse_typed( $out['query'] );
+		if ( $typed ) {
+			$out['cities'] = array( $typed[0] );
+			$out['state']  = $typed[1];
+		}
+	}
+	return $out;
+}
+
+/**
+ * A short, salted hash of the visitor's IP: enough to rate-limit and count repeat visitors, never
+ * the address itself.
+ */
+function dos_city_search_visitor() {
+	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+	return substr( hash( 'sha256', $ip . wp_salt( 'nonce' ) ), 0, 16 );
+}
+
+/**
+ * Whether this visitor is still under the logging limit for the current ten-minute window.
+ */
+function dos_city_search_under_limit( $visitor ) {
+	$key = 'dos_cs_rl_' . $visitor;
+	$n   = (int) get_transient( $key );
+	if ( $n >= DOS_CITY_SEARCH_LOG_LIMIT ) {
+		return false;
+	}
+	set_transient( $key, $n + 1, 10 * MINUTE_IN_SECONDS );
+	return true;
+}
+
+/**
+ * Writes one lookup to the log. Returns the row id, or 0 when nothing was written.
+ */
+function dos_city_search_log( array $p, $hit ) {
+	if ( ! dos_city_search_settings()['log_searches'] ) {
+		return 0;
+	}
+	$visitor = dos_city_search_visitor();
+	if ( ! dos_city_search_under_limit( $visitor ) ) {
+		return 0;
+	}
+	dos_city_search_install_table();
+
+	global $wpdb;
+	$row = array(
+		'created_at'     => gmdate( 'Y-m-d H:i:s' ),
+		'query'          => $p['query'],
+		'address'        => $p['address'],
+		'street'         => $p['street'],
+		'unit'           => $p['unit'],
+		'city'           => (string) ( $p['cities'][0] ?? '' ),
+		'county'         => $p['county'],
+		'state'          => $p['state'],
+		'zip'            => $p['zip'],
+		'place_id'       => $p['place_id'],
+		'address_source' => '' !== $p['place_id'] ? 'places' : 'typed',
+		'matched'        => $hit ? 1 : 0,
+		'page_url'       => $hit ? mb_substr( $hit['u'], 0, 255 ) : '',
+		'from_page'      => $p['page'],
+		'referrer'       => $p['referrer'],
+		'visitor'        => $visitor,
+	);
+	$fmt = array_fill( 0, count( $row ), '%s' );
+	$fmt[11] = '%d'; // matched
+	if ( null !== $p['lat'] && null !== $p['lng'] ) {
+		$row['lat'] = $p['lat'];
+		$row['lng'] = $p['lng'];
+		$fmt[]      = '%f';
+		$fmt[]      = '%f';
+	}
+	if ( ! $wpdb->insert( dos_city_search_table(), $row, $fmt ) ) {
+		return 0;
+	}
+	$id = (int) $wpdb->insert_id;
+
+	if ( '' !== $p['place_id'] && '' !== trim( (string) dos_city_search_settings()['google_server_key'] ) ) {
+		wp_schedule_single_event( time(), 'dos_city_search_geocode_row', array( $id ) );
+	}
+	return $id;
+}
+
+/**
+ * Background: re-reads a logged row's address from the Geocoding API by place_id, so the address
+ * kept is one Google's terms allow keeping. A failure leaves the row as it was.
+ */
+function dos_city_search_geocode_row( $id ) {
+	global $wpdb;
+	$key = trim( (string) dos_city_search_settings()['google_server_key'] );
+	$t   = dos_city_search_table();
+	$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, place_id FROM $t WHERE id = %d", $id ) );
+	if ( '' === $key || ! $row || '' === $row->place_id ) {
+		return;
+	}
+	$res = wp_remote_get(
+		add_query_arg(
+			array(
+				'place_id' => rawurlencode( $row->place_id ),
+				'key'      => rawurlencode( $key ),
+			),
+			'https://maps.googleapis.com/maps/api/geocode/json'
+		),
+		array( 'timeout' => 8 )
+	);
+	if ( is_wp_error( $res ) ) {
+		return;
+	}
+	$body = json_decode( (string) wp_remote_retrieve_body( $res ), true );
+	if ( ! is_array( $body ) || 'OK' !== ( $body['status'] ?? '' ) || empty( $body['results'][0] ) ) {
+		return;
+	}
+	$wpdb->update( $t, dos_city_search_geocode_fields( $body['results'][0] ), array( 'id' => (int) $id ) );
+}
+
+/**
+ * Geocoding API result -> the log columns it replaces.
+ */
+function dos_city_search_geocode_fields( array $r ) {
+	$c = array();
+	foreach ( (array) ( $r['address_components'] ?? array() ) as $a ) {
+		foreach ( (array) ( $a['types'] ?? array() ) as $type ) {
+			if ( ! isset( $c[ $type ] ) ) {
+				$c[ $type ] = $a;
+			}
+		}
+	}
+	$long  = function ( $t ) use ( $c ) { return isset( $c[ $t ] ) ? (string) $c[ $t ]['long_name'] : ''; };
+	$short = function ( $t ) use ( $c ) { return isset( $c[ $t ] ) ? (string) $c[ $t ]['short_name'] : ''; };
+	$city  = $long( 'locality' ) ?: ( $long( 'postal_town' ) ?: ( $long( 'sublocality_level_1' ) ?: $long( 'neighborhood' ) ) );
+
+	return array(
+		'address'        => mb_substr( (string) ( $r['formatted_address'] ?? '' ), 0, 255 ),
+		'street'         => mb_substr( trim( $short( 'street_number' ) . ' ' . $long( 'route' ) ), 0, 191 ),
+		'unit'           => mb_substr( $short( 'subpremise' ), 0, 50 ),
+		'city'           => mb_substr( $city, 0, 100 ),
+		'county'         => mb_substr( $long( 'administrative_area_level_2' ), 0, 100 ),
+		'state'          => mb_substr( $short( 'administrative_area_level_1' ), 0, 2 ),
+		'zip'            => mb_substr( $short( 'postal_code' ), 0, 10 ),
+		'address_source' => 'geocoding',
+	);
+}
+
+/**
+ * Daily: clears coordinates older than Google allows, and, when a retention period is set, deletes
+ * rows past it.
+ */
+function dos_city_search_purge() {
+	global $wpdb;
+	if ( DOS_CITY_SEARCH_DB_VERSION !== get_option( DOS_CITY_SEARCH_DB_OPTION ) ) {
+		return;
+	}
+	$t = dos_city_search_table();
+	$wpdb->query( $wpdb->prepare( "UPDATE $t SET lat = NULL, lng = NULL WHERE lat IS NOT NULL AND created_at < %s", gmdate( 'Y-m-d H:i:s', time() - DOS_CITY_SEARCH_GEO_DAYS * DAY_IN_SECONDS ) ) );
+	// Typed-in rows never came from Google; Places rows the Geocoding API never re-read hold Places text, which isn't kept past 30 days either.
+	$wpdb->query( $wpdb->prepare( "UPDATE $t SET address = '', street = '', unit = '', zip = '', address_source = 'expired' WHERE address_source = 'places' AND created_at < %s", gmdate( 'Y-m-d H:i:s', time() - DOS_CITY_SEARCH_GEO_DAYS * DAY_IN_SECONDS ) ) );
+	$days = (int) dos_city_search_settings()['log_days'];
+	if ( $days > 0 ) {
+		$wpdb->query( $wpdb->prepare( "DELETE FROM $t WHERE created_at < %s", gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ) ) );
+	}
+}
+
+/**
+ * POST /dos-city-search/v1/lookup: where an address should go, logged on the way.
+ */
+function dos_city_search_rest_lookup( $req ) {
+	$p   = dos_city_search_clean_lookup( (array) $req->get_json_params() );
+	$hit = dos_city_search_match_city( $p['cities'], $p['state'] );
+	dos_city_search_log( $p, $hit );
+
+	$place = $p['cities'] ? $p['cities'][0] . ( '' !== $p['state'] ? ', ' . $p['state'] : '' ) : '';
+	$res   = new WP_REST_Response(
+		array(
+			'matched' => (bool) $hit,
+			'url'     => $hit ? $hit['u'] : '',
+			'label'   => $hit ? $hit['n'] : '',
+			'place'   => $place,
+		)
+	);
+	$res->header( 'Cache-Control', 'no-store' );
+	return $res;
+}
+
+function dos_city_search_register_address() {
+	add_action( 'rest_api_init', 'dos_city_search_register_lookup_route' );
+	add_action( 'dos_city_search_geocode_row', 'dos_city_search_geocode_row' );
+	add_action( 'dos_city_search_purge', 'dos_city_search_purge' );
+	add_action( 'init', 'dos_city_search_schedule_purge' );
+	add_action( 'admin_init', 'dos_city_search_install_table' );
+	add_action( 'admin_init', 'dos_city_search_privacy_text' );
+}
+
+function dos_city_search_register_lookup_route() {
+	register_rest_route(
+		'dos-city-search/v1',
+		'/lookup',
+		array(
+			'methods'             => 'POST',
+			'permission_callback' => '__return_true',
+			'callback'            => 'dos_city_search_rest_lookup',
+		)
+	);
+}
+
+function dos_city_search_schedule_purge() {
+	if ( ! wp_next_scheduled( 'dos_city_search_purge' ) ) {
+		wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'dos_city_search_purge' );
+	}
+}
+
+/**
+ * Suggested wording for the site's privacy policy (Settings → Privacy shows it to the admin).
+ */
+function dos_city_search_privacy_text() {
+	if ( ! function_exists( 'wp_add_privacy_policy_content' ) || ! dos_city_search_settings()['log_searches'] ) {
+		return;
+	}
+	wp_add_privacy_policy_content(
+		'DoS - City Search',
+		'<p>When you search for an address on our homepage, we record the address, the city and state it is in, the page you were sent to, the time, and a one-way code made from your IP address (not the IP address itself). We use this to send you to the right page and to decide which cities to cover next. Address suggestions are provided by Google; what you type is sent to Google to fetch them, under Google\'s privacy policy.</p>'
+	);
+}
+
+/**
+ * Admin report numbers: totals, unmatched cities (where a page is missing) and the latest rows.
+ */
+function dos_city_search_log_report( $limit = 50 ) {
+	global $wpdb;
+	if ( DOS_CITY_SEARCH_DB_VERSION !== get_option( DOS_CITY_SEARCH_DB_OPTION ) ) {
+		return null;
+	}
+	$t    = dos_city_search_table();
+	$since = function ( $days ) { return gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ); };
+	return array(
+		'day'       => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE created_at >= %s", $since( 1 ) ) ),
+		'week'      => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE created_at >= %s", $since( 7 ) ) ),
+		'month'     => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE created_at >= %s", $since( 30 ) ) ),
+		'unmatched' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE matched = 0 AND created_at >= %s", $since( 30 ) ) ),
+		'missing'   => $wpdb->get_results( $wpdb->prepare( "SELECT city, state, COUNT(*) AS n FROM $t WHERE matched = 0 AND city <> '' AND created_at >= %s GROUP BY state, city ORDER BY n DESC LIMIT 25", $since( 90 ) ) ),
+		'top'       => $wpdb->get_results( $wpdb->prepare( "SELECT city, state, COUNT(*) AS n FROM $t WHERE matched = 1 AND created_at >= %s GROUP BY state, city ORDER BY n DESC LIMIT 25", $since( 30 ) ) ),
+		'latest'    => $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t ORDER BY id DESC LIMIT %d", $limit ) ),
+	);
+}
+
+/**
+ * The CSV export's header and rows, newest first.
+ */
+function dos_city_search_csv_rows( $days = 0 ) {
+	global $wpdb;
+	$t    = dos_city_search_table();
+	$cols = array( 'id', 'created_at', 'query', 'address', 'street', 'unit', 'city', 'county', 'state', 'zip', 'lat', 'lng', 'place_id', 'address_source', 'matched', 'page_url', 'from_page', 'referrer', 'visitor' );
+	$sql  = 'SELECT ' . implode( ', ', $cols ) . " FROM $t";
+	$sql .= $days > 0 ? $wpdb->prepare( ' WHERE created_at >= %s', gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ) ) : '';
+	$sql .= ' ORDER BY id DESC';
+	return array( $cols, (array) $wpdb->get_results( $sql, ARRAY_A ) );
+}
+
+/**
+ * Browser script for address mode. Loaded alongside the city script; a box in address mode that
+ * can't reach Google (no network, bad key, blocked) falls back to the city search.
+ */
+function dos_city_search_address_js() {
+	return <<<'JS'
+(function () {
+  var gload = null, boxes = [];
+  var TYPES = ['street_address', 'premise', 'subpremise', 'locality', 'postal_code'];
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; });
+  }
+  function slugGuess(s) {
+    return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[.'’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  function loadGoogle(key) {
+    if (!gload) {
+      gload = new Promise(function (res, rej) {
+        if (window.google && google.maps && google.maps.importLibrary) { res(); return; }
+        var cb = 'dosCsGoogle' + Date.now();
+        window[cb] = function () { res(); };
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=weekly&loading=async&libraries=places&callback=' + cb;
+        s.onerror = function () { rej(new Error('load')); };
+        document.head.appendChild(s);
+        setTimeout(function () { rej(new Error('timeout')); }, 6000);
+      }).then(function () { return google.maps.importLibrary('places'); });
+    }
+    return gload;
+  }
+  // A bad or restricted key: Google calls this instead of failing a request.
+  window.gm_authFailure = function () { boxes.slice().forEach(function (b) { b.fallback(); }); };
+
+  function init(sec) {
+    var key = sec.getAttribute('data-gkey'), lookup = sec.getAttribute('data-lookup');
+    var home = sec.getAttribute('data-home'), browse = sec.getAttribute('data-browse');
+    var bySlug = sec.getAttribute('data-source') === 'slug_state';
+    var max = Math.min(parseInt(sec.getAttribute('data-max'), 10) || 5, 8);
+    var form = sec.querySelector('form'), input = sec.querySelector('input');
+    var ul = sec.querySelector('.dos-cs-list'), msg = sec.querySelector('.dos-cs-msg');
+    var results = [], active = -1, seq = 0, timer = null, token = null, lib = null, busy = false, dead = false, typed = '';
+    var box = { fallback: fallback };
+    boxes.push(box);
+
+    // Back to the plain city search: a fresh copy of the form drops this script's listeners.
+    function fallback() {
+      if (dead) return;
+      dead = true;
+      boxes.splice(boxes.indexOf(box), 1);
+      var fresh = form.cloneNode(true);
+      var inp = fresh.querySelector('input');
+      inp.value = '';
+      inp.placeholder = sec.getAttribute('data-city-ph') || inp.placeholder;
+      fresh.querySelector('.dos-cs-list').hidden = true;
+      form.parentNode.replaceChild(fresh, form);
+      sec.removeAttribute('data-mode');
+      msg.textContent = '';
+      if (window.dosCitySearchInit) window.dosCitySearchInit(sec);
+    }
+
+    function close() {
+      ul.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+      active = -1;
+    }
+    function paint() {
+      if (!results.length) { close(); return; }
+      ul.innerHTML = results.map(function (s, i) {
+        var p = s.placePrediction;
+        var main = p.mainText ? p.mainText.text : p.text.text, sub = p.secondaryText ? p.secondaryText.text : '';
+        return '<li role="option" data-i="' + i + '" id="' + input.id + '-o' + i + '" aria-selected="' + (i === active) + '"><strong>' + esc(main) + '</strong>' + (sub ? ' <span class="dos-cs-sub">' + esc(sub) + '</span>' : '') + '</li>';
+      }).join('') + '<li class="dos-cs-attr" role="presentation" aria-hidden="true">Powered by Google</li>';
+      ul.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      if (active >= 0) input.setAttribute('aria-activedescendant', input.id + '-o' + active);
+      else input.removeAttribute('aria-activedescendant');
+    }
+    function suggest() {
+      if (dead) return;
+      msg.textContent = '';
+      var q = input.value.trim(), my = ++seq;
+      typed = input.value;
+      if (q.length < 3) { results = []; paint(); return; }
+      loadGoogle(key).then(function (l) {
+        lib = l;
+        if (!token) token = new l.AutocompleteSessionToken();
+        return l.AutocompleteSuggestion.fetchAutocompleteSuggestions({ input: q, sessionToken: token, includedRegionCodes: ['us'], includedPrimaryTypes: TYPES });
+      }).then(function (r) {
+        if (my !== seq || dead) return;
+        results = (r.suggestions || []).filter(function (s) { return s.placePrediction; }).slice(0, max);
+        active = -1;
+        paint();
+      }).catch(function () { if (my === seq) fallback(); });
+    }
+
+    function fromPlace(place, id) {
+      var c = {};
+      (place.addressComponents || []).forEach(function (a) { (a.types || []).forEach(function (t) { if (!(t in c)) c[t] = a; }); });
+      function L(t) { return c[t] ? c[t].longText : ''; }
+      function S(t) { return c[t] ? c[t].shortText : ''; }
+      var cities = [L('locality'), L('postal_town'), L('sublocality_level_1') || L('sublocality'), L('neighborhood'), L('administrative_area_level_3')]
+        .filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+      var loc = place.location;
+      return {
+        q: typed, place_id: id, address: place.formattedAddress || '',
+        street: [S('street_number'), L('route')].filter(Boolean).join(' '), unit: S('subpremise'),
+        cities: cities, county: L('administrative_area_level_2'), state: S('administrative_area_level_1'), zip: S('postal_code'),
+        lat: loc ? loc.lat() : '', lng: loc ? loc.lng() : ''
+      };
+    }
+
+    function send(data) {
+      busy = true;
+      msg.textContent = 'Finding your city…';
+      data.page = location.pathname;
+      data.ref = (document.referrer || '').slice(0, 255);
+      fetch(lookup, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (r) {
+          if (r.url) { msg.textContent = 'Opening ' + r.label + '…'; window.location.href = r.url; return; }
+          busy = false;
+          msg.innerHTML = (r.place ? 'We don’t have a page for ' + esc(r.place) + ' yet.' : 'Please pick your address from the list.') +
+            (browse ? ' <a href="' + esc(browse) + '">See every city</a>.' : '');
+        })
+        .catch(function () {
+          busy = false;
+          // The lookup failed: on a site whose pages are named city-st, the page it would have is a good guess.
+          var city = (data.cities || [])[0], st = data.state;
+          if (bySlug && city && st) window.location.href = home.replace(/\/?$/, '/') + slugGuess(city + ' ' + st) + '/';
+          else msg.textContent = 'Something went wrong. Please try again.';
+        });
+    }
+
+    function pick(s) {
+      if (busy) return;
+      var p = s.placePrediction;
+      input.value = p.text.text;
+      close();
+      busy = true;
+      msg.textContent = 'Finding your city…';
+      var place = p.toPlace();
+      place.fetchFields({ fields: ['addressComponents', 'formattedAddress', 'location'] })
+        .then(function () { token = null; busy = false; send(fromPlace(place, p.placeId)); })
+        .catch(function () { token = null; busy = false; send({ q: input.value }); });
+    }
+
+    input.addEventListener('input', function () {
+      if (dead) return;
+      clearTimeout(timer);
+      timer = setTimeout(suggest, 180);
+    });
+    input.addEventListener('focus', function () { if (!dead) loadGoogle(key).catch(fallback); });
+    input.addEventListener('keydown', function (e) {
+      if (dead) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!results.length) return;
+        e.preventDefault();
+        active = e.key === 'ArrowDown' ? (active + 1) % results.length : (active <= 0 ? results.length - 1 : active - 1);
+        paint();
+      } else if (e.key === 'Escape') {
+        close();
+      }
+    });
+    ul.addEventListener('mousedown', function (e) {
+      if (dead) return;
+      var li = e.target.closest('li[data-i]');
+      if (!li) return;
+      e.preventDefault();
+      pick(results[+li.getAttribute('data-i')]);
+    });
+    input.addEventListener('blur', function () { setTimeout(close, 150); });
+    form.addEventListener('submit', function (e) {
+      if (dead) return;
+      e.preventDefault();
+      if (busy) return;
+      if (active >= 0 && results[active]) { pick(results[active]); return; }
+      if (results.length) { pick(results[0]); return; }
+      var q = input.value.trim();
+      if (!q) { input.focus(); return; }
+      send({ q: q });
+    });
+  }
+
+  function boot() { document.querySelectorAll('.dos-city-search[data-mode="address"]').forEach(init); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+JS;
+}

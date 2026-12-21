@@ -2,6 +2,14 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.37.0
+
+- **The weekly "Your competition" email is now formatted.** It's an HTML email in the site's colors,
+  with a navy header, three counts (homes like yours, new this week, price cuts), the new homes and
+  price cuts as rows with "By owner" and "Down x%" tags, and an orange button to the dashboard. A
+  plain-text copy rides along for mail apps that don't show HTML. It is still facts only: no
+  street, photo or link to another site.
+
 ## 0.36.0
 
 - **Address suggestions in the listing editor.** On My listings, the Location step's Street address

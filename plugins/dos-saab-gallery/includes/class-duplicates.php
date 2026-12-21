@@ -3,8 +3,8 @@
  * Galleries that may be for the same place, and merging them.
  *
  * Duplicates mostly come from the 2017 album using short names ("Island View") while the 2026 autofill made a
- * gallery from the restaurant page's fuller name ("Island View Market & Deli"). Ryan confirms each pair on the
- * Needs a decision screen: nothing is merged without him.
+ * gallery from the restaurant page's fuller name ("Island View Market & Deli"). The reviewer confirms each pair on the
+ * Needs a decision screen: nothing is merged without the reviewer.
  *
  * A pair is suggested when:
  * - both galleries link the same restaurant page, or
@@ -12,9 +12,9 @@
  *   the other's (two words or more, or one word of 5+ letters that starts the other name: "Fable" / "Fable Craft
  *   Bar", but never "Pub" / "Ice Harbor Pub").
  * It is never suggested when the two link different restaurant pages (Burger Ranch on Vineyard Dr and on Oregon
- * Ave are two places), when their cities differ, or when Ryan said "Not the same place".
+ * Ave are two places), when their cities differ, or when the reviewer said "Not the same place".
  *
- * Merging moves the photos into the gallery he keeps, keeps its title and address, takes the other's restaurant
+ * Merging moves the photos into the gallery they keep, keeps its title and address, takes the other's restaurant
  * link if it had none, moves the other to the trash (restorable), and sends the other's address and any old
  * [foogallery] embed of it to the kept gallery.
  *
@@ -27,7 +27,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Duplicates {
 
-	/** Option: list of "a-b" pairs Ryan said are different places. */
+	/** Option: list of "a-b" pairs the reviewer said are different places. */
 	const NOT_SAME = 'saab_gallery_not_same';
 
 	/** Meta on the kept gallery: slugs of galleries merged into it (several rows). */

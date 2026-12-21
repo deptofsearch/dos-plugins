@@ -3,7 +3,7 @@ Contributors: departmentofsearch
 Requires at least: 6.6
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 0.2.0
+Stable tag: 0.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,9 @@ Colours and fonts follow the DoS SAAB Child theme's --saab-* CSS variables when 
 REST: GET /wp-json/saab/v1/search?q=birria&scope= (scope r, c, d, x or empty).
 
 == Changelog ==
+
+= 0.2.1 =
+* No plugin file names a person. Nothing else changes.
 
 = 0.2.0 =
 * New 404 page with three versions on rotation (Settings → SAAB Home → 404 page). Off by default.

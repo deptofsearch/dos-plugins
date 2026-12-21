@@ -3,7 +3,7 @@ Contributors: departmentofsearch
 Requires at least: 6.6
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 0.9.7
+Stable tag: 0.9.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,6 +20,9 @@ Modules, each off until ticked under Settings → SAAB Toolkit:
 Formerly "SAAB Toolkit" (saab-toolkit). Settings and data carry over: deactivate the old plugin, then activate this one.
 
 == Changelog ==
+
+= 0.9.8 =
+* No plugin file names a person. Nothing else changes.
 
 = 0.9.7 =
 * The sitemap no longer lists Themify Builder's saved layouts (/tbuilder-layout/...), which are templates, not pages.
@@ -50,14 +53,14 @@ Formerly "SAAB Toolkit" (saab-toolkit). Settings and data carry over: deactivate
 * A page whose lead photo came from the restaurant's website shows "Photo: <name>'s website" under the photo strip.
 
 = 0.8.2 =
-* A page Ryan hasn't eaten at no longer says "I haven't eaten here yet" twice: when The Hit List shows, the empty Ryan's Take box above it is left out.
+* A page the reviewer hasn't eaten at no longer says "I haven't eaten here yet" twice: when The Hit List shows, the empty Ryan's Take box above it is left out.
 
 = 0.8.1 =
 * Fix: a visit whose title leads with the place ("Breakfast at Hill's Restaurant — Pulled Pork Benedict - March 8, 2026") wasn't counted, so Hill's showed Pulled Pork Benedict 4× with December 2025 as the last time instead of 5× and March 2026.
 * Dishes from Google reviews that are one generic word ("Eggs", "Bacon", "Coffee") or a kind of food ("Indian Food") no longer show on the dish board or the hit list.
 
 = 0.8.0 =
-* Restaurant pages for places Ryan hasn't eaten at show "The Hit List": up to five numbered dishes Google reviewers mention most, in place of the full dish board.
+* Restaurant pages for places the reviewer hasn't eaten at show "The Hit List": up to five numbered dishes Google reviewers mention most, in place of the full dish board.
 
 = 0.7.3 =
 * Fix: with the old SAAB Toolkit still active, the site went down with "Cannot declare class SAAB_Toolkit" on every page after the click on Activate. This plugin now stands down whenever the old one is active, whichever loads first.

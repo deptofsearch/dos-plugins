@@ -8,7 +8,7 @@
  * their profile ID: the same agent is listed in several cities (Meridian, Boise and Kuna list 215, 169 and 130,
  * with heavy overlap), so adding up the city counts would claim agents the state does not have.
  *
- * The source line does not name the profile site, as Ryan asked for the city-page intros (2026-11-11); each city
+ * The source line does not name the profile site, as Department of Search LLC asked for the city-page intros (2026-11-11); each city
  * page's own "How this list works" disclosure names it. Like the rest of hub.php nothing is written into the
  * pages, and `dos_agents_hub_facts` (false) turns both off.
  */

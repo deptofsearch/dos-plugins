@@ -70,7 +70,7 @@ final class Importer {
 	 * 2. Otherwise a page matches when every word of the gallery name is in the page's name, or every word of the
 	 *    page's name (two words or more, so "& Coffee" never claims "Coffee Cravings") is in the gallery's.
 	 * 3. Exactly one such page: that one. Two or more ("Bookwalter": the winery, and Fiction @ J. Bookwalter): none,
-	 *    and the candidates go in the note for Ryan to pick on the gallery's edit screen. A wrong link is worse than none.
+	 *    and the candidates go in the note for the reviewer to pick on the gallery's edit screen. A wrong link is worse than none.
 	 *
 	 * @param array $restaurants Normalized name => page ID.
 	 * @return array array( id, candidate names[] ).
@@ -388,7 +388,7 @@ final class Importer {
 		self::copy_terms( $post_id, $row['place'] );
 	}
 
-	/** A plain description for search results; Ryan can rewrite it on the gallery's edit screen. */
+	/** A plain description for search results; the reviewer can rewrite it on the gallery's edit screen. */
 	private static function excerpt( array $row ) {
 		$where = $row['place'] ? $row['name'] . ' in ' . $row['place'] : $row['name'];
 		/* translators: 1: number of photos, 2: restaurant (and city) */

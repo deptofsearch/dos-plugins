@@ -27,10 +27,10 @@ final class Source_Note {
 	 */
 	public static function html( $checked = '', $site = false ) {
 		$parts = array();
-		$name  = (string) apply_filters( 'osn_compiled_by', 'Ryan R.' );
+		$name  = (string) apply_filters( 'osn_compiled_by', 'Department of Search LLC' );
 		if ( '' !== $name ) {
-			/* translators: %s: name of the person who compiles the directory */
-			$parts[] = sprintf( __( 'Compiled by %s.', 'dos-outdoor-seating' ), rtrim( $name, '. ' ) ); // "Ryan R." already ends in a full stop.
+			/* translators: %s: name of whoever compiles the directory */
+			$parts[] = sprintf( __( 'Compiled by %s.', 'dos-outdoor-seating' ), rtrim( $name, '. ' ) ); // A name that already ends in a full stop does not get a second one.
 		}
 		$parts[] = __( "Listings come from Google Maps listing data and each venue's own website.", 'dos-outdoor-seating' );
 		if ( self::valid_date( $checked ) ) {

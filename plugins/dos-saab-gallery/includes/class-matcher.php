@@ -2,12 +2,12 @@
 /**
  * Which gallery a Media Library photo belongs in, from words only.
  *
- * Ryan's rule: nothing is decided by looking at a photo. The only evidence used here is what he and the site already
+ * The reviewer's rule: nothing is decided by looking at a photo. The only evidence used here is what they and the site already
  * say about it:
  *
  * 1. Where the photo is used. A review that shows it (as its featured image or in its body) is tagged with a
- *    saab_restaurant term. That is the strongest evidence, because Ryan put it there.
- * 2. The photo's title, as he or his content pipeline wrote it: "Fried Pickles at 3 Eyed Fish", "inca",
+ *    saab_restaurant term. That is the strongest evidence, because the reviewer put it there.
+ * 2. The photo's title, as they or their content pipeline wrote it: "Fried Pickles at 3 Eyed Fish", "inca",
  *    "Cold Diggers – Moses Lake". Text after " at " is read first.
  * 3. The file name, when the title says nothing ("bruchis-cheesesteak-overhead.jpg"). Camera names (IMG_2889) and
  *    phone UUIDs say nothing and are skipped.

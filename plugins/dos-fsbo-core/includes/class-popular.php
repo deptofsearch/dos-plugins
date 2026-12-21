@@ -76,7 +76,7 @@ final class Popular {
 	}
 
 	/**
-	 * Each row of city tiles, most homes first (Ryan, 2026-12-03). Places with the same number keep
+	 * Each row of city tiles, most homes first (Department of Search LLC, 2026-12-03). Places with the same number keep
 	 * the page's own order, so the zeros stay as the page lists them. A row holding anything but
 	 * tiles is left alone.
 	 *

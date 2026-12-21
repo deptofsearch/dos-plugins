@@ -94,7 +94,7 @@ class SAAB_Dishes {
 	 * Pulled Pork Benedict – March 8, 2026", gives the part after the dash. "… from Bangkok Thai …" counts like
 	 * "at". A title with neither is all dish.
 	 *
-	 * Titles are read as stored, and WordPress stores the "-" Ryan types (it only shows it as "–"), so a plain
+	 * Titles are read as stored, and WordPress stores the "-" the reviewer types (it only shows it as "–"), so a plain
 	 * hyphen is a dash here too. The date tail can't contain a dash: "Breakfast at Hill's Restaurant — Pulled Pork
 	 * Benedict - March 8, 2026" lost everything after "Restaurant" when it could, and the visit went uncounted.
 	 */
@@ -116,7 +116,7 @@ class SAAB_Dishes {
 
 	/**
 	 * Whether a dish name from Google reviews is too generic to show: a single word from GENERIC, or a kind of
-	 * food ("Indian Food", "Mexican Cuisine"). Ryan's own dishes never go through this.
+	 * food ("Indian Food", "Mexican Cuisine"). The reviewer's own dishes never go through this.
 	 */
 	public static function is_generic( $name ) {
 		$words = array_keys( self::words( $name ) );
@@ -130,7 +130,7 @@ class SAAB_Dishes {
 	}
 
 	/**
-	 * The hit list on a page Ryan hasn't eaten at: what to order, going by Google reviews.
+	 * The hit list on a page the reviewer hasn't eaten at: what to order, going by Google reviews.
 	 *
 	 * Dishes counted in reviews come first, most mentions first; Google's own photo tags ("Pad Thai" on a photo)
 	 * only fill the list when reviews name fewer than $limit dishes. A tag that is the same dish as one already on

@@ -61,7 +61,7 @@
 /* No !important unless a comment says why: Themify's own rules use id selectors (#headerwrap etc.),
    so ours use the same ids under body.blnm-brand, which outranks them without it. */
 body.blnm-brand {
-	background: var(--blnm-paper-raised); /* white pages (Ryan, 2026-10-06); cards keep their rule border + shadow */
+	background: var(--blnm-paper-raised); /* white pages (Department of Search LLC, 2026-10-06); cards keep their rule border + shadow */
 	color: var(--blnm-ink);
 	font-family: var(--blnm-font-text);
 	font-size: 16px;

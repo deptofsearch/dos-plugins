@@ -15,7 +15,7 @@
 }
 
 /* A city or search with no homes: a sand card shaped like the "Selling in…" boxes under it, in the
-   site's warm accent instead of blue (Ryan, 2026-12-03). Sites without the LA palette get a soft beige. */
+   site's warm accent instead of blue (Department of Search LLC, 2026-12-03). Sites without the LA palette get a soft beige. */
 .fsbo-results > p.fsbo-empty {
 	margin: 0 0 1.25em;
 	padding: 1.1em 1.35em;
@@ -160,7 +160,7 @@ body:has(.fsbo-dashboard) #contentwrap {
 	}
 }
 
-/* Four smaller cards a row on wide pages (Ryan, 2026-11-12). */
+/* Four smaller cards a row on wide pages (Department of Search LLC, 2026-11-12). */
 @container (min-width: 960px) {
 	.fsbo-grid {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1982,7 +1982,7 @@ body.fsbo-full-width #content {
 	text-align: center;
 }
 
-/* ---------- Analysis layout B (Ryan, 2026-12-05) ----------
+/* ---------- Analysis layout B (Department of Search LLC, 2026-12-05) ----------
    The value range in a tinted band with its reasons beside it, the home facts as chips under it,
    and the supply meter in its own box beside the stat tiles (2 by 2). One column on phones. */
 .fsbo-az-band {
@@ -2190,7 +2190,7 @@ body.fsbo-full-width #content {
 }
 
 /* ---------- Listing page: photos beside the details (2026-11-13) ----------
-   Ryan found the full-width 16:9 photo too big. On wide screens the photos take ~60% and price,
+   Department of Search LLC found the full-width 16:9 photo too big. On wide screens the photos take ~60% and price,
    address, facts and a "Message the owner" button sit beside them; on phones they stack. */
 .fsbo-single-top {
 	display: grid;
@@ -4808,7 +4808,7 @@ label.fsbo-paper-title {
 }
 
 /* ---------- Dashboard color (0.21.2) ----------
-   Ryan: break up the white. The content sits on a soft blue-gray panel so white cards stand out, each view's
+   Department of Search LLC: break up the white. The content sits on a soft blue-gray panel so white cards stand out, each view's
    title is a navy band, section headings get the site's short orange rule, and card icons sit in navy circles. */
 :is(#content, html) .fsbo-dashboard .fsbo-dash-main {
 	box-sizing: border-box;

@@ -901,7 +901,7 @@ final class Zillow {
 	/** Facts the analysis rests on: "3 bd · 2 ba · 1,051 sq ft · built 1944 · lot 6,428 sq ft". */
 	/**
 	 * The home facts the estimate used, as chips: [before, number, after], e.g. ['', '2', 'beds'] or ['built', '1961', ''].
-	 * Layout B (Ryan, 2026-12-05): easier to see than the one grey line they replaced.
+	 * Layout B (Department of Search LLC, 2026-12-05): easier to see than the one grey line they replaced.
 	 */
 	private static function facts_used( $id ) {
 		$parts = array();
@@ -944,7 +944,7 @@ final class Zillow {
 	 * The page's header: a house icon, "Home value analysis", the street address as the page's H1, and chips
 	 * for the city, the ZIP and where the home is listed. The theme's own title and date are hidden on these
 	 * pages (head_style()), so this is the only heading. The Zillow link stays near the bottom, after our
-	 * own calls to action (Ryan, 2026-11-13).
+	 * own calls to action (Department of Search LLC, 2026-11-13).
 	 */
 	public static function head_html( $id ) {
 		$street = trim( Repository::get_field( $id, 'street' ) . ' ' . Repository::get_field( $id, 'unit' ) );
@@ -1047,7 +1047,7 @@ final class Zillow {
 				. '<span>' . esc_html( sprintf( __( 'See the %s market snapshot', 'dos-fsbo-core' ), $city ) ) . '</span>'
 				. '<span aria-hidden="true">→</span></a></p>';
 		}
-		// Ryan, 2026-11-13: the Zillow link sits near the bottom, after our own calls to action.
+		// Department of Search LLC, 2026-11-13: the Zillow link sits near the bottom, after our own calls to action.
 		if ( '' !== $url ) {
 			$html .= '<div class="fsbo-az-zillow"><p class="fsbo-az-zillow-note">' . esc_html__( 'Want the photos, full description or to contact the owner? The listing is on Zillow.', 'dos-fsbo-core' ) . '</p>';
 			$html .= '<p><a class="fsbo-zillow-cta" href="' . esc_url( $url ) . '" target="_blank" rel="noopener nofollow">' . esc_html__( 'View this home on Zillow ↗', 'dos-fsbo-core' ) . '</a></p></div>';

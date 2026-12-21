@@ -4,7 +4,7 @@
  *
  * - The hubs' stock paragraph "At Best Real Estate Agents Near Me, we help connect you with trusted real estate
  *   agents in {State}..." is left out. It says the opposite of the source line under the city boxes ("not a ranking
- *   or endorsement"), and 50 of the 51 hubs carry it. Ryan chose to drop only that paragraph (2026-11-11); the
+ *   or endorsement"), and 50 of the 51 hubs carry it. Department of Search LLC chose to drop only that paragraph (2026-11-11); the
  *   "Finding the best real estate agent in {State}" and "Some of the top cities in {State}" paragraphs stay.
  * - A paragraph that opens "Some of the top cities in {State}" a second time is left out too (Oregon has its whole
  *   closing block twice).

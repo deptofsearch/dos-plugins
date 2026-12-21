@@ -9,7 +9,7 @@
  * A photo with one clear gallery is added to the end of it. A restaurant page with no gallery yet gets one, kept as
  * a draft until it has MIN_PHOTOS photos so a one-photo page never goes public. A photo that fits more than one
  * restaurant is marked for the "Needs a decision" screen. Nothing else is touched: photos already in a gallery,
- * photos Ryan marked "not for a gallery", and pictures the toolkit fetched for restaurant pages (not his photos).
+ * photos the reviewer marked "not for a gallery", and pictures the toolkit fetched for restaurant pages (not theirs).
  *
  * @package DOS_SAAB_Gallery
  */
@@ -145,7 +145,7 @@ final class Placer {
 		return $ctx + array( 'idx' => Matcher::index( $targets ) );
 	}
 
-	/** Pictures the toolkit fetched for a restaurant page ("<Name> — photo"): not Ryan's, never in a gallery. */
+	/** Pictures the toolkit fetched for a restaurant page ("<Name> — photo"): not the reviewer's, never in a gallery. */
 	public static function is_fetched( $id ) {
 		if ( get_post_meta( $id, '_saab_source_image_url', true ) ) {
 			return true;
@@ -331,7 +331,7 @@ final class Placer {
 
 	/* ---------------------------------------------------------------- choices from the dashboard */
 
-	/** Ryan picked a target for a photo (or a group of photos). */
+	/** The reviewer picked a target for a photo (or a group of photos). */
 	public static function choose( array $photo_ids, $key ) {
 		$ctx = self::context();
 		$n   = 0;

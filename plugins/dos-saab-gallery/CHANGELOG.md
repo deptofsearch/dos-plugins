@@ -5,9 +5,16 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-gallery-v<version>`.
 
+## 0.3.1
+
+No personal names in the plugin's files. A plugin's changelog, readme and
+other files are publicly readable on the site under /wp-content/plugins/, so
+notes and comments now say "the reviewer" where they named a person. Nothing
+else changes.
+
 ## 0.3.0
 
-Ryan asked (2026-12-08) for the plugin to find separate galleries that may be
+The reviewer asked (2026-12-08) for the plugin to find separate galleries that may be
 for the same place. After the first autofill scan this happens mostly where the
 2017 album used a short name ("Island View") and autofill made a new gallery
 from the restaurant page's full name ("Island View Market & Deli").
@@ -37,16 +44,16 @@ far the scan has got.
 
 ## 0.2.0
 
-Ryan asked (2026-12-08) for galleries to fill themselves: new photos with the
+The reviewer asked (2026-12-08) for galleries to fill themselves: new photos with the
 restaurant in the title should land in its gallery, every photo already in the
 Media Library that belongs in a gallery should be put there, and anything with
-more than one possible home should wait for him on a dashboard.
+more than one possible home should wait for the reviewer on a dashboard.
 
-- **Words only.** A photo is matched on what Ryan and the site already say
+- **Words only.** A photo is matched on what the reviewer and the site already say
   about it: the restaurant tag of a review that shows it (strongest), its title
   (text after " at " first, so "Fried Pickles at 3 Eyed Fish" is 3 Eyed Fish),
-  then its file name. Never on what is in the picture: his rule is that food
-  and place details come from his words, not from image recognition.
+  then its file name. Never on what is in the picture: the rule is that food
+  and place details come from the reviewer's words, not from image recognition.
 - **One clear answer or ask.** One gallery fits: the photo is added to the end
   of it. Several fit, or the review and the title disagree: it waits on Photo
   galleries → Needs a decision, grouped by title so one choice covers a batch.
@@ -57,7 +64,7 @@ more than one possible home should wait for him on a dashboard.
   that gets its first photo does not publish a one-photo gallery page.
 - **Left alone:** photos already in any gallery, photos marked "Not for a
   gallery", and the pictures the toolkit fetches for restaurant pages ("Name —
-  photo"), which are not Ryan's.
+  photo"), which are not the reviewer's.
 - **New uploads** are checked two minutes after upload (so a title set right
   after upload counts), again when the title changes, and when a review that
   shows them is published. Behind a setting, off by default.
@@ -118,8 +125,8 @@ page was one 204-card list with no search.
   plan (same fingerprint) in the last 24 hours, the rule DoS Toolkit's batch
   runner enforces. Re-running updates photo lists only; titles and descriptions
   edited since are left alone. It never adds taxonomy terms.
-- **Alt text from Ryan's words only.** His standing rule is that food details
-  come from what he says, never from looking at the photo. A photo keeps its own
+- **Alt text from the reviewer's words only.** Their standing rule is that food details
+  come from what they say, never from looking at the photo. A photo keeps its own
   alt text when it says more than a file name; otherwise the alt text is the
   restaurant, city and photo number, and nothing more.
 - **Lightbox without jQuery**, replacing FooBox. It waits while FooBox is still

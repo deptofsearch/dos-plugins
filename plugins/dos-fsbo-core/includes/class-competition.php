@@ -285,6 +285,74 @@ final class Competition {
 		return $lines;
 	}
 
+	/**
+	 * The same email as HTML, in the site's colors: a heading, three counts, the new homes and price
+	 * cuts as rows, and a dashboard button. Inline styles and tables only, so mail apps show it as
+	 * meant. Facts only, as in the text version: no street, photo or link to another site.
+	 * Empty when there is nothing new. Pure: the site name and URLs come in as arguments.
+	 */
+	public static function digest_html( $zip, array $fresh, array $cuts, $total, $dashboard, $site, $home ) {
+		if ( ! $fresh && ! $cuts ) {
+			return '';
+		}
+		$e      = static function ( $v ) {
+			return htmlspecialchars( (string) $v, ENT_QUOTES, 'UTF-8' );
+		};
+		$font   = 'font-family:Arial,Helvetica,sans-serif;';
+		$navy   = '#1f3a5f';
+		$orange = '#c2541f';
+		$ink    = '#1b2433';
+		$muted  = '#6b7280';
+		$money  = static function ( $n ) {
+			return '$' . number_format( (float) $n );
+		};
+		$title  = sprintf( 'Your competition in %s this week', $zip );
+
+		$html  = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . $e( $title ) . '</title></head>';
+		$html .= '<body style="margin:0;padding:0;background:#eef4fa;">';
+		$html .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef4fa;"><tr><td align="center" style="padding:24px 12px;">';
+		$html .= '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:10px;overflow:hidden;">';
+		$html .= '<tr><td style="padding:18px 24px;background:' . $navy . ';' . $font . 'font-size:18px;font-weight:bold;"><a href="' . $e( $home ) . '" style="color:#ffffff;text-decoration:none;">' . $e( $site ) . '</a></td></tr>';
+		$html .= '<tr><td style="padding:24px 24px 8px;' . $font . 'color:' . $ink . ';"><h1 style="margin:0 0 8px;font-size:22px;line-height:28px;color:' . $navy . ';">' . $e( $title ) . '</h1>';
+		$html .= '<p style="margin:0;font-size:15px;line-height:22px;color:#4b5563;">Here is what changed since your last email among the homes for sale like yours.</p></td></tr>';
+
+		// Three counts across.
+		$tile  = static function ( $n, $label, $color ) use ( $e, $font ) {
+			return '<td width="33%" style="padding:6px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f7fa;border-radius:8px;"><tr><td align="center" style="padding:14px 6px;' . $font . '"><div style="font-size:26px;line-height:30px;font-weight:bold;color:' . $color . ';">' . $e( $n ) . '</div><div style="font-size:12px;line-height:16px;color:#6b7280;">' . $e( $label ) . '</div></td></tr></table></td>';
+		};
+		$html .= '<tr><td style="padding:12px 18px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>';
+		$html .= $tile( (int) $total, 'homes like yours', $navy ) . $tile( count( $fresh ), 'new this week', $navy ) . $tile( count( $cuts ), 'price cuts', $orange );
+		$html .= '</tr></table></td></tr>';
+
+		$section = static function ( $heading, array $views, $is_cut ) use ( $e, $font, $navy, $orange, $ink, $muted, $money ) {
+			$out  = '<tr><td style="padding:18px 24px 0;' . $font . '"><h2 style="margin:0 0 8px;font-size:16px;line-height:22px;color:' . $navy . ';">' . $e( $heading ) . '</h2>';
+			$out .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e3e7ec;border-radius:8px;">';
+			foreach ( array_values( $views ) as $i => $view ) {
+				$border = $i ? 'border-top:1px solid #e3e7ec;' : '';
+				$tag    = '';
+				if ( $is_cut && null !== $view['cutPct'] ) {
+					$tag = '<span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#fdf4ec;color:' . $orange . ';font-size:12px;font-weight:bold;">Down ' . $e( rtrim( rtrim( number_format( $view['cutPct'], 1 ), '0' ), '.' ) ) . '%</span>';
+				} elseif ( ! $is_cut && ! empty( $view['byOwner'] ) ) {
+					$tag = '<span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#eef4fa;color:' . $navy . ';font-size:12px;font-weight:bold;">By owner</span>';
+				}
+				$out .= '<tr><td style="padding:12px 14px;' . $border . $font . 'font-size:15px;line-height:22px;color:' . $ink . ';">' . $e( self::facts_text( $view ) ) . $tag . '</td>';
+				$out .= '<td align="right" style="padding:12px 14px;' . $border . $font . 'font-size:15px;line-height:22px;font-weight:bold;color:' . $ink . ';white-space:nowrap;">' . ( $is_cut ? '<span style="font-weight:normal;color:' . $muted . ';">now </span>' : '' ) . $e( $money( $view['price'] ) ) . '</td></tr>';
+			}
+			return $out . '</table></td></tr>';
+		};
+		if ( $fresh ) {
+			$html .= $section( 1 === count( $fresh ) ? 'New on the market' : sprintf( '%d new on the market', count( $fresh ) ), array_slice( $fresh, 0, self::MAX_SHOWN ), false );
+		}
+		if ( $cuts ) {
+			$html .= $section( 1 === count( $cuts ) ? 'Price cut' : sprintf( '%d price cuts', count( $cuts ) ), array_slice( $cuts, 0, self::MAX_SHOWN ), true );
+		}
+
+		$html .= '<tr><td style="padding:24px 24px 8px;' . $font . '"><a href="' . $e( $dashboard ) . '" style="display:inline-block;background:' . $orange . ';color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:8px;">See them all on your dashboard</a></td></tr>';
+		$html .= '<tr><td style="padding:16px 24px 24px;' . $font . 'font-size:12px;line-height:18px;color:' . $muted . ';">You get this weekly email because it is on for your listing. You can <a href="' . $e( $dashboard ) . '" style="color:' . $muted . ';">turn it off on your dashboard</a>.<br>' . $e( $site ) . ' &middot; <a href="' . $e( $home ) . '" style="color:' . $muted . ';">' . $e( preg_replace( '#^https?://|/$#', '', (string) $home ) ) . '</a></td></tr>';
+		$html .= '</table></td></tr></table></body></html>';
+		return $html;
+	}
+
 	/* ---------- Which listings and ZIPs ---------- */
 
 	/** Statuses whose seller gets the panel: live, or not listed yet. */
@@ -636,7 +704,13 @@ final class Competition {
 				}
 			}
 			$lines = self::digest_lines( $zip, $fresh, $cuts, $total, $dashboard );
-			if ( $lines && Mailer::send( $to, sprintf( 'Your competition in %s this week', $zip ), $lines ) ) {
+			if ( ! $lines ) {
+				continue;
+			}
+			$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+			$html = self::digest_html( $zip, $fresh, $cuts, $total, $dashboard, $site, home_url( '/' ) );
+			$text = implode( "\n", $lines ) . "\n\n-- \n" . $site . "\n" . home_url( '/' ) . "\n";
+			if ( Mailer::send_html( $to, sprintf( 'Your competition in %s this week', $zip ), $html, $text ) ) {
 				update_post_meta( $id, self::SENT_META, $now_ts );
 			}
 		}

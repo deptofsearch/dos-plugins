@@ -65,6 +65,13 @@ namespace FSBO {
 	check( 'links the dashboard, says how to stop', false !== strpos( $lines, 'https://x/dashboard/' ) && false !== strpos( $lines, 'turn these emails off' ) );
 	check( 'no street or link to the home', false === strpos( $lines, 'Secret' ) && false === strpos( $lines, 'zillow' ) );
 
+	$cut  = array_merge( $v, array( 'price' => 699000, 'cutPct' => 3.0, 'byOwner' => false ) );
+	$html = Competition::digest_html( '91342', array( $v ), array( $cut ), 8, 'https://x/dashboard/', 'FSBO <LA>', 'https://x/' );
+	check( 'html: nothing new, no html', '' === Competition::digest_html( '91342', array(), array(), 8, 'https://x/dashboard/', 'S', 'https://x/' ) );
+	check( 'html: heading, counts, rows, tags and button', false !== strpos( $html, 'Your competition in 91342 this week' ) && false !== strpos( $html, '>8</div>' ) && false !== strpos( $html, '3 bd, 2 ba, 1,450 sq ft' ) && false !== strpos( $html, '$725,000' ) && false !== strpos( $html, 'By owner' ) && false !== strpos( $html, 'Down 3%' ) && false !== strpos( $html, 'href="https://x/dashboard/"' ) );
+	check( 'html: site name escaped, no street or outside link', false !== strpos( $html, 'FSBO &lt;LA&gt;' ) && false === strpos( $html, 'Secret' ) && false === strpos( $html, 'zillow' ) );
+	file_put_contents( sys_get_temp_dir() . '/fsbo-competition-email.html', $html );
+
 	echo "\n{$GLOBALS['pass']} passed, {$GLOBALS['fail']} failed\n";
 	exit( $GLOBALS['fail'] ? 1 : 0 );
 }

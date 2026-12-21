@@ -2,14 +2,21 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.38.1
+
+- No personal names in the plugin's files. A plugin's changelog, readme and
+  other files are publicly readable on the site under /wp-content/plugins/, so
+  decisions are now credited to Department of Search LLC. This release also
+  carries the same change to older comments from PR #110. Nothing else changes.
+
 ## 0.38.0
 
 - **Every home value lookup is now counted, including repeats.** When the site answers an address
   lookup on its own (from its 30-day cache, a Zillow home it already holds, or an owner listing), it
   now sends a short "seen" note to the home value workflow without waiting for a reply. Before,
   only lookups that called the API reached n8n, so a repeat visit to the same address was missed.
-  Why: Ryan ranks addresses by how often they're looked up, as a sign the owner may sell. These
-  notes go only to the existing n8n workflow (Ryan's decision, 2026-12-21). They cost no API
+  Why: Department of Search LLC ranks addresses by how often they're looked up, as a sign the owner may sell. These
+  notes go only to the existing n8n workflow (Department of Search LLC's decision, 2026-12-21). They cost no API
   calls, and the visitor is never slowed down.
 - **Every call to the home value workflow now names the site** (`site`, the host name). This lets one n8n
   address table serve several FSBO sites.

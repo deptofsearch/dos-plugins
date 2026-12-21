@@ -359,7 +359,7 @@ final class Value {
 	/**
 	 * Tell the lookup service about a lookup the site answered by itself (its 30-day cache, a Zillow home
 	 * it holds, or an owner listing), so the workflow's address log counts every lookup, not only the ones
-	 * that cost an API call. Ryan's choice (2026-12-21): addresses entered here are kept in n8n. It does not
+	 * that cost an API call. Department of Search LLC's choice (2026-12-21): addresses entered here are kept in n8n. It does not
 	 * wait for an answer, and a failure changes nothing for the visitor.
 	 */
 	private static function seen( $source, $street, $unit, $city, $state, $zip ) {

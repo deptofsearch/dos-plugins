@@ -258,7 +258,9 @@ config, never the domain), `person`, `consent`, `intent`, a per-type
 
 1. Read the raw body (HMAC over re-encoded JSON won't match), then verify
    the key, timestamp and signature.
-2. Insert into the ledger with `ON CONFLICT (event_id) DO NOTHING`.
+2. Write to the ledger through `Ledger - Write`, once per `event_id` (in
+   Postgres, `ON CONFLICT (event_id) DO NOTHING`; in the Sheet, a lookup
+   before the append).
 3. **Reply 200 only after the insert succeeds**, so a site never marks a
    lead sent before it's stored.
 4. Then route it:
@@ -269,11 +271,23 @@ config, never the domain), `person`, `consent`, `intent`, a per-type
    - Everything else stays in the ledger and appears in a daily digest.
    - A sweep re-routes rows that should have been routed but weren't.
 
-**The ledger.** Postgres in a database that never pauses (not an n8n data
-table, and not a free tier that suspends idle projects). Two tables:
+**The ledger.** It starts as a Google Sheet and moves to Postgres before
+Open Houses In events begin (decision 7). Either way it has two parts:
 `people` (one row per email, sites seen on, unsubscribe flags) and
-`lead_events` (every envelope, raw). A per-site export is one query, which
-keeps each site separable if one is ever sold.
+`lead_events` (every envelope, raw), and a per-site export is one filter,
+which keeps each site separable if one is ever sold.
+
+- **Every ledger write goes through one n8n sub-workflow, `Ledger - Write`.**
+  Moving to Postgres then replaces that one sub-workflow, not the intake.
+- **While it's a Sheet,** `Ledger - Write` looks up `event_id` before
+  appending, since a Sheet can't refuse a duplicate. Text formatting stops
+  Sheets rewriting phone numbers and ZIP codes. Sharing is limited to the
+  owner and the n8n account, with no link sharing. A Google API error or
+  timeout is answered as a failure, so the site keeps the lead and retries.
+- **Move to Postgres** (on the server that already runs n8n, or managed;
+  never an n8n data table or a free tier that pauses) before phase 11, or
+  sooner if duplicates or Google rate limits show up. The Sheet can stay
+  afterwards as a read-only daily view.
 
 **Not in scope:** single sign-on across sites (people are matched by email
 in the ledger), and building a CRM.
@@ -295,9 +309,9 @@ don't.
 | 6 | OHI planner and FSBO dashboard move onto DoS Accounts, with user migration | Yes | Yes, per site |
 | 7 | OHI Core adopts the shared updater; delete retired OHI City Search | OHI sites | Yes |
 | 8 | Move BREANM brand layer to `dos-breanm-styles`; generalize Market Images | Yes | Yes |
-| 9 | Lead ledger database, `DoS - Lead Intake` in n8n, DoS Leads 0.1.0; FSBO agent requests send through it, email kept, a week in parallel | FSBO (release) | Yes |
+| 9 | Lead ledger (Google Sheet behind `Ledger - Write`), `DoS - Lead Intake` in n8n, DoS Leads 0.1.0; FSBO agent requests send through it, email kept, a week in parallel | FSBO (release) | Yes |
 | 10 | Privacy policy and consent wording per site, then the rest of FSBO's lead events and CRM routing for in-market leads | FSBO | Yes |
-| 11 | Open Houses In lead events, market by market | OHI sites | Yes, per market |
+| 11 | Move the ledger to Postgres, then Open Houses In lead events, market by market | OHI sites | Yes, per market |
 | 12 | Real Estate Values Near Me `valuation.requested` form | REVNM, new feature | Yes |
 
 Phases 1 and 2 are safe to start now: they add hooks and stand-downs and
@@ -331,8 +345,10 @@ below are made.
    Angeles and Bay Area leads have no agent there. Recommended: route only
    in-market leads to the CRM, and keep the rest in the ledger until a
    referral partner exists. **Open.**
-7. **Ledger database:** Postgres on existing hosting (recommended) or a
-   paid managed Postgres. **Open.**
+7. **Ledger database:** **Decided 2026-12-21: a Google Sheet to begin,**
+   behind the `Ledger - Write` sub-workflow, then Postgres (on the server
+   that runs n8n, or managed) before phase 11. Which Postgres is still
+   open.
 8. **FSBO agent-request wording:** it calls the agent independent of the
    site. If leads route to an affiliated team, the wording has to say so.
    **Open.**

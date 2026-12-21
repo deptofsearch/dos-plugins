@@ -290,6 +290,210 @@ final class Analysis {
 	}
 
 	/** The automated-estimate disclaimer. */
+	/* ---------- "If you listed today" (0.34.0) ---------- */
+
+	/** A number from an array, or null. */
+	private static function n( array $a, $key ) {
+		return isset( $a[ $key ] ) && is_numeric( $a[ $key ] ) ? (float) $a[ $key ] : null;
+	}
+
+	/** "Dec 17" from a Y-m-d date, or ''. */
+	private static function short_date( $ymd ) {
+		$ts = is_string( $ymd ) ? strtotime( $ymd . ' 12:00:00 UTC' ) : false;
+		return $ts ? wp_date( 'M j', $ts ) : '';
+	}
+
+	/**
+	 * Where the estimate sits among the competing asking prices: below, middle or above, or '' when
+	 * either is missing. Describes the market only; it is never pricing advice.
+	 */
+	public static function placing( array $cma, array $comp ) {
+		$mid = isset( $cma['estimate'] ) && is_array( $cma['estimate'] ) ? self::n( $cma['estimate'], 'mid' ) : null;
+		$q1  = self::n( $comp, 'priceQ1' );
+		$q3  = self::n( $comp, 'priceQ3' );
+		if ( null === $mid || null === $q1 || null === $q3 || $mid <= 0 ) {
+			return '';
+		}
+		return $mid < $q1 ? 'below' : ( $mid > $q3 ? 'above' : 'middle' );
+	}
+
+	/**
+	 * Direction words from the trend's buckets: a pill and the numbers behind it, oldest first.
+	 *
+	 * @return array{0:string,1:string} The pill text and the sentence. Both '' when there is no trend.
+	 */
+	public static function direction_words( array $trend ) {
+		if ( empty( $trend['enough'] ) ) {
+			return array( __( 'Not enough sales to call a trend', 'dos-fsbo-core' ), '' );
+		}
+		$buckets = isset( $trend['buckets'] ) && is_array( $trend['buckets'] ) ? array_values( $trend['buckets'] ) : array();
+		if ( 3 !== count( $buckets ) ) {
+			return array( '', '' );
+		}
+		$sales = array_map( static function ( $b ) { return is_array( $b ) && isset( $b['sales'] ) ? (int) $b['sales'] : 0; }, $buckets );
+		$pills = array(
+			'rising'  => __( 'Demand rising', 'dos-fsbo-core' ),
+			'cooling' => __( 'Demand cooling', 'dos-fsbo-core' ),
+			'steady'  => __( 'Steady', 'dos-fsbo-core' ),
+			'mixed'   => __( 'Mixed signals', 'dos-fsbo-core' ),
+		);
+		$dir  = isset( $trend['direction'] ) && isset( $pills[ $trend['direction'] ] ) ? $trend['direction'] : 'steady';
+		/* translators: 1, 2, 3: sales in each 30-day period, oldest first. */
+		$line = sprintf( __( '%1$d → %2$d → %3$d sales a month over the last 90 days, oldest first.', 'dos-fsbo-core' ), $sales[0], $sales[1], $sales[2] );
+		$old  = self::n( $buckets[0], 'medianListToClose' );
+		$new  = self::n( $buckets[2], 'medianListToClose' );
+		if ( null !== $old && null !== $new ) {
+			/* translators: 1: median days then. 2: median days now. */
+			$line .= ' ' . sprintf( __( 'Listing to closing went from a median %1$d days to %2$d.', 'dos-fsbo-core' ), (int) $old, (int) $new );
+		}
+		return array( $pills[ $dir ], $line );
+	}
+
+	/** Three bars, oldest on the left; the newest is hollow because recent sales are recorded late. */
+	private static function trend_bars_html( array $trend ) {
+		$buckets = isset( $trend['buckets'] ) && is_array( $trend['buckets'] ) ? array_values( $trend['buckets'] ) : array();
+		if ( 3 !== count( $buckets ) ) {
+			return '';
+		}
+		$sales = array_map( static function ( $b ) { return is_array( $b ) && isset( $b['sales'] ) ? max( 0, (int) $b['sales'] ) : 0; }, $buckets );
+		$top   = max( 1, max( $sales ) );
+		$names = array( __( '90–61 days ago', 'dos-fsbo-core' ), __( '60–31 days ago', 'dos-fsbo-core' ), __( 'Last 30 days', 'dos-fsbo-core' ) );
+		$html  = '<div class="fsbo-rp-bars" aria-hidden="true">';
+		foreach ( $sales as $i => $count ) {
+			$partial = 2 === $i && ! empty( $trend['newestPartial'] );
+			$html   .= '<div class="fsbo-rp-bar' . ( $partial ? ' fsbo-rp-bar--partial' : '' ) . '"><span class="fsbo-rp-bar-n">' . esc_html( (string) $count ) . '</span>'
+				. '<span class="fsbo-rp-bar-track"><span class="fsbo-rp-bar-fill" style="height:' . esc_attr( (string) round( $count / $top * 100 ) ) . '%"></span></span>'
+				. '<span class="fsbo-rp-bar-label">' . esc_html( $names[ $i ] ) . ( $partial ? '<br>' . esc_html__( '(still filling in)', 'dos-fsbo-core' ) : '' ) . '</span></div>';
+		}
+		return $html . '</div>';
+	}
+
+	/**
+	 * "If you listed today": time to sell, the market's direction and the competition, from the
+	 * speed block the value tool returns (n8n "Add Report"). Empty when the answer has none of it,
+	 * so an analysis saved before 0.34.0 shows exactly as it did.
+	 *
+	 * @param bool $owner The owner's dashboard: also the list of competing homes (no addresses).
+	 */
+	public static function report_html( array $cma, $zip, $owner = false ) {
+		$speed = isset( $cma['speed'] ) && is_array( $cma['speed'] ) ? $cma['speed'] : array();
+		$trend = isset( $speed['trend'] ) && is_array( $speed['trend'] ) ? $speed['trend'] : null;
+		$comp  = isset( $speed['competition'] ) && is_array( $speed['competition'] ) ? $speed['competition'] : null;
+		$med   = self::n( $speed, 'medianListToClose' );
+		$lo    = self::n( $speed, 'listToCloseLow' );
+		$hi    = self::n( $speed, 'listToCloseHigh' );
+		if ( ! $trend && ! $comp && null === $lo ) {
+			return '';
+		}
+		$parts = array();
+
+		// Time to sell.
+		if ( null !== $med && null !== $lo && null !== $hi ) {
+			$parts[] = '<div class="fsbo-rp-item"><h3>' . esc_html__( 'Likely time to sell', 'dos-fsbo-core' ) . '</h3><p>'
+				/* translators: 1: median days. 2: low end of the middle half. 3: high end. */
+				. esc_html( sprintf( __( 'Similar homes took a median %1$d days from listing to closing. Most took %2$d to %3$d days.', 'dos-fsbo-core' ), (int) $med, (int) $lo, (int) $hi ) )
+				. '</p><p class="fsbo-az-small">' . esc_html__( 'Closing usually comes about a month after an offer is accepted.', 'dos-fsbo-core' ) . '</p></div>';
+		}
+
+		// Direction.
+		if ( $trend ) {
+			list( $pill, $line ) = self::direction_words( $trend );
+			if ( '' !== $pill ) {
+				$item = '<div class="fsbo-rp-item"><h3>' . esc_html__( 'Which way the market is heading', 'dos-fsbo-core' ) . '</h3>'
+					. '<p><span class="fsbo-speed-pill fsbo-rp-pill">' . esc_html( $pill ) . '</span></p>';
+				if ( '' !== $line ) {
+					$item .= self::trend_bars_html( $trend ) . '<p>' . esc_html( $line ) . '</p>';
+					if ( ! empty( $trend['basisLabel'] ) && is_string( $trend['basisLabel'] ) ) {
+						/* translators: %s: the kind of homes counted. */
+						$item .= '<p class="fsbo-az-small">' . esc_html( sprintf( __( 'Based on %s. Recent sales are recorded late, so the last 30 days will still rise.', 'dos-fsbo-core' ), $trend['basisLabel'] ) ) . '</p>';
+					}
+				}
+				$parts[] = $item . '</div>';
+			}
+		}
+
+		// The competition.
+		if ( $comp ) {
+			$asof  = self::short_date( isset( $comp['dataAt'] ) ? $comp['dataAt'] : '' );
+			$item  = '<div class="fsbo-rp-item fsbo-rp-comp"><h3>' . esc_html__( 'Your competition', 'dos-fsbo-core' ) . '</h3>';
+			$count = (int) self::n( $comp, 'count' );
+			if ( empty( $comp['enough'] ) ) {
+				$wide = (int) self::n( $comp, 'zipCount' );
+				/* translators: %s: ZIP code. */
+				$item .= '<p>' . esc_html( sprintf( __( 'Few similar homes are for sale in %s right now.', 'dos-fsbo-core' ), $zip ) );
+				if ( $wide > 0 ) {
+					/* translators: %d: number of homes. */
+					$item .= ' ' . esc_html( sprintf( _n( '%d home of any kind is for sale in the ZIP.', '%d homes of any kind are for sale in the ZIP.', $wide, 'dos-fsbo-core' ), $wide ) );
+				}
+				$item .= '</p>';
+			} else {
+				$label = ! empty( $comp['basisLabel'] ) && is_string( $comp['basisLabel'] ) ? $comp['basisLabel'] : '';
+				/* translators: 1: number of homes. 2: which homes, e.g. "homes like this within 1 mile". */
+				$head  = sprintf( _n( '%1$d home for sale among %2$s.', '%1$d homes for sale among %2$s.', $count, 'dos-fsbo-core' ), $count, $label );
+				$new   = (int) self::n( $comp, 'newThisWeek' );
+				if ( $new > 0 ) {
+					/* translators: %d: number of homes. */
+					$head .= ' ' . sprintf( _n( '%d is new this week.', '%d are new this week.', $new, 'dos-fsbo-core' ), $new );
+				}
+				$item .= '<p>' . esc_html( $head ) . '</p>';
+
+				$prices = array();
+				if ( null !== self::n( $comp, 'priceLow' ) && null !== self::n( $comp, 'priceHigh' ) ) {
+					/* translators: 1: lowest asking price. 2: highest. 3: median. */
+					$prices[] = sprintf( __( 'Asking %1$s to %2$s, median %3$s', 'dos-fsbo-core' ), self::money( self::n( $comp, 'priceLow' ) ), self::money( self::n( $comp, 'priceHigh' ) ), self::money( self::n( $comp, 'priceMedian' ) ) );
+				}
+				if ( null !== self::n( $comp, 'medianPpsf' ) ) {
+					/* translators: %s: dollars per square foot. */
+					$prices[] = sprintf( __( 'median %s a square foot', 'dos-fsbo-core' ), self::money( self::n( $comp, 'medianPpsf' ) ) );
+				}
+				if ( $prices ) {
+					$item .= '<p>' . esc_html( implode( ', ', $prices ) . '.' ) . '</p>';
+				}
+				$place = self::placing( $cma, $comp );
+				$said  = array(
+					'below'  => __( 'The estimated value is below most of their asking prices.', 'dos-fsbo-core' ),
+					'middle' => __( 'The estimated value is in the middle of their asking prices.', 'dos-fsbo-core' ),
+					'above'  => __( 'The estimated value is above most of their asking prices.', 'dos-fsbo-core' ),
+				);
+				if ( isset( $said[ $place ] ) ) {
+					$item .= '<p><strong>' . esc_html( $said[ $place ] ) . '</strong></p>';
+				}
+				$days = self::n( $comp, 'medianDaysListed' );
+				if ( null !== $days ) {
+					$long = (int) self::n( $comp, 'listed60Plus' );
+					/* translators: 1: median days on the market. 2: how many have been listed 60 days or more. */
+					$item .= '<p>' . esc_html( sprintf( __( 'They have been listed a median %1$d days; %2$d for 60 days or more.', 'dos-fsbo-core' ), (int) $days, $long ) ) . '</p>';
+				}
+				$rows = $owner && isset( $comp['list'] ) && is_array( $comp['list'] ) ? array_slice( array_values( array_filter( $comp['list'], 'is_array' ) ), 0, 10 ) : array();
+				if ( $rows ) {
+					$item .= '<div class="fsbo-table-wrap"><table class="fsbo-rp-table"><caption class="screen-reader-text">' . esc_html__( 'Similar homes for sale', 'dos-fsbo-core' ) . '</caption><thead><tr>'
+						. '<th scope="col">' . esc_html__( 'Beds', 'dos-fsbo-core' ) . '</th><th scope="col">' . esc_html__( 'Baths', 'dos-fsbo-core' ) . '</th><th scope="col">' . esc_html__( 'Sq ft', 'dos-fsbo-core' ) . '</th>'
+						. '<th scope="col">' . esc_html__( 'Asking', 'dos-fsbo-core' ) . '</th><th scope="col">' . esc_html__( '$/sq ft', 'dos-fsbo-core' ) . '</th><th scope="col">' . esc_html__( 'Days listed', 'dos-fsbo-core' ) . '</th></tr></thead><tbody>';
+					foreach ( $rows as $r ) {
+						$cell = static function ( $v, $money = false ) {
+							return is_numeric( $v ) ? ( $money ? '$' . number_format_i18n( (int) $v ) : number_format_i18n( (float) $v, floor( (float) $v ) == (float) $v ? 0 : 1 ) ) : '–';
+						};
+						$item .= '<tr><td>' . esc_html( $cell( $r['beds'] ?? null ) ) . '</td><td>' . esc_html( $cell( $r['baths'] ?? null ) ) . '</td><td>' . esc_html( $cell( $r['sqft'] ?? null ) ) . '</td>'
+							. '<td>' . esc_html( $cell( $r['price'] ?? null, true ) ) . ( ! empty( $r['byOwner'] ) ? ' <span class="fsbo-rp-tag">' . esc_html__( 'by owner', 'dos-fsbo-core' ) . '</span>' : '' ) . '</td>'
+							. '<td>' . esc_html( $cell( $r['ppsf'] ?? null, true ) ) . '</td><td>' . esc_html( $cell( $r['daysListed'] ?? null ) ) . '</td></tr>';
+					}
+					$item .= '</tbody></table></div>';
+				}
+			}
+			if ( '' !== $asof ) {
+				/* translators: %s: date, e.g. Dec 17. */
+				$item .= '<p class="fsbo-az-small">' . esc_html( sprintf( __( 'For-sale homes as of the %s check.', 'dos-fsbo-core' ), $asof ) ) . '</p>';
+			}
+			$parts[] = $item . '</div>';
+		}
+
+		if ( ! $parts ) {
+			return '';
+		}
+		return '<div class="fsbo-section fsbo-rp"><h2>' . esc_html__( 'If you listed today', 'dos-fsbo-core' ) . '</h2>' . implode( '', $parts )
+			. '<p class="fsbo-az-small">' . esc_html__( 'An estimate from recent sales and listings of similar homes, not an appraisal or a pricing recommendation.', 'dos-fsbo-core' ) . '</p></div>';
+	}
+
 	public static function disclaimer_html( $owner = false ) {
 		$text = $owner
 			? __( "This is an automated estimate from public records and recent sales. We haven't seen the inside of your home, so its condition and updates aren't reflected. It is not an appraisal or a price opinion from a licensed agent. This site is not a real estate brokerage.", 'dos-fsbo-core' )
@@ -322,6 +526,7 @@ final class Analysis {
 		$html  = '<div class="fsbo-hv-panel fsbo-hv-panel--' . esc_attr( $owner ? 'owner' : 'visitor' ) . '">';
 		$html .= self::value_html( $cma );
 		$html .= self::speed_html( $cma, $zip, $owner );
+		$html .= self::report_html( $cma, $zip, $owner );
 		$html .= self::comps_html( $cma, $owner );
 		$html .= self::disclaimer_html( $owner );
 		$html .= self::as_of_html( $cma );
@@ -337,6 +542,7 @@ final class Analysis {
 			? sprintf( __( 'How fast homes are selling in %s', 'dos-fsbo-core' ), $zip )
 			: __( 'How fast homes are selling nearby', 'dos-fsbo-core' );
 		$html .= self::speed_html( array( 'speed' => $speed ), $zip, false, $heading );
+		$html .= self::report_html( array( 'speed' => $speed ), $zip, false );
 		$html .= self::as_of_html( $cma ? $cma : array( 'computedAt' => gmdate( 'c' ) ) );
 		return $html . '</div>';
 	}

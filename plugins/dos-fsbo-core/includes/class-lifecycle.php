@@ -122,6 +122,7 @@ final class Lifecycle {
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		Alerts::unschedule();
 		wp_unschedule_hook( Agent_Requests::RETRY_HOOK );
+		wp_unschedule_hook( Competition::DIGEST_HOOK );
 		flush_rewrite_rules();
 	}
 

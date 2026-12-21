@@ -2,12 +2,75 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
-## 0.32.1
+## 0.35.1
 
 - No personal names in the plugin's files. A plugin's changelog, readme and
   other files are publicly readable on the site under /wp-content/plugins/, so
   decisions are now credited to Department of Search LLC. Nothing else
   changes.
+
+## 0.35.0
+
+- **"Your competition" on the seller's dashboard.** For a listing that is live or not listed yet,
+  a card shows the other homes for sale in its ZIP from a weekly check: how many are like the
+  seller's (same kind of home, beds within one, size within 30%; the whole ZIP when fewer than 3),
+  how many are new this week and how many cut their price, median asking and days listed, a
+  12-week bar chart of homes for sale, and up to 10 homes (beds, baths, sq ft, asking, $/sq ft,
+  days listed, New / Cut x% / By owner tags). The seller's own home is left out when it has a
+  Zillow twin. Facts only: no street, photo or link is stored or shown, and only the seller sees it.
+- **Weekly email:** new homes like the seller's and price cuts since the last email, sent only when
+  there is something new. On by default once the listing is live, off before it is listed; a
+  checkbox on the card switches it. Switching it on starts from that moment, so there's no backlog.
+- **For the weekly workflow** (n8n "FSBO - ZIP Competition Watch", signed in as an administrator):
+  `GET fsbo/v1/competition/zips` lists the ZIPs to check (ZIPs only, never addresses).
+  `POST fsbo/v1/competition/rows` takes one ZIP's homes in one request (`zip`, `complete`,
+  `rows[]` of zpid, ptype, beds, baths, sqft, price, byOwner, listedAt; up to 500); anything else
+  in a row is dropped. With `complete`, homes not reported are marked gone and the week's count is
+  saved. The first check of a ZIP is the baseline, so its homes aren't called new.
+  `POST fsbo/v1/competition/done` sends the weekly emails five minutes later.
+- New tables `fsbo_zip_listings` and `fsbo_zip_weeks` (database version 7). Homes gone for 30 days
+  and weeks older than 26 are deleted by the daily cleanup.
+
+## 0.34.0
+
+- **"If you listed today."** The home value result, the not-found result and the seller's analysis
+  card get a report under "How fast homes like this are selling":
+  - *Likely time to sell:* the median days from listing to closing for similar homes and the middle
+    half ("most took 21 to 103 days"), hidden under 5 sales. Closing includes escrow, and it says so.
+  - *Which way the market is heading:* sales in three 30-day periods, oldest on the left, with
+    "Demand rising / cooling / Steady / Mixed signals", or "Not enough sales to call a trend" under 8.
+    The newest bar is drawn hollow because recent sales are recorded late.
+  - *Your competition:* similar homes for sale (agent-listed and by owner) at the first level with
+    3 or more, how many are new this week, the asking range, median, $/sq ft, where the estimate
+    sits among them (below most / in the middle / above most: a description, never pricing
+    advice), days listed and how many for 60 days or more, with the date of the data. The seller's
+    own card also lists up to 10 of them: beds, baths, sq ft, asking, $/sq ft, days listed. Never a
+    street, a photo or a link, and visitors see only the totals.
+  - Wording: "an estimate from recent sales and listings of similar homes, not an appraisal or a
+    pricing recommendation." No Zestimate anywhere.
+- The numbers come from the "Add Report" node of the n8n "FSBO - Home Value" workflow, from comp
+  rows it already stores: no new API calls. An analysis saved before this version has none of the
+  fields and shows exactly as before.
+- Sale-to-list is left out: the sold rows carry no list price, and getting one would cost an API
+  call per sold home.
+- **Net proceeds instead of an equity card.** On the dashboard the calculator starts at the
+  listing's asking price, and the mortgage payoff is remembered in the seller's browser only, per
+  listing. It is never sent to the site, so no admin screen or export can show it.
+
+## 0.33.0
+
+- **Google address suggestions on the home value forms.** When DoS - City Search 2.2.0 or later is
+  active with address mode on, the street field of `[fsbo_home_value]` and of the homepage's
+  compact form suggests addresses, and picking one fills street, unit, city and ZIP. Clean
+  addresses mean fewer "not found" lookups, each of which costs a RapidAPI call. The city filled in
+  is the mailing city ("North Hollywood"), not Google's locality ("Los Angeles"), because that is
+  what the lookup matches. A pick never starts an estimate by itself; the visitor presses the button.
+- **Handoff from the City Search box.** With City Search's "On a street address" set to the home
+  value page, the address the visitor picked on the homepage is filled in here and the estimate
+  starts, as a prefilled visit from this site already did (Turnstile on: the visitor presses the
+  button). The address comes over in sessionStorage, never in the URL.
+- City Search owns the Google key, the script, billing sessions and the fallback. This plugin has
+  no Google code; without City Search, or with its address mode off, nothing changes.
 
 ## 0.32.0
 

@@ -5058,3 +5058,26 @@ label.fsbo-paper-title {
 :is(#content, html) .fsbo-page-hero a.fsbo-page-hero-btn.is-primary:focus {
 	background: var(--fsbo-cta-dark, #a8461a);
 }
+
+/* "If you listed today" (0.34.0). Bars read oldest on the left; the newest is hollow while recent sales are still being recorded. */
+.fsbo-rp-item { margin: 0 0 1.25em; }
+.fsbo-rp-item h3 { margin: 0 0 0.35em; font-size: 1.05em; }
+.fsbo-rp-bars { display: flex; align-items: flex-end; gap: 12px; height: 140px; margin: 0.5em 0; max-width: 360px; }
+.fsbo-rp-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; text-align: center; font-size: 0.85em; }
+.fsbo-rp-bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.fsbo-rp-bar-fill { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--fsbo-sunset, #c2541f); }
+.fsbo-rp-bar--partial .fsbo-rp-bar-fill { background: transparent; border: 2px dashed var(--fsbo-sunset, #c2541f); border-bottom: 0; }
+.fsbo-rp-bar-n { font-weight: 700; margin-bottom: 2px; }
+.fsbo-rp-bar-label { margin-top: 4px; line-height: 1.2; color: #555; min-height: 2.4em; }
+.fsbo-rp-table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.fsbo-rp-table th, .fsbo-rp-table td { padding: 6px 8px; border-bottom: 1px solid rgba(0, 0, 0, 0.1); text-align: right; white-space: nowrap; }
+.fsbo-rp-tag { display: inline-block; padding: 0 0.4em; border-radius: 4px; background: var(--fsbo-sand, #f6efe4); font-size: 0.8em; }
+.fsbo-table-wrap { overflow-x: auto; }
+
+/* "Your competition" dashboard card (0.35.0). */
+.fsbo-cp-card .fsbo-cp-label { margin: 12px 0 4px; font-size: 0.9em; color: #555; }
+.fsbo-cp-trend { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-bottom: 12px; }
+.fsbo-cp-col { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; background: rgba(0, 0, 0, 0.04); border-radius: 3px; }
+.fsbo-cp-bar { display: block; width: 100%; background: #1f4e79; border-radius: 3px; }
+.fsbo-cp-card .fsbo-rp-table td:last-child { text-align: left; color: #555; }
+.fsbo-cp-email { display: flex; gap: 8px; align-items: center; margin-top: 12px; }

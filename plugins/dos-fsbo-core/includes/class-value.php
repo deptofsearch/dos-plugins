@@ -43,6 +43,20 @@ final class Value {
 
 	public static function register_assets() {
 		wp_register_script( 'fsbo-home-value', plugins_url( 'assets/home-value.js', PLUGIN_FILE ), array(), VERSION, array( 'in_footer' => true ) );
+		// Needs DoS - City Search's script; enqueued only once City Search has registered it (suggest()).
+		wp_register_script( 'fsbo-address-suggest', plugins_url( 'assets/address-suggest.js', PLUGIN_FILE ), array( 'dos-city-search' ), VERSION, array( 'in_footer' => true ) );
+	}
+
+	/**
+	 * Google address suggestions on this page's address form, when DoS - City Search 2.2.0+ is active
+	 * with address mode on. City Search holds the key and the Google code; without it the form stays plain.
+	 */
+	public static function suggest() {
+		if ( function_exists( 'dos_city_search_enqueue_address' ) && dos_city_search_enqueue_address() ) {
+			wp_enqueue_script( 'fsbo-address-suggest' );
+			return true;
+		}
+		return false;
 	}
 
 	/* ---------- Settings ---------- */
@@ -969,6 +983,7 @@ final class Value {
 			return '';
 		}
 		wp_enqueue_script( 'fsbo-home-value' );
+		self::suggest();
 		$config = array(
 			'root'     => esc_url_raw( rest_url( Rest::NAMESPACE_V1 . '/value/' ) ),
 			'nonce'    => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
@@ -1030,6 +1045,7 @@ final class Value {
 		if ( ! self::enabled() ) {
 			return '<p class="fsbo-hv-compact-off"><a class="fsbo-button fsbo-button-primary" href="' . esc_url( Lifecycle::page_url( 'account' ) ) . '">' . esc_html__( 'Create a seller account', 'dos-fsbo-core' ) . '</a></p>';
 		}
+		self::suggest();
 		$action = Lifecycle::page_url( 'home_value' );
 		$html   = '<form class="fsbo-form fsbo-hv-compact" method="get" action="' . esc_url( $action ) . '">';
 		// A GET form drops the action's own query string (plain permalinks), so carry it as hidden fields.

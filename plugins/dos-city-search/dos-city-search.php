@@ -3,7 +3,7 @@
  * Plugin Name: DoS - City Search
  * Plugin URI: https://github.com/deptofsearch/dos-plugins
  * Description: City search box for a market site. Autocompletes from the site's published city pages (by URL ending in a state code, or by a City taxonomy) and jumps straight to the chosen page. Auto-inserted on the homepage; also available as [dos_city_search]. Settings and index status under Tools → City Search.
- * Version: 2.0.2
+ * Version: 2.2.0
  * Author: Department of Search
  * Text Domain: dos-city-search
  * Update URI: https://github.com/deptofsearch/dos-plugins
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOS_CITY_SEARCH_VERSION', '2.0.2' );
+define( 'DOS_CITY_SEARCH_VERSION', '2.2.0' );
 // The index changed shape in 2.0.0 (objects, not "label|slug" strings), so it gets a new key.
 // The old revnm_city_index_v1 transient is never read: it holds strings.
 define( 'DOS_CITY_SEARCH_TRANSIENT', 'dos_city_search_index_v2' );
@@ -27,6 +27,7 @@ define( 'DOS_CITY_SEARCH_OLD_PLUGIN', 'dos-ohi-city-search/dos-ohi-city-search.p
 
 require_once __DIR__ . '/includes/index.php';
 require_once __DIR__ . '/includes/front.php';
+require_once __DIR__ . '/includes/address.php';
 
 if ( is_admin() ) {
 	require_once __DIR__ . '/includes/admin.php';
@@ -69,6 +70,21 @@ function dos_city_search_defaults() {
 		'button_class'      => '',
 		'max_results'       => 8,
 		'show_all_on_focus' => 0,
+		// Address mode (2.1.0). Off until chosen and a Google browser key is set.
+		'mode'                => 'city',
+		'google_key'          => '',
+		'google_server_key'   => '',
+		'address_heading'     => 'What\'s Your Home Worth?',
+		'address_intro'       => 'Start typing your street address and pick it from the list. We\'ll take you to the home value report for your city.',
+		'address_placeholder' => 'Start typing your address',
+		'log_searches'        => 1,
+		'log_days'            => 0,
+		// 2.2.0: routing for a city split into neighbourhood pages, and handing a street address to a form.
+		'match_order'         => 'city',
+		'zip_map'             => '',
+		'states'              => '',
+		'on_street'           => 'page',
+		'street_url'          => '',
 	);
 }
 
@@ -224,6 +240,7 @@ function dos_city_search_front_enabled( $old_plugin_active ) {
 function dos_city_search_boot() {
 	dos_city_search_register_index_hooks();
 	dos_city_search_register_rest();
+	dos_city_search_register_address();
 
 	if ( dos_city_search_front_enabled( function_exists( 'dos_ohi_cs_markup' ) ) ) {
 		dos_city_search_register_front();

@@ -37,7 +37,9 @@ All of it is off until chosen; a site that saves nothing behaves exactly as on 2
   same key, lazy load, session token and quiet fallback, and `window.dosCitySearch.takeHandoff()`
   returns the address the homepage box carried over (once, under 30 minutes old). A picked address
   fires `dos-city-search:place` (detail: street, unit, city, state, ZIP, place ID, parts); a
-  listener on the box's form that calls `preventDefault()` takes it over. The Google code stays in
+  listener on the box's form that calls `preventDefault()` takes it over. The data also carries
+  `postal_city`, the mailing city from Google's formatted address ("North Hollywood"), because
+  Google's locality there is "Los Angeles" and property lookups expect the postal name. The Google code stays in
   this one plugin. Only the browser key is put in the page, as before; never the server key.
 - Enter on an open suggestion list now picks the highlighted suggestion in the keydown handler,
   so an attached input inside another form does not submit that form instead.

@@ -625,11 +625,15 @@ function dos_city_search_address_js() {
     };
     var cities = [parts.locality, parts.postal_town, parts.sublocality, parts.neighborhood, parts.township]
       .filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+    // The mailing city ("North Hollywood") from the formatted address: Google's locality there is
+    // "Los Angeles", but forms and property lookups expect the postal name.
+    var fa = (place.formattedAddress || '').split(', '), postal = '';
+    for (var i = 1; i < fa.length; i++) { if (/^[A-Z]{2} \d{5}/.test(fa[i])) { postal = fa[i - 1]; break; } }
     var loc = place.location;
     return {
       q: typed, place_id: id, address: place.formattedAddress || '',
       street: [S('street_number'), L('route')].filter(Boolean).join(' '), unit: S('subpremise'),
-      city: cities[0] || '', cities: cities, parts: parts,
+      city: cities[0] || '', postal_city: postal || cities[0] || '', cities: cities, parts: parts,
       county: L('administrative_area_level_2'), state: S('administrative_area_level_1'), zip: S('postal_code'),
       lat: loc ? loc.lat() : '', lng: loc ? loc.lng() : ''
     };
@@ -746,7 +750,7 @@ function dos_city_search_address_js() {
   // Carry a street address to the form page without putting it in the URL.
   function stash(d) {
     try {
-      sessionStorage.setItem(HANDOFF, JSON.stringify({ street: d.street, unit: d.unit, city: d.city, state: d.state, zip: d.zip, place_id: d.place_id, at: Date.now() }));
+      sessionStorage.setItem(HANDOFF, JSON.stringify({ street: d.street, unit: d.unit, city: d.postal_city || d.city, state: d.state, zip: d.zip, place_id: d.place_id, at: Date.now() }));
     } catch (x) { /* private mode: the form just starts empty */ }
   }
 
@@ -824,7 +828,7 @@ function dos_city_search_address_js() {
 
   // For other plugins: Google address suggestions on any text input, with the same key, loading,
   // billing session and quiet fallback as the box. onPlace(data) gets { street, unit, city, state,
-  // zip, place_id, parts, ... }. Without a key it does nothing and returns null, so the input
+  // zip, place_id, parts, postal_city ... }; postal_city is the mailing city name to put in a form. Without a key it does nothing and returns null, so the input
   // stays a plain field. Also fires "dos-city-search:place" on the input.
   function attach(input, onPlace, opts) {
     opts = opts || {};

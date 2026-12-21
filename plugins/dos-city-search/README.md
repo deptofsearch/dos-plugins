@@ -19,6 +19,14 @@ differs between them is a setting:
   classes (REVNM: `rv-sec rv-city-search`, `rv-search`, `rv-btn`) and the
   plugin leaves the button's colours to it.
 
+**Address mode** (2.1.0, off by default): the box takes a street address with
+Google Places suggestions, sends the visitor to their city's page, and logs every
+address searched to `{prefix}dos_city_searches` (report and CSV under Tools →
+City Search). It needs a Google browser key (Maps JavaScript API + Places API
+(New), restricted to the site's address); an optional server key (Geocoding API)
+lets the log keep full addresses within Google's terms. Without Google it falls
+back to the city search. See `CHANGELOG.md` 2.1.0.
+
 The index is cached in a transient (`dos_city_search_index_v2`) for 12 hours and
 rebuilt when a page is published, saved or unpublished, and, on the taxonomy
 source, when a city tag changes. Up to 200 cities ride along in the markup;

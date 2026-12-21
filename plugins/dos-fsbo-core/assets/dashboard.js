@@ -2730,7 +2730,13 @@
 		}
 		var host = h( 'div', { class: 'fsbo-proceeds fsbo-proceeds-dash' } );
 		if ( window.FSBOProceeds ) {
-			window.FSBOProceeds.mount( host, cfg.proceeds || { taxes: [] }, { city: city } );
+			var asking = listing && listing.fields && Number( listing.fields.price ) > 0 ? Number( listing.fields.price ) : 0;
+			window.FSBOProceeds.mount( host, cfg.proceeds || { taxes: [] }, {
+				city: city,
+				price: asking,
+				priceNote: asking ? 'Your asking price. Change it to try others.' : '',
+				payoffKey: listing && listing.id ? listing.id : ''
+			} );
 		}
 		state.proceeds = { city: city, host: host };
 		return host;

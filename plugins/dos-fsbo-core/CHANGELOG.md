@@ -2,6 +2,32 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.34.0
+
+- **"If you listed today."** The home value result, the not-found result and the seller's analysis
+  card get a report under "How fast homes like this are selling":
+  - *Likely time to sell:* the median days from listing to closing for similar homes and the middle
+    half ("most took 21 to 103 days"), hidden under 5 sales. Closing includes escrow, and it says so.
+  - *Which way the market is heading:* sales in three 30-day periods, oldest on the left, with
+    "Demand rising / cooling / Steady / Mixed signals", or "Not enough sales to call a trend" under 8.
+    The newest bar is drawn hollow because recent sales are recorded late.
+  - *Your competition:* similar homes for sale (agent-listed and by owner) at the first level with
+    3 or more, how many are new this week, the asking range, median, $/sq ft, where the estimate
+    sits among them (below most / in the middle / above most: a description, never pricing
+    advice), days listed and how many for 60 days or more, with the date of the data. The seller's
+    own card also lists up to 10 of them: beds, baths, sq ft, asking, $/sq ft, days listed. Never a
+    street, a photo or a link, and visitors see only the totals.
+  - Wording: "an estimate from recent sales and listings of similar homes, not an appraisal or a
+    pricing recommendation." No Zestimate anywhere.
+- The numbers come from the "Add Report" node of the n8n "FSBO - Home Value" workflow, from comp
+  rows it already stores: no new API calls. An analysis saved before this version has none of the
+  fields and shows exactly as before.
+- Sale-to-list is left out: the sold rows carry no list price, and getting one would cost an API
+  call per sold home.
+- **Net proceeds instead of an equity card.** On the dashboard the calculator starts at the
+  listing's asking price, and the mortgage payoff is remembered in the seller's browser only, per
+  listing. It is never sent to the site, so no admin screen or export can show it.
+
 ## 0.33.0
 
 - **Google address suggestions on the home value forms.** When DoS - City Search 2.2.0 or later is

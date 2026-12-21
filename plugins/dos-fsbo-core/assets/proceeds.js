@@ -130,11 +130,21 @@
 		} );
 		var boxes = {};
 		var city = opts && opts.city ? String( opts.city ).trim() : '';
+		// 0.34.0, the net proceeds view: the dashboard can start the price at the listing's asking price or
+		// the estimate's midpoint, and keep an approximate loan payoff in this browser only (opts.payoffKey).
+		// The payoff never goes to the server, so no admin screen or export can show it.
+		var startPrice = opts && Number( opts.price ) > 0 ? String( Math.round( Number( opts.price ) ) ) : '';
+		var priceHint = startPrice && opts.priceNote ? String( opts.priceNote ) : '';
+		var payoffKey = opts && opts.payoffKey ? 'fsboPayoff:' + String( opts.payoffKey ) : '';
+		var savedPayoff = '';
+		try {
+			savedPayoff = payoffKey ? ( window.localStorage.getItem( payoffKey ) || '' ) : '';
+		} catch ( e ) {}
 		var auto = autoToggles( config, city );
 
 		var form = el( 'div', { 'class': 'fsbo-proceeds-form' }, [
-			field( 'price', 'Sale price', '', { prefix: '$' } ),
-			field( 'payoff', 'Mortgage payoff', '', { prefix: '$' } ),
+			field( 'price', 'Sale price', startPrice, { prefix: '$', hint: priceHint } ),
+			field( 'payoff', 'Mortgage payoff', savedPayoff, { prefix: '$', hint: payoffKey ? 'Saved in this browser only.' : '' } ),
 			field( 'agent', 'Buyer’s agent fee', '2.5', { suffix: '%' } ),
 			field( 'escrow', 'Escrow and title', '1', { suffix: '%', hint: 'Estimate, get a quote.' } ),
 			field( 'other', 'Other costs', '', { prefix: '$' } )
@@ -191,6 +201,17 @@
 				document.createTextNode( 'You keep about ' ),
 				el( 'strong', { text: fmt( result.net ) } )
 			] ) );
+		}
+		if ( payoffKey ) {
+			fields.payoff.addEventListener( 'change', function () {
+				try {
+					if ( fields.payoff.value.trim() ) {
+						window.localStorage.setItem( payoffKey, fields.payoff.value.trim().slice( 0, 20 ) );
+					} else {
+						window.localStorage.removeItem( payoffKey );
+					}
+				} catch ( e ) {}
+			} );
 		}
 		update();
 	}

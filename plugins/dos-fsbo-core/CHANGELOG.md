@@ -2,6 +2,18 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.38.0
+
+- **Every home value lookup is now counted, including repeats.** When the site answers an address
+  lookup on its own (from its 30-day cache, a Zillow home it already holds, or an owner listing), it
+  now sends a short "seen" note to the home value workflow without waiting for a reply. Before,
+  only lookups that called the API reached n8n, so a repeat visit to the same address was missed.
+  Why: Ryan ranks addresses by how often they're looked up, as a sign the owner may sell. These
+  notes go only to the existing n8n workflow (Ryan's decision, 2026-12-21). They cost no API
+  calls, and the visitor is never slowed down.
+- **Every call to the home value workflow now names the site** (`site`, the host name). This lets one n8n
+  address table serve several FSBO sites.
+
 ## 0.37.0
 
 - **The weekly "Your competition" email is now formatted.** It's an HTML email in the site's colors,

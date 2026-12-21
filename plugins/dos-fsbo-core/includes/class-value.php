@@ -335,6 +335,7 @@ final class Value {
 
 	/** One call to the lookup service. Any answer other than 200 with JSON counts as down. */
 	private static function webhook( array $body ) {
+		$body['site'] = self::site_host();
 		$response = wp_safe_remote_post(
 			self::url(),
 			array(
@@ -353,6 +354,33 @@ final class Value {
 		}
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		return is_array( $data ) ? $data : self::busy();
+	}
+
+	/**
+	 * Tell the lookup service about a lookup the site answered by itself (its 30-day cache, a Zillow home
+	 * it holds, or an owner listing), so the workflow's address log counts every lookup, not only the ones
+	 * that cost an API call. Ryan's choice (2026-12-21): addresses entered here are kept in n8n. It does not
+	 * wait for an answer, and a failure changes nothing for the visitor.
+	 */
+	private static function seen( $source, $street, $unit, $city, $state, $zip ) {
+		wp_safe_remote_post(
+			self::url(),
+			array(
+				'timeout'     => 1,
+				'blocking'    => false,
+				'redirection' => 0,
+				'headers'     => array(
+					'Content-Type'  => 'application/json',
+					'x-fsbo-secret' => (string) get_option( self::OPTION_SECRET, '' ),
+				),
+				'body'        => wp_json_encode( array( 'mode' => 'seen', 'site' => self::site_host(), 'source' => $source, 'street' => $street, 'unit' => $unit, 'city' => $city, 'state' => $state, 'zip' => $zip ) ),
+			)
+		);
+	}
+
+	/** This site's host name, sent with every call so one n8n table can hold lookups from several sites. */
+	private static function site_host() {
+		return strtolower( (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) );
 	}
 
 	/** MySQL lock names are server-wide: a short hash of this site's database keeps two sites on one server apart. */
@@ -529,6 +557,7 @@ final class Value {
 		$listed = self::owner_listing_at( $key );
 		if ( $listed ) {
 			Security::hit( $ip_bucket, $ip_cap, DAY_IN_SECONDS );
+			self::seen( 'listed', $w_street, $w_unit, $w_city, $area['state'], $zip );
 			$live = in_array( get_post_status( $listed ), Data_Model::live_statuses(), true );
 			return rest_ensure_response( array( 'listed' => true, 'url' => $live ? get_permalink( $listed ) : '' ) );
 		}
@@ -537,12 +566,14 @@ final class Value {
 		$zhome  = Zillow::home_at( $key );
 		if ( $zhome ) {
 			Security::hit( $ip_bucket, $ip_cap, DAY_IN_SECONDS );
+			self::seen( 'zillow', $w_street, $w_unit, $w_city, $area['state'], $zip );
 			$lookup = self::zillow_lookup( $zhome );
 		} else {
 			$cache  = self::ADDR_KEY . md5( $key );
 			$cached = get_transient( $cache );
 			if ( is_array( $cached ) && isset( $cached['found'] ) ) {
 				Security::hit( $ip_bucket, $ip_cap, DAY_IN_SECONDS );
+				self::seen( 'cache', $w_street, $w_unit, $w_city, $area['state'], $zip );
 				$lookup = $cached;
 			} else {
 				// Caps are checked and counted under the lock; the slow call happens after it is released.

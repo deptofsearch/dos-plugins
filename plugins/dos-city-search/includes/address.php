@@ -188,6 +188,31 @@ function dos_city_search_match_zip( $zip, $index = null ) {
 	return null;
 }
 
+/**
+ * "south, west, north, east" -> array of floats, or null when it isn't a valid box.
+ */
+function dos_city_search_parse_bounds( $text ) {
+	$n = preg_split( '/[\s,]+/', trim( (string) $text ), -1, PREG_SPLIT_NO_EMPTY );
+	if ( 4 !== count( $n ) ) {
+		return null;
+	}
+	foreach ( $n as $v ) {
+		if ( ! is_numeric( $v ) ) {
+			return null;
+		}
+	}
+	$b = array(
+		'south' => round( (float) $n[0], 4 ),
+		'west'  => round( (float) $n[1], 4 ),
+		'north' => round( (float) $n[2], 4 ),
+		'east'  => round( (float) $n[3], 4 ),
+	);
+	if ( $b['south'] < -90 || $b['north'] > 90 || $b['south'] >= $b['north'] || $b['west'] < -180 || $b['east'] > 180 || $b['west'] >= $b['east'] ) {
+		return null;
+	}
+	return $b;
+}
+
 /** The states pages may be matched in (the "Only these states" setting), upper case. Empty: any. */
 function dos_city_search_allowed_states() {
 	$out = array();
@@ -594,6 +619,9 @@ function dos_city_search_address_js() {
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; });
   }
+  // "123 Main St, Alhambra, CA, USA": hide places in states the site doesn't serve.
+  var stateRe = cfg.states && cfg.states.length ? new RegExp(', (' + cfg.states.join('|') + ')( \\d{5})?, USA$') : null;
+  function inStates(text) { return !stateRe || stateRe.test(String(text || '')); }
   function slugGuess(s) {
     return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[.'’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -683,10 +711,13 @@ function dos_city_search_address_js() {
       if (q.length < 3) { results = []; paint(); return; }
       loadGoogle(o.key).then(function (l) {
         if (!token) token = new l.AutocompleteSessionToken();
-        return l.AutocompleteSuggestion.fetchAutocompleteSuggestions({ input: q, sessionToken: token, includedRegionCodes: ['us'], includedPrimaryTypes: o.types || TYPES });
+        var req = { input: q, sessionToken: token, includedRegionCodes: ['us'], includedPrimaryTypes: o.types || TYPES };
+        // The site's area: Google suggests nothing outside the box.
+        if (cfg.bounds) req.locationRestriction = cfg.bounds;
+        return l.AutocompleteSuggestion.fetchAutocompleteSuggestions(req);
       }).then(function (r) {
         if (my !== seq || dead) return;
-        results = (r.suggestions || []).filter(function (s) { return s.placePrediction; }).slice(0, o.max || 5);
+        results = (r.suggestions || []).filter(function (s) { return s.placePrediction && inStates(s.placePrediction.text.text); }).slice(0, o.max || 5);
         active = -1;
         paint();
       }).catch(function () { if (my === seq) fail(); });

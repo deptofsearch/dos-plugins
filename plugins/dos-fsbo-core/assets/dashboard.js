@@ -1261,7 +1261,28 @@
 			}
 		} );
 		var wrap = h( 'div', { class: 'fsbo-field-city' }, [ h( 'p', { class: 'fsbo-field' }, [ h( 'label', { for: 'fsbo-f-city' }, def.label ), select ] ), textRow ] );
-		return { row: wrap, get: function () { return '__other' === select.value ? text.value.trim() : select.value; }, input: select };
+		// Set from a picked address: the first of its names that is on the list, else "another city".
+		function set( names ) {
+			names = ( names || [] ).filter( Boolean );
+			if ( ! names.length ) {
+				return;
+			}
+			var match = '';
+			names.some( function ( n ) {
+				var lower = String( n ).toLowerCase();
+				return cfg.cities.some( function ( c ) {
+					if ( c.toLowerCase() === lower ) {
+						match = c;
+						return true;
+					}
+					return false;
+				} );
+			} );
+			select.value = match || '__other';
+			text.value = match ? '' : names[ 0 ];
+			textRow.hidden = !! match;
+		}
+		return { row: wrap, get: function () { return '__other' === select.value ? text.value.trim() : select.value; }, input: select, set: set };
 	}
 
 	/** State: fixed when the site covers one state. */
@@ -1294,6 +1315,44 @@
 		return row;
 	}
 
+	/**
+	 * Google address suggestions on the listing's street box, through DoS - City Search (2.2.1+, with a
+	 * browser key saved). A pick fills unit, city, state and ZIP; the seller can still change any of them.
+	 * Without City Search or a key, the box stays a plain text field.
+	 */
+	function suggestAddress( input, fields ) {
+		function go() {
+			var api = window.dosCitySearch;
+			if ( ! api || ! api.on || ! input.parentNode ) {
+				return;
+			}
+			api.attach( input, function ( d ) {
+				input.value = d.street || input.value;
+				if ( fields.unit && d.unit ) {
+					fields.unit.value = d.unit;
+				}
+				if ( fields.city.set ) {
+					fields.city.set( [ d.postal_city ].concat( d.cities || [], [ d.city ] ) );
+				} else if ( fields.city.input ) {
+					fields.city.input.value = d.postal_city || d.city || '';
+				}
+				if ( fields.state && ! fields.state.readOnly && d.state ) {
+					fields.state.value = d.state;
+				}
+				if ( fields.zip ) {
+					fields.zip.value = ( d.zip || '' ).slice( 0, 5 );
+					fields.zip.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+				}
+				( d.unit || ! fields.unit ? fields.zip : fields.unit ).focus();
+			} );
+		}
+		if ( window.dosCitySearch ) {
+			go();
+		} else {
+			document.addEventListener( 'dos-city-search:ready', go, { once: true } );
+		}
+	}
+
 	/** Controls for one step. Returns { nodes, collect } where collect() gives the payload for its fields. */
 	function stepControls( step, listing ) {
 		var getters = {};
@@ -1321,6 +1380,8 @@
 					} );
 				} );
 				nodes.push( h( 'p', { class: 'fsbo-hint fsbo-address-locked' }, 'To change the address of a live listing, contact us.' ) );
+			} else {
+				suggestAddress( street.input, { unit: unit.input, city: city, state: st.input, zip: zip.input } );
 			}
 		} else if ( 'features' === step.key ) {
 			var holder = h( 'div', { class: 'fsbo-fields-features' } );

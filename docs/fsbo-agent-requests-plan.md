@@ -157,3 +157,67 @@ A seller can ask for an agent with no listing to ask about: none yet, or only so
 - **Delivery:** the same email address, webhook and lead queue. The email says "Status: No active listing"; the lead and webhook have `listing_status: none` and no listing fields.
 - **List response:** `GET my/listings` also returns `agent` (`can_request`, `last_request_ts`,
   `limited`).
+
+## 0.43.0: the market summary, the day-30 email and recent sales
+
+### The summary
+
+`Competition::market_summary()` puts together the weekly ZIP check and recent sales, only from data
+that exists, and returns nothing when there is neither. It is shown on the 30-day card
+(`agent.summary` in `my/listings`, only while the card shows), in the day-30 email, and in the agent's
+email for requests with the trigger `card_30_day` or `email_30_day` (`market` in the webhook). The
+lead ledger gets none of it.
+
+- **Like yours:** the same kind of home, beds within one, size within 30%. With fewer than 3 such
+  homes the numbers cover the whole ZIP and say so. Sales are judged the same way, separately.
+- **For sale:** only when the ZIP's newest weekly check is at most 10 days old.
+- **A month ago:** counted from the stored homes, the same way as today's number (same homes, the
+  seller's own left out): first seen at least 28 days ago and not gone by then. Shown once the ZIP has
+  been checked for 28 days.
+- **Recent sales:** the last 30 days, only when the ZIP's sold check is at most 10 days old. With sales
+  only, the heading is "The market in {zip}".
+
+### The email
+
+Sent by the daily job to the seller, once per listing (`_fsbo_agent_30_mail`, set even if sending
+fails), when the card applies (live, no open offer, no request in the last 30 days, not snoozed or
+dismissed), the listing is 30 to 36 days live (the nudge days setting, plus 6), it has a 5-digit ZIP
+and market emails are on for it (the same switch as the weekly email). The footer carries the mailing
+address setting when set; the subject names the ZIP only when there is a summary. Off when agent requests are off. Its button opens
+`?fsbo_agent=email_30_day&fsbo_for={listing}` on the dashboard, which survives signing in. If the listing can't take a request, the dashboard says so.
+
+### Turning market emails off from the email
+
+The day-30 email and the weekly competition email link to
+`{site}/?fsbo_market=off&l={listing}&t={token}` and send it as `List-Unsubscribe` with
+`List-Unsubscribe-Post: List-Unsubscribe=One-Click`. The token is an HMAC-SHA256 of
+`market-off|{listing}` under a key derived from the site salt; nothing is stored, it does not expire,
+and the URL holds nothing about the seller. A GET only shows a confirmation page. A POST sets
+`_fsbo_comp_email` to `off`, as the dashboard switch does; repeating it changes nothing. Bad links get
+a 403 page and are limited to 30 an hour from one connection; good links are never limited, since mail
+apps post from shared addresses.
+
+### Sold homes
+
+Table `{prefix}fsbo_zip_sold`: zpid, ZIP, type, beds, baths, size, sold price, sold date, days on
+market, first and last seen. No street, address, photo, link, location, agent or broker. Rows are
+deleted 120 days after the sale date.
+
+### Route: `POST fsbo/v1/competition/sold`
+
+Same permission as `competition/rows`.
+
+```json
+{ "zip": "90012", "complete": true, "rows": [
+  { "zpid": "123", "ptype": "single_family", "beds": 3, "baths": 2, "sqft": 1500,
+    "price": 750000, "soldDate": "2026-12-01", "daysOnMarket": 24 } ] }
+```
+
+- `soldDate` starts `Y-m-d` (a date-time is fine), not in the future (UTC) and at most 120 days old; otherwise the row is
+  skipped. `zpid` and `price` follow `competition/rows`. `daysOnMarket` is 0 to 3650, else unknown.
+- At most 500 rows are read; the rest count as skipped. A zpid already on file is updated (ZIP,
+  type, beds, baths, size, price, sold date, days on market, last seen).
+- `complete: true` records the ZIP as checked (option `fsbo_sold_checked`, entries kept 60 days),
+  unless 500 or more rows were posted, or rows were posted and none were saved.
+- Response: `{ zip, complete, added, updated, skipped }`; `complete` is true only when recorded.
+

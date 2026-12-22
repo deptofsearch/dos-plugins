@@ -494,6 +494,10 @@
 		if ( current ) {
 			current.activity = summary;
 			if ( agent ) {
+				// The activity routes don't send the market summary: keep the one already loaded.
+				if ( agent.card && current.agent && current.agent.summary ) {
+					agent.summary = current.agent.summary;
+				}
 				current.agent = agent;
 			}
 		}
@@ -944,12 +948,30 @@
 			many() ? h( 'span', { class: 'fsbo-todo-where' }, listingName( listing ) ) : null,
 			h( 'h3', { class: 'fsbo-card-title' }, 'It’s been ' + days + ' days. Want a second opinion?' ),
 			h( 'p', { class: 'fsbo-agent-facts' }, A.agentFacts( listing, nowSec() ) ),
+			marketSummary( listing.agent.summary ),
 			h( 'p', { class: 'fsbo-agent-body' }, 'A listing agent can review your price, put your home on the MLS and handle showings. It’s optional, and you can keep selling on your own.' ),
 			h( 'div', { class: 'fsbo-act-formbtns' }, [
-				h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-primary', onclick: function () { openAgentForm( 'card:' + listing.id, listing, 'card_30_day' ); } }, 'Talk to an agent' ),
+				h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-primary fsbo-agent-ask', onclick: function () { openAgentForm( 'card:' + listing.id, listing, 'card_30_day' ); } }, 'Talk to an agent' ),
 				h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-secondary', onclick: function () { snoozeOrDismiss( listing, 'snooze' ); } }, 'Not now' ),
 				h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-secondary', onclick: function () { snoozeOrDismiss( listing, 'dismiss' ); } }, 'Don’t show again' )
 			] )
+		] );
+	}
+
+	/** Homes for sale and recently sold, on the 30-day card; null when there is nothing to show. */
+	function marketSummary( summary ) {
+		if ( ! summary ) {
+			return null;
+		}
+		var tiles = A.summaryTiles( summary ).map( function ( tile ) {
+			return h( 'li', null, [ h( 'b', null, tile.value ), h( 'span', null, tile.label ) ] );
+		} );
+		var sold = A.soldLine( summary );
+		return h( 'div', { class: 'fsbo-mkt' }, [
+			h( 'h4', { class: 'fsbo-mkt-title' }, A.summaryHeading( summary ) ),
+			tiles.length ? h( 'ul', { class: 'fsbo-mkt-tiles' }, tiles ) : null,
+			sold ? h( 'p', { class: 'fsbo-mkt-sold' }, sold ) : null,
+			h( 'p', { class: 'fsbo-mkt-note' }, A.summaryNote( summary ) )
 		] );
 	}
 
@@ -1021,11 +1043,11 @@
 		] );
 	}
 
-	/** The weekly email's button (?fsbo_agent=market_new|market_gone|link&fsbo_for=ID) opens the form on the overview. */
+	/** An email's button (?fsbo_agent=market_new|market_gone|link|email_30_day&fsbo_for=ID) opens the form on the overview. */
 	function openAgentFromLink() {
 		var params = new URLSearchParams( window.location.search );
 		var trigger = params.get( 'fsbo_agent' );
-		if ( 'market_new' !== trigger && 'market_gone' !== trigger && 'link' !== trigger ) {
+		if ( 'market_new' !== trigger && 'market_gone' !== trigger && 'link' !== trigger && 'email_30_day' !== trigger ) {
 			return;
 		}
 		var id = parseInt( params.get( 'fsbo_for' ) || '', 10 );
@@ -1043,6 +1065,10 @@
 			// The form still opens.
 		}
 		if ( ! open ) {
+			if ( ! listing ) {
+				say( 'error', 'This listing can’t take an agent request right now.' );
+				render();
+			}
 			return;
 		}
 		state.view = 'overview';

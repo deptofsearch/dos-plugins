@@ -2,6 +2,25 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.43.0
+
+- **The 30-day card shows the market.** For a listing whose card shows: homes like it for sale in the
+  ZIP, median asking price and days listed beside the seller's own, price cuts this week, and how
+  many sold in the last 30 days. Only numbers that exist are shown. The card's button is now orange.
+- **The same is emailed once, on day 30.** It goes to sellers whose market emails are on, between day
+  30 and day 36, with a "Talk to an agent" button that opens the form, and the mailing address
+  setting in its footer. Listings without a 5-digit ZIP, or already past that window, are not emailed.
+- **The agent's email includes the summary** for requests made from the card or the email (new
+  trigger `email_30_day`). The DoS Leads entry is unchanged. For sites using the agent webhook: those
+  requests carry a `market` object when there is data.
+- **Recent sales are stored per ZIP** (new table, facts only, deleted 120 days after the sale) through
+  the new route `POST fsbo/v1/competition/sold`. Until something posts to it, the card and email show
+  the homes for sale only. Database version 8.
+- **Market emails can be turned off without signing in.** The day-30 email and the weekly competition
+  email have a "Turn off market emails" link and the headers for a mail app's own unsubscribe button.
+  Opening the link only asks; the button, or one-click unsubscribe, sets the listing's switch off.
+- **Deleting the plugin with data removal on** now also drops the two weekly competition tables.
+
 ## 0.42.1
 
 - **The no-listing agent request includes the home's address.** A request made from step 1 of a new

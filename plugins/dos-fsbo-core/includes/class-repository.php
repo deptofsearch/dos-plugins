@@ -649,6 +649,14 @@ final class Repository {
 			$fields[ $name ] = $value;
 		}
 		$activity = Activity::summary( $post->ID );
+		$agent    = Agent_Requests::state( $post, $activity );
+		// The market summary is queried only for a listing whose 30-day card shows.
+		if ( $agent['card'] ) {
+			$market = Competition::market_summary( $post );
+			if ( $market ) {
+				$agent['summary'] = $market;
+			}
+		}
 		return array(
 			'id'            => (int) $post->ID,
 			'status'        => $post->post_status,
@@ -672,7 +680,7 @@ final class Repository {
 			'posted_on'     => Activity::posted_on( $post ),
 			'activity'      => $activity,
 			'show_activity' => Activity::public_on( $post->ID ),
-			'agent'         => Agent_Requests::state( $post, $activity ),
+			'agent'         => $agent,
 			'zillowImport'  => Zillow_Import::state( $post ),
 			'zillowLink'    => '' !== (string) get_post_meta( $post->ID, Zillow::TWIN_URL, true ) && ! Zillow::is_zillow( $post )
 				? array(

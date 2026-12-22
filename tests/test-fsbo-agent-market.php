@@ -72,6 +72,7 @@ namespace {
 	function get_userdata() { return (object) array( 'display_name' => 'Pat Seller', 'user_email' => 'pat@example.com' ); }
 	function get_permalink() { return 'https://example.com/homes/one/'; }
 	function home_url( $p = '' ) { return 'https://example.com' . $p; }
+	function wp_salt() { return 'salt'; }
 	function get_bloginfo() { return 'Example Site'; }
 	function wp_specialchars_decode( $s ) { return $s; }
 	function add_query_arg( $args, $url ) { return $url . '?' . http_build_query( $args ); }
@@ -400,6 +401,7 @@ namespace FSBO {
 	echo "--- carried through sign-in ---\n";
 	check( 'known values kept', array( 'fsbo_agent' => 'market_gone', 'fsbo_for' => 7 ) === Accounts::agent_args( array( 'fsbo_agent' => 'market_gone', 'fsbo_for' => '7', 'redirect_to' => 'https://evil.example/' ) ) );
 	check( 'link is allowed', array( 'fsbo_agent' => 'link' ) === Accounts::agent_args( array( 'fsbo_agent' => 'link' ) ) );
+	check( 'the day-30 email\'s link too', array( 'fsbo_agent' => 'email_30_day', 'fsbo_for' => 7 ) === Accounts::agent_args( array( 'fsbo_agent' => 'email_30_day', 'fsbo_for' => '7' ) ) );
 	$clean = true;
 	foreach ( array( 'card_30_day', 'https://evil.example/', '"><script>', array( 'link' ), '' ) as $bad ) {
 		$clean = $clean && array() === Accounts::agent_args( array( 'fsbo_agent' => $bad ) );

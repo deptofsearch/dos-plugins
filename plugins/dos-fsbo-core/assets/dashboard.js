@@ -1040,9 +1040,12 @@
 		return state.agent.done[ where ] ? agentThanks( where ) : null;
 	}
 
-	/** A view's blue banner: title, the agent button and the view's own action, with the agent form underneath. */
+	/**
+	 * A view's blue banner: title, the agent button and the view's own action, with the agent form underneath.
+	 * My listings leaves the agent button out of its banner: each listing row has its own (0.41.2).
+	 */
 	function dashHead( wrap, where, title, sub, action ) {
-		var actions = [ agentHeadButton( where ), action ].filter( Boolean );
+		var actions = [ 'listings' === where ? null : agentHeadButton( where ), action ].filter( Boolean );
 		wrap.appendChild( h( 'div', { class: 'fsbo-dash-head' }, [
 			h( 'div', null, [ h( 'h2', { class: 'fsbo-dash-title' }, title ), h( 'p', { class: 'fsbo-dash-sub' }, sub ) ] ),
 			actions.length ? h( 'div', { class: 'fsbo-dash-actions' }, actions ) : null

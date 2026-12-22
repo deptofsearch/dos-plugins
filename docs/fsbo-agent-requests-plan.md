@@ -110,3 +110,21 @@ for sale in that ZIP and notes:
 3. Test a market prompt with one staged competition week for the test listing's ZIP, then remove
    the staged rows, the test seller and the test listing, and delete the ledger row.
 4. Turn SSH back off.
+
+## 0.41.0: the agent button everywhere
+
+Approved placement. The 0.40.0 text link is replaced by a filled "Talk to an agent" button; the
+server rules are unchanged.
+
+- **My listings rows:** to the right of the listing details; below them, full width, on narrow screens.
+- **Every dashboard banner:** Overview, My listings, Inbox, Seller resources, Paperwork, Pros to line
+  up and Real estate news. With several eligible listings the form asks which one.
+- **Listing editor:** in the top bar next to "My listings" on each step, for the listing being
+  edited. The step is saved first; if that fails, the error shows under the top bar with a
+  "Talk to an agent without saving" link that keeps what's typed. A brand-new listing that hasn't been saved yet has no button.
+- **After a request:** for 30 days a note ("Agent request sent {date}. An agent will reach out.")
+  takes the button's place: per listing on a row and in the editor; on a banner only when no listing
+  can be asked about.
+- **Hidden** when the seller has no listings or only sold ones.
+
+The 30-day card and the market card are unchanged.

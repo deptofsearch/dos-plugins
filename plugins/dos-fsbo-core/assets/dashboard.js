@@ -173,6 +173,7 @@
 	function render() {
 		var focusId = document.activeElement && document.activeElement.id;
 		root.textContent = '';
+		state.agentRefresh = null;
 
 		var main = h( 'div', { class: 'fsbo-dash-main' } );
 		root.appendChild( h( 'div', { class: 'fsbo-dash-shell' }, [ renderNav(), main ] ) );
@@ -311,10 +312,8 @@
 
 	function renderListings() {
 		var wrap = h( 'div', { class: 'fsbo-dash-body' } );
-		wrap.appendChild( h( 'div', { class: 'fsbo-dash-head' }, [
-			h( 'div', null, [ h( 'h2', { class: 'fsbo-dash-title' }, 'My listings' ), h( 'p', { class: 'fsbo-dash-sub' }, 'Edit a listing, manage its photos, or change its status.' ) ] ),
-			h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-primary', onclick: newListing }, state.listings.length ? '+ List another home' : 'List a home' )
-		] ) );
+		dashHead( wrap, 'listings', 'My listings', 'Edit a listing, manage its photos, or change its status.',
+			h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-secondary', onclick: newListing }, state.listings.length ? '+ List another home' : 'List a home' ) );
 
 		if ( ! state.listings.length ) {
 			wrap.appendChild( renderEmptyListings() );
@@ -384,16 +383,17 @@
 		}
 		var extra = [];
 		var panel = activityPanel( listing );
-		// The agent link doesn't depend on the activity panel: the server says who may ask.
-		var link = agentLink( 'listing:' + listing.id );
-		if ( panel || link ) {
-			extra.push( h( 'div', { class: 'fsbo-row-extra' }, [ panel, link ] ) );
+		// The agent button doesn't depend on the activity panel: the server says who may ask.
+		var ask = agentHeadButton( 'listing:' + listing.id );
+		var slot = agentSlot( 'listing:' + listing.id );
+		if ( panel || slot ) {
+			extra.push( h( 'div', { class: 'fsbo-row-extra' }, [ panel, slot ] ) );
 		}
 		var alerts = agentAlertCards( listing );
 		if ( alerts.length ) {
 			extra.push( h( 'div', { class: 'fsbo-row-extra' }, alerts ) );
 		}
-		return h( 'li', { class: 'fsbo-dash-row' }, [ h( 'div', { class: 'fsbo-row-cover' }, cover ), info, actions ].concat( extra ) );
+		return h( 'li', { class: 'fsbo-dash-row' + ( ask ? ' fsbo-has-agent' : '' ) }, [ h( 'div', { class: 'fsbo-row-cover' }, cover ), info, ask ? h( 'div', { class: 'fsbo-row-agent' }, ask ) : null, actions ].concat( extra ) );
 	}
 
 	function runAction( listing, action ) {
@@ -761,18 +761,31 @@
 		} ) : [];
 	}
 
-	function openAgentForm( where, listing, trigger ) {
-		state.agent.form = { where: where, trigger: trigger || 'link', listingId: listing.id, values: { phone: '', best_time: '', note: '', consent: false }, error: '', busy: false };
-		render();
-		var phone = document.getElementById( 'fsbo-agent-phone' );
-		if ( phone ) {
-			phone.focus();
+	function openAgentForm( where, listing, trigger, redraw ) {
+		// A second press on the same button keeps what the seller has typed.
+		if ( ! state.agent.form || state.agent.form.where !== where ) {
+			state.agent.form = { where: where, trigger: trigger || 'link', listingId: listing.id, values: { phone: '', best_time: '', note: '', consent: false }, error: '', busy: false };
+		}
+		( redraw || render )();
+		// With several listings the form asks which one first.
+		var first = document.getElementById( 'fsbo-agent-listing' ) || document.getElementById( 'fsbo-agent-phone' );
+		if ( first ) {
+			first.focus();
+		}
+	}
+
+	/** Redraw after a change to the agent form. In the editor only its own area is redrawn, so typed input on the step stays. */
+	function agentRefresh() {
+		if ( state.agentRefresh ) {
+			state.agentRefresh();
+		} else {
+			render();
 		}
 	}
 
 	function closeAgentForm() {
 		state.agent.form = null;
-		render();
+		agentRefresh();
 	}
 
 	function snoozeOrDismiss( listing, action ) {
@@ -790,21 +803,25 @@
 		var v = form.values;
 		if ( ! v.consent ) {
 			form.error = 'Tick the box to share your details with an agent.';
-			render();
+			agentRefresh();
 			return;
 		}
 		form.busy = true;
 		form.error = '';
-		render();
+		agentRefresh();
 		api( 'POST', 'my/listings/' + listing.id + '/agent-request', { phone: v.phone, best_time: v.best_time, note: v.note, consent: true, trigger: form.trigger } ).then( function ( updated ) {
 			replaceListing( updated );
 			state.agent.done[ form.where ] = true;
 			state.agent.form = null;
-			render();
+			agentRefresh();
+			var thanks = document.getElementById( 'fsbo-agent-thanks-' + form.where );
+			if ( thanks ) {
+				thanks.focus();
+			}
 		} ).catch( function ( error ) {
 			form.busy = false;
 			form.error = error.message;
-			render();
+			agentRefresh();
 		} );
 	}
 
@@ -817,7 +834,8 @@
 		}
 		var v = form.values;
 		var children = [ h( 'h3', { class: 'fsbo-card-title' }, 'Talk to a listing agent' ) ];
-		if ( 'resources' === where && eligible.length > 1 ) {
+		// Banner buttons (no listing id in `where`) ask which listing.
+		if ( where.indexOf( ':' ) < 0 && eligible.length > 1 ) {
 			var options = {};
 			eligible.forEach( function ( item ) {
 				options[ item.id ] = listingName( item );
@@ -825,7 +843,7 @@
 			var pick = selectOf( 'fsbo-agent-listing', options, String( form.listingId ) );
 			pick.addEventListener( 'change', function () {
 				form.listingId = parseInt( pick.value, 10 );
-				render();
+				agentRefresh();
 			} );
 			children.push( field( 'Which listing?', 'fsbo-agent-listing', pick ) );
 		}
@@ -860,8 +878,8 @@
 		return h( 'div', { class: 'fsbo-card fsbo-agent-card fsbo-agent-open', id: 'fsbo-agent-' + where }, children );
 	}
 
-	function agentThanks() {
-		return h( 'div', { class: 'fsbo-card fsbo-agent-card', role: 'status' }, [
+	function agentThanks( where ) {
+		return h( 'div', { class: 'fsbo-card fsbo-agent-card', id: 'fsbo-agent-thanks-' + where, role: 'status', tabindex: '-1' }, [
 			h( 'h3', { class: 'fsbo-card-title' }, 'Request sent' ),
 			h( 'p', { class: 'fsbo-agent-thanks' }, 'Thanks. An agent will reach out within one business day.' )
 		] );
@@ -908,7 +926,7 @@
 					out.push( open );
 				}
 			} else if ( state.agent.done[ where ] ) {
-				out.push( agentThanks() );
+				out.push( agentThanks( where ) );
 			} else if ( listing.own !== false && listing.agent && listing.agent.card && ! ( listing.activity && listing.activity.open_offer ) ) {
 				out.push( agentCardFor( listing ) );
 			}
@@ -930,7 +948,7 @@
 					out.push( open );
 				}
 			} else if ( state.agent.done[ where ] ) {
-				out.push( agentThanks() );
+				out.push( agentThanks( where ) );
 			} else if ( listing.own !== false && listing.agent && listing.agent.market ) {
 				out.push( marketCard( listing, listing.agent.market ) );
 			}
@@ -978,24 +996,62 @@
 		openAgentForm( 'market:' + listing.id, listing, trigger );
 	}
 
-	/** "Get help from a listing agent": a link that opens the form in place, for any listing that isn't sold. */
-	function agentLink( where ) {
+	/** The listings a button speaks for: one for "listing:ID" and "editor:ID", all of them for a view's banner. */
+	function agentListings( where ) {
+		var at = where.indexOf( ':' );
+		return at < 0 ? state.listings : state.listings.filter( function ( item ) {
+			return String( item.id ) === where.slice( at + 1 );
+		} );
+	}
+
+	/** "Talk to an agent" for a row, banner or the editor's top bar; the "request sent" note once asked; else null. */
+	function agentHeadButton( where, onOpen ) {
+		var spot = agentOn() ? A.agentSpot( agentListings( where ) ) : null;
+		if ( ! spot ) {
+			return null;
+		}
+		if ( 'note' === spot.type ) {
+			return h( 'p', { class: 'fsbo-agent-note' }, A.sentNote( spot.ts ) );
+		}
+		var open = !! state.agent.form && state.agent.form.where === where;
+		return h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-primary fsbo-agent-ask', 'aria-expanded': open ? 'true' : 'false', onclick: onOpen || function () { openAgentForm( where, spot.eligible[ 0 ] ); } }, 'Talk to an agent' );
+	}
+
+	/** The open form, or the thanks after sending it, for a button's `where`. */
+	function agentSlot( where ) {
 		if ( ! agentOn() ) {
 			return null;
 		}
-		if ( state.agent.form && state.agent.form.where === where ) {
-			return agentForm( where );
+		var form = state.agent.form;
+		if ( form && form.where === where ) {
+			var ids = agentListings( where ).filter( function ( item ) {
+				return item.own !== false && item.agent && item.agent.can_request;
+			} ).map( function ( item ) {
+				return item.id;
+			} );
+			if ( ids.length ) {
+				// The chosen listing may have been asked about from somewhere else since.
+				if ( ids.indexOf( form.listingId ) < 0 ) {
+					form.listingId = ids[ 0 ];
+				}
+				return agentForm( where );
+			}
 		}
-		var eligible = 0 === where.indexOf( 'listing:' ) ? agentEligible().filter( function ( item ) {
-			return 'listing:' + item.id === where;
-		} ) : agentEligible();
-		var thanks = state.agent.done[ where ] ? h( 'p', { class: 'fsbo-agent-thanks', role: 'status' }, 'Thanks. An agent will reach out within one business day.' ) : null;
-		if ( ! eligible.length ) {
-			return thanks;
-		}
-		return h( 'div', { class: 'fsbo-agent-linkwrap' }, [ thanks, h( 'p', { class: 'fsbo-agent-link' }, h( 'button', { type: 'button', class: 'fsbo-linkbutton', onclick: function () { openAgentForm( where, eligible[ 0 ] ); } }, 'Get help from a listing agent' ) ) ] );
+		return state.agent.done[ where ] ? agentThanks( where ) : null;
 	}
 
+	/** A view's blue banner: title, the agent button and the view's own action, with the agent form underneath. */
+	function dashHead( wrap, where, title, sub, action ) {
+		var actions = [ agentHeadButton( where ), action ].filter( Boolean );
+		wrap.appendChild( h( 'div', { class: 'fsbo-dash-head' }, [
+			h( 'div', null, [ h( 'h2', { class: 'fsbo-dash-title' }, title ), h( 'p', { class: 'fsbo-dash-sub' }, sub ) ] ),
+			actions.length ? h( 'div', { class: 'fsbo-dash-actions' }, actions ) : null
+		] ) );
+		var slot = agentSlot( where );
+		if ( slot ) {
+			wrap.appendChild( slot );
+		}
+	}
 
 	/* ---------- Import from the seller's own Zillow listing (0.12.0) ---------- */
 
@@ -1696,16 +1752,33 @@
 			}
 		}
 
+		// Why "Talk to an agent" couldn't save first; shown under the top bar, where the seller pressed.
+		var agentError = '';
+
+		function showAgentError( message, field ) {
+			status.textContent = '';
+			status.className = 'fsbo-form-status';
+			var input = field && document.getElementById( 'fsbo-f-' + field );
+			if ( input ) {
+				input.setAttribute( 'aria-invalid', 'true' );
+			}
+			agentError = message;
+			if ( state.agentRefresh ) {
+				state.agentRefresh();
+			}
+		}
+
 		/**
 		 * Save this step's fields, then go to step `to` (null = back to the list).
 		 * Back, "finish later" and rail jumps (`skipChecks`) save without the required-field check.
+		 * `to` = 'agent' saves the same way, stays on the step and opens the agent form.
 		 */
 		function save( to, skipChecks ) {
 			if ( busy ) {
 				return;
 			}
 			if ( state.uploading ) {
-				showError( 'Wait for the photos to finish uploading.' );
+				( 'agent' === to ? showAgentError : showError )( 'Wait for the photos to finish uploading.' );
 				return;
 			}
 			if ( to === index ) {
@@ -1752,6 +1825,10 @@
 						state.editing = updated.id;
 					}
 				}
+				if ( 'agent' === to ) {
+					openAgentForm( 'editor:' + listing.id, findListing( listing.id ), 'link' );
+					return;
+				}
 				if ( null === to ) {
 					if ( leaveForeign( listing ) ) {
 						return;
@@ -1775,6 +1852,10 @@
 			( listing.id ? api( 'PATCH', 'my/listings/' + listing.id, payload ) : api( 'POST', 'my/listings', payload ) ).then( done ).catch( function ( error ) {
 				lockNav( false );
 				var fields = error.data && error.data.data && error.data.data.fields ? Object.keys( error.data.data.fields ) : [];
+				if ( 'agent' === to ) {
+					showAgentError( error.message, fields[ 0 ] );
+					return;
+				}
 				showError( error.message, fields[ 0 ] );
 				if ( leaving ) {
 					// Never trap the seller on a step the server will not accept.
@@ -1790,7 +1871,49 @@
 		} );
 		panel.appendChild( form );
 
-		var top = h( 'p', { class: 'fsbo-wizard-top' }, h( 'button', { type: 'button', class: 'fsbo-linkbutton', onclick: function () { save( null, true ); } }, false === listing.own && cfg.reviewUrl ? '← Back to Review' : '← My listings' ) );
+		var top = h( 'div', { class: 'fsbo-wizard-top' }, h( 'button', { type: 'button', class: 'fsbo-linkbutton', onclick: function () { save( null, true ); } }, false === listing.own && cfg.reviewUrl ? '← Back to Review' : '← My listings' ) );
+		var agentBar = top;
+		var agentArea = h( 'div', null, agentBar );
+		if ( listing.id && false !== listing.own ) {
+			// Redrawn on its own after the form changes, so the step's typed input isn't rebuilt.
+			var fillAgent = function () {
+				var focusId = document.activeElement && document.activeElement.id;
+				var where = 'editor:' + listing.id;
+				var ask = agentHeadButton( where, function () {
+					agentError = '';
+					save( 'agent', true );
+				} );
+				var slot = agentSlot( where );
+				var failed = null;
+				if ( ask && agentError && ! ( state.agent.form && state.agent.form.where === where ) ) {
+					failed = h( 'p', { class: 'fsbo-notice fsbo-notice-error', role: 'alert' }, [ agentError + ' ', h( 'button', { type: 'button', class: 'fsbo-linkbutton', onclick: function () {
+						agentError = '';
+						openAgentForm( where, findListing( listing.id ), 'link', agentRefresh );
+					} }, 'Talk to an agent without saving' ) ] );
+				}
+				while ( agentBar.childNodes.length > 1 ) {
+					agentBar.removeChild( agentBar.lastChild );
+				}
+				if ( ask ) {
+					agentBar.appendChild( ask );
+				}
+				agentArea.textContent = '';
+				agentArea.appendChild( agentBar );
+				if ( failed ) {
+					agentArea.appendChild( failed );
+				}
+				if ( slot ) {
+					agentArea.appendChild( slot );
+				}
+				var again = focusId && document.getElementById( focusId );
+				if ( again ) {
+					again.focus();
+				}
+			};
+			fillAgent();
+			state.agentRefresh = fillAgent;
+		}
+		top = agentArea;
 		if ( false === listing.own ) {
 			top = h( 'div', null, [ top, h( 'p', { class: 'fsbo-notice fsbo-notice-ok fsbo-admin-edit', role: 'note' }, [
 				h( 'strong', null, 'Editing as the site admin. ' ),
@@ -2559,13 +2682,8 @@
 	function renderOverview() {
 		var wrap = h( 'div', { class: 'fsbo-dash-body fsbo-overview' } );
 		var listing = featuredListing();
-		wrap.appendChild( h( 'div', { class: 'fsbo-dash-head' }, [
-			h( 'div', null, [
-				h( 'h2', { class: 'fsbo-dash-title' }, cfg.firstName ? 'Hi, ' + cfg.firstName : 'Your dashboard' ),
-				h( 'p', { class: 'fsbo-dash-sub' }, state.loaded ? statusLine( listing ) : 'Loading…' )
-			] ),
-			h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-secondary', onclick: newListing }, state.listings.length ? '+ List another home' : 'List a home' )
-		] ) );
+		dashHead( wrap, 'overview', cfg.firstName ? 'Hi, ' + cfg.firstName : 'Your dashboard', state.loaded ? statusLine( listing ) : 'Loading…',
+			h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-secondary', onclick: newListing }, state.listings.length ? '+ List another home' : 'List a home' ) );
 		if ( ! state.loaded ) {
 			return wrap;
 		}
@@ -2831,14 +2949,8 @@
 
 	function renderResources() {
 		var wrap = h( 'div', { class: 'fsbo-dash-body' } );
-		wrap.appendChild( h( 'div', { class: 'fsbo-dash-head' }, [
-			h( 'div', null, [ h( 'h2', { class: 'fsbo-dash-title' }, 'Seller resources' ), h( 'p', { class: 'fsbo-dash-sub' }, 'Guides, checklists and a calculator for selling your own home, start to finish.' ) ] ),
-			cfg.resourcesUrl ? h( 'a', { class: 'fsbo-button fsbo-button-secondary', href: cfg.resourcesUrl }, 'All guides' ) : null
-		] ) );
-		var helpLink = agentLink( 'resources' );
-		if ( helpLink ) {
-			wrap.appendChild( helpLink );
-		}
+		dashHead( wrap, 'resources', 'Seller resources', 'Guides, checklists and a calculator for selling your own home, start to finish.',
+			cfg.resourcesUrl ? h( 'a', { class: 'fsbo-button fsbo-button-secondary', href: cfg.resourcesUrl }, 'All guides' ) : null );
 		var local = cityResources();
 		if ( local ) {
 			wrap.appendChild( local );
@@ -3023,10 +3135,8 @@
 
 	function renderNews() {
 		var wrap = h( 'div', { class: 'fsbo-dash-body fsbo-paperwork fsbo-newspage' } );
-		wrap.appendChild( h( 'div', { class: 'fsbo-dash-head' }, [
-			h( 'div', null, [ h( 'h2', { class: 'fsbo-dash-title' }, 'Real estate news' ), h( 'p', { class: 'fsbo-dash-sub' }, 'What\u2019s happening in housing, from the national picture to your own city, and what it means if you\u2019re selling.' ) ] ),
-			cfg.newsUrl ? h( 'a', { class: 'fsbo-button fsbo-button-secondary', href: cfg.newsUrl }, 'All news' ) : null
-		] ) );
+		dashHead( wrap, 'news', 'Real estate news', 'What\u2019s happening in housing, from the national picture to your own city, and what it means if you\u2019re selling.',
+			cfg.newsUrl ? h( 'a', { class: 'fsbo-button fsbo-button-secondary', href: cfg.newsUrl }, 'All news' ) : null );
 
 		var names = cfg.newsScopes || {};
 		var items = cfg.news || [];
@@ -3380,7 +3490,7 @@
 		var listing = checkListing();
 		var ready = listing && cs.loaded === listing.id;
 
-		wrap.appendChild( h( 'div', { class: 'fsbo-dash-head' }, h( 'div', null, [ h( 'h2', { class: 'fsbo-dash-title' }, meta.title ), h( 'p', { class: 'fsbo-dash-sub' }, meta.sub ) ] ) ) );
+		dashHead( wrap, key, meta.title, meta.sub );
 		if ( guide.intro ) {
 			wrap.appendChild( h( 'p', null, guide.intro ) );
 		}
@@ -3523,7 +3633,7 @@
 
 	function renderInbox() {
 		var wrap = h( 'div', { class: 'fsbo-dash-body' } );
-		wrap.appendChild( h( 'div', { class: 'fsbo-dash-head' }, h( 'div', null, [ h( 'h2', { class: 'fsbo-dash-title' }, 'Inbox' ), h( 'p', { class: 'fsbo-dash-sub' }, 'Buyers message you through the site. Your email and phone stay private.' ) ] ) ) );
+		dashHead( wrap, 'inbox', 'Inbox', 'Buyers message you through the site. Your email and phone stay private.' );
 		if ( ! state.threads.length ) {
 			wrap.appendChild( h( 'p', { class: 'fsbo-empty' }, 'No messages yet. Buyers write to you from your listing page; replies arrive here and by email.' ) );
 			wrap.appendChild( scamNote() );

@@ -121,6 +121,7 @@ jobs:
             echo "### $t"
             php "$t"
           done
+          node tests/activity_test.js
 
       - name: Build the ZIP
         run: |

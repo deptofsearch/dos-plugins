@@ -2,6 +2,16 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.41.0
+
+- **"Talk to an agent" is now a button, and it follows the seller around the dashboard.** It sits to
+  the right of each listing in My listings, in the blue banner on every dashboard page, and at the
+  top of the listing editor on each step (saving what's typed first). It replaces the old "Get help
+  from a listing agent" text link. With more than one listing, the form asks which one.
+- **After a request, a short note says when it was sent**, in place of the button, for the next
+  30 days. Sellers with no listings, or only sold ones, don't see either. The Overview's 30-day and
+  market cards are unchanged.
+
 ## 0.40.0
 
 - **A seller can ask for a listing agent at any point, not only once live.** The "Get help from a

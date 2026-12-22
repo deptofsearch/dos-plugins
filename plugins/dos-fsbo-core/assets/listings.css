@@ -3915,8 +3915,70 @@ body.fsbo-full-width #content {
 	font-size: 0.85em;
 }
 
-.fsbo-dashboard .fsbo-agent-link,
-.fsbo-dashboard .fsbo-agent-linkwrap > p {
+.fsbo-dashboard .fsbo-dash-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6em;
+}
+
+.fsbo-dashboard .fsbo-dash-actions .fsbo-button {
+	margin: 0;
+}
+
+.fsbo-dashboard .fsbo-agent-note {
+	max-width: 18em;
+	margin: 0;
+	font-size: 0.9em;
+	font-weight: 600;
+}
+
+/* The row's button sits to the right of the listing details. */
+.fsbo-dashboard .fsbo-dash-row.fsbo-has-agent {
+	grid-template-columns: 96px minmax(0, 1fr) auto;
+}
+
+.fsbo-dashboard .fsbo-row-agent {
+	align-self: center;
+	justify-self: end;
+}
+
+.fsbo-dashboard .fsbo-row-agent .fsbo-button {
+	margin: 0;
+}
+
+.fsbo-dashboard .fsbo-row-agent .fsbo-agent-note {
+	color: var(--fsbo-d-muted);
+}
+
+@container (max-width: 600px) {
+	.fsbo-dashboard .fsbo-dash-row.fsbo-has-agent {
+		grid-template-columns: 96px minmax(0, 1fr);
+	}
+
+	.fsbo-dashboard .fsbo-row-agent {
+		grid-column: 1 / -1;
+		justify-self: stretch;
+	}
+
+	.fsbo-dashboard .fsbo-row-agent .fsbo-button {
+		width: 100%;
+	}
+
+	.fsbo-dashboard .fsbo-row-agent .fsbo-agent-note {
+		max-width: none;
+	}
+}
+
+.fsbo-dashboard .fsbo-wizard-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.6em;
+}
+
+.fsbo-dashboard .fsbo-wizard-top .fsbo-button {
 	margin: 0;
 }
 
@@ -4841,6 +4903,9 @@ label.fsbo-paper-title {
 
 :is(#content, html) .fsbo-dashboard .fsbo-dash-head .fsbo-dash-sub {
 	color: rgba(255, 255, 255, 0.85);
+}
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head .fsbo-agent-note {
+	color: #fff;
 }
 
 /* On the navy band the main button turns site orange, and outline buttons turn white. */

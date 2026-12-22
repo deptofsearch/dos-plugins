@@ -94,6 +94,36 @@
 		return text + ' Want an agent’s take on your price?';
 	}
 
+	/**
+	 * What stands in the "Talk to an agent" spot for a set of listings: the button when any can be asked
+	 * about, else a note for the latest request, else null. Sold listings count for neither. The server's
+	 * can_request holds the 30-day rule, so there is no clock check here.
+	 */
+	function agentSpot( listings ) {
+		var eligible = [];
+		var last = 0;
+		( listings || [] ).forEach( function ( listing ) {
+			var agent = listing.agent;
+			if ( ! agent || false === listing.own || 'fsbo_sold' === listing.status ) {
+				return;
+			}
+			if ( agent.can_request ) {
+				eligible.push( listing );
+			} else {
+				last = Math.max( last, agent.last_request_ts || 0 );
+			}
+		} );
+		if ( eligible.length ) {
+			return { type: 'button', eligible: eligible };
+		}
+		return last ? { type: 'note', ts: last } : null;
+	}
+
+	/** A Unix time (seconds) as "Nov 17" in the seller's own time zone. */
+	function sentNote( ts ) {
+		return 'Agent request sent ' + new Date( ts * 1000 ).toLocaleDateString( 'en-US', { month: 'short', day: 'numeric' } ) + '. An agent will reach out.';
+	}
+
 	/** Showings, groups and offers summed over listings, for the overview tiles. */
 	function sumActivity( listings ) {
 		var out = { showings: 0, groups: 0, offers: 0, highest_offer: null };
@@ -112,7 +142,7 @@
 		return out;
 	}
 
-	var api = { plural: plural, money: money, totalsLine: totalsLine, daysSince: daysSince, fmtDate: fmtDate, entryLabel: entryLabel, checkinDue: checkinDue, agentFacts: agentFacts, marketText: marketText, sumActivity: sumActivity };
+	var api = { plural: plural, money: money, totalsLine: totalsLine, daysSince: daysSince, fmtDate: fmtDate, entryLabel: entryLabel, checkinDue: checkinDue, agentFacts: agentFacts, marketText: marketText, agentSpot: agentSpot, sentNote: sentNote, sumActivity: sumActivity };
 
 	if ( typeof module !== 'undefined' && module.exports ) {
 		module.exports = api;

@@ -1,6 +1,6 @@
 # FSBO agent requests: always available, plus market prompts (FSBO Core 0.40.0)
 
-Status: **draft for approval.** Nothing here is built or released yet.
+Status: **approved 2026-12-21 with the recommended choices** (1a: "came off the market"; every status but sold; market prompts on drafts and listings in review, dashboard only).
 
 ## What changes for a seller
 

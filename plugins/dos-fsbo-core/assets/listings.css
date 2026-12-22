@@ -4009,6 +4009,60 @@ body.fsbo-full-width #content {
 	margin: 0 0 0.9em;
 }
 
+/* The market summary on the 30-day card (0.43.0). */
+.fsbo-dashboard .fsbo-mkt {
+	margin: 0 0 0.9em;
+}
+
+.fsbo-dashboard .fsbo-mkt-title {
+	margin: 0 0 0.5em;
+	font-size: 1em;
+}
+
+.fsbo-dashboard .fsbo-mkt-tiles {
+	display: grid;
+	gap: 0.6em;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin: 0 0 0.7em;
+	padding: 0;
+	list-style: none;
+}
+
+.fsbo-dashboard .fsbo-mkt-tiles li {
+	margin: 0;
+	padding: 0.6em 0.7em;
+	border: 1px solid var(--fsbo-d-cream-line);
+	border-radius: 8px;
+	background: var(--fsbo-d-card);
+	overflow-wrap: anywhere;
+}
+
+.fsbo-dashboard .fsbo-mkt-tiles b {
+	display: block;
+	font-size: 1.3em;
+}
+
+.fsbo-dashboard .fsbo-mkt-tiles span,
+.fsbo-dashboard .fsbo-mkt-note {
+	color: var(--fsbo-d-muted);
+	font-size: 0.85em;
+}
+
+.fsbo-dashboard .fsbo-mkt-sold {
+	margin: 0 0 0.5em;
+	font-weight: 600;
+}
+
+.fsbo-dashboard .fsbo-mkt-note {
+	margin: 0;
+}
+
+@media (min-width: 641px) {
+	.fsbo-dashboard .fsbo-mkt-tiles {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
 .fsbo-dashboard .fsbo-agent-sum {
 	display: grid;
 	gap: 0.4em 1em;

@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Messages {
 
-	const DB_VERSION = '7';
+	const DB_VERSION = '8';
 
 	public static function hooks() {
 		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade' ) );

@@ -174,7 +174,7 @@ final class Accounts {
 	 */
 	public static function agent_args( array $source ) {
 		$out = array();
-		if ( isset( $source['fsbo_agent'] ) && in_array( $source['fsbo_agent'], array( 'market_new', 'market_gone', 'link' ), true ) ) {
+		if ( isset( $source['fsbo_agent'] ) && in_array( $source['fsbo_agent'], array( 'market_new', 'market_gone', 'link', 'email_30_day' ), true ) ) {
 			$out['fsbo_agent'] = $source['fsbo_agent'];
 		}
 		if ( isset( $source['fsbo_for'] ) && is_scalar( $source['fsbo_for'] ) && preg_match( '/^[1-9][0-9]{0,17}$/D', (string) $source['fsbo_for'] ) ) {

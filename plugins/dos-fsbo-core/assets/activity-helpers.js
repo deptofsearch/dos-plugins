@@ -72,6 +72,73 @@
 		return plural( daysSince( listing.live_since_ts || nowSec, nowSec ), 'day', 'days' ) + ' live · ' + plural( listing.views || 0, 'view', 'views' ) + ' · ' + plural( activity.showings || 0, 'showing', 'showings' ) + ' logged';
 	}
 
+	/* The 30-day card's market summary (agent.summary). Competition in PHP words the email the same way. */
+
+	function summaryHeading( s ) {
+		// With recent sales only, there is nothing "for sale this week" to name.
+		if ( ! has( s.total ) ) {
+			return 'The market in ' + s.zip;
+		}
+		return ( 'zip' === s.basis ? 'Homes for sale in ' : 'Homes like yours in ' ) + s.zip + ' this week';
+	}
+
+	function has( value ) {
+		return null !== value && undefined !== value;
+	}
+
+	/** Up to four { value, label } tiles, only for numbers there are. */
+	function summaryTiles( s ) {
+		var tiles = [];
+		if ( has( s.total ) ) {
+			var label = 'for sale';
+			if ( has( s.monthAgo ) ) {
+				label += s.total === s.monthAgo ? ', same as a month ago' : ', ' + ( s.total > s.monthAgo ? 'up' : 'down' ) + ' from ' + s.monthAgo + ' a month ago';
+			}
+			tiles.push( { value: String( s.total ), label: label } );
+		}
+		if ( has( s.medianPrice ) ) {
+			tiles.push( { value: money( s.medianPrice ), label: 'median asking' + ( s.price ? ' · yours ' + money( s.price ) : '' ) } );
+		}
+		if ( has( s.medianDays ) ) {
+			tiles.push( { value: plural( s.medianDays, 'day', 'days' ), label: 'median listed' + ( has( s.daysLive ) ? ' · yours ' + s.daysLive : '' ) } );
+		}
+		if ( s.cutsThisWeek > 0 ) {
+			tiles.push( { value: String( s.cutsThisWeek ), label: 1 === s.cutsThisWeek ? 'price cut this week' : 'price cuts this week' } );
+		}
+		return tiles;
+	}
+
+	/** The sentence about recent sales, or '' with none. */
+	function soldLine( s ) {
+		var sold = s.sold;
+		if ( ! sold || ! sold.count ) {
+			return '';
+		}
+		var line = plural( sold.count, 'home', 'homes' ) + ( 'zip' === sold.basis ? '' : ' like yours' ) + ' sold in ' + s.zip + ' in the last 30 days';
+		if ( has( sold.medianPrice ) ) {
+			line += ', at a median ' + money( sold.medianPrice );
+		}
+		if ( has( sold.medianDays ) ) {
+			line += ', ' + plural( sold.medianDays, 'day', 'days' ) + ' on market';
+		}
+		return line + '.';
+	}
+
+	function summaryNote( s ) {
+		var parts = [];
+		var similar = 'similar' === s.basis || !! ( s.sold && 'similar' === s.sold.basis );
+		if ( s.similarText ) {
+			parts.push( ( similar ? 'Similar means ' : 'Showing ' ) + s.similarText + '.' );
+		}
+		if ( s.checkedAt ) {
+			parts.push( 'Checked ' + s.checkedAt + '.' );
+		}
+		if ( soldLine( s ) ) {
+			parts.push( 'Recent sales are recorded late, so the last couple of weeks can run low.' );
+		}
+		return parts.join( ' ' );
+	}
+
 	/** The market card's sentence, from owner_view's agent.market. "Came off the market", as the check can't tell why. */
 	function marketText( market ) {
 		if ( 'gone' === market.type ) {
@@ -157,7 +224,7 @@
 		return out;
 	}
 
-	var api = { plural: plural, money: money, totalsLine: totalsLine, daysSince: daysSince, fmtDate: fmtDate, entryLabel: entryLabel, checkinDue: checkinDue, agentFacts: agentFacts, marketText: marketText, agentSpot: agentSpot, sellerSpot: sellerSpot, sentNote: sentNote, sumActivity: sumActivity };
+	var api = { plural: plural, money: money, totalsLine: totalsLine, daysSince: daysSince, fmtDate: fmtDate, entryLabel: entryLabel, checkinDue: checkinDue, agentFacts: agentFacts, summaryHeading: summaryHeading, summaryTiles: summaryTiles, soldLine: soldLine, summaryNote: summaryNote, marketText: marketText, agentSpot: agentSpot, sellerSpot: sellerSpot, sentNote: sentNote, sumActivity: sumActivity };
 
 	if ( typeof module !== 'undefined' && module.exports ) {
 		module.exports = api;

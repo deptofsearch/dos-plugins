@@ -1,6 +1,6 @@
 <?php
 /**
- * FSBO Core 0.39.0: an agent request is also queued with DoS Leads when it is active. Without it nothing
+ * FSBO Core 0.40.0: an agent request is also queued with DoS Leads when it is active. Without it nothing
  * changes; with it, one lead under the request's own UUID, and the 15-minute retry queues nothing.
  */
 
@@ -56,6 +56,8 @@ namespace {
 namespace FSBO {
 	class Data_Model {
 		const POST_TYPE = 'fsbo_listing';
+		const ST_SOLD   = 'fsbo_sold';
+		const ST_AWAITING = 'fsbo_awaiting_payment';
 		public static function live_statuses() { return array( 'publish' ); }
 		public static function statuses() { return array( 'publish' => array( 'label' => 'Live' ) ); }
 	}
@@ -124,6 +126,8 @@ namespace FSBO {
 		'intent and context',
 		'sell' === $data['intent'] && array(
 			'listing_id'  => 7,
+			'listing_status' => 'publish',
+			'trigger'     => 'link',
 			'city'        => 'Springfield',
 			'state'       => 'WA',
 			'price'       => 450000,
@@ -138,7 +142,7 @@ namespace FSBO {
 		) === $data['context']
 	);
 	check( 'no activity notes', false === strpos( json_encode( $data ), 'PRIVATE-NOTE' ) );
-	check( 'no listing URL (slugs carry the street address)', false === strpos( json_encode( $data ), 'example.com/homes' ) );
+	check( 'no listing URL (slugs carry the street address)', false === strpos( json_encode( $data ), 'example.com\\/homes' ) );
 	check( 'email unchanged', $without === $GLOBALS['mail'] );
 	check( 'stored request unchanged in shape', array_keys( $stored[0] ) === array_keys( Agent_Requests::requests( 7 )[0] ) );
 

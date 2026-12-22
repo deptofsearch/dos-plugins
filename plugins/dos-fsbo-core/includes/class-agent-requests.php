@@ -19,6 +19,12 @@ final class Agent_Requests {
 	const REQUESTS_META      = '_fsbo_agent_requests';
 	const SNOOZE_META        = '_fsbo_agent_snooze_until';
 	const DISMISS_META       = '_fsbo_agent_dismissed';
+	/** The week (Monday, Y-m-d) whose market prompt the seller put away with "Not now". */
+	const MARKET_HIDDEN_META = '_fsbo_market_hidden';
+	/** A market prompt goes stale after this many days, if no later check replaces it. */
+	const MARKET_DAYS        = 8;
+	/** What led to a request; anything else is recorded as the first. */
+	const TRIGGERS           = array( 'link', 'card_30_day', 'market_new', 'market_gone' );
 	const KEEP               = 10;
 	const RETRY_HOOK         = 'fsbo_agent_request_retry';
 	const BEST_TIMES         = array( 'morning', 'afternoon', 'evening' );
@@ -96,14 +102,26 @@ final class Agent_Requests {
 		update_post_meta( (int) $listing_id, self::REQUESTS_META, array_slice( array_values( $list ), -self::KEEP ) );
 	}
 
+	/** When the listing went live: the publish time, else the first approval. 0 when neither is a believable date. */
+	private static function live_since( $post ) {
+		$ts = (int) get_post_time( 'U', true, $post );
+		if ( $ts < 946684800 ) {
+			// A missing post date reads as 0 or earlier, which would count decades of days.
+			$ts = (int) get_post_meta( $post->ID, Activity::FIRST_LIVE, true );
+		}
+		return $ts >= 946684800 ? $ts : 0;
+	}
+
 	public static function days_live( $post ) {
-		return max( 0, (int) floor( ( time() - (int) get_post_time( 'U', true, $post ) ) / DAY_IN_SECONDS ) );
+		$since = self::live_since( $post );
+		return $since ? max( 0, (int) floor( ( time() - $since ) / DAY_IN_SECONDS ) ) : 0;
 	}
 
 	/* ---------- Eligibility ---------- */
 
 	/**
-	 * What owner_view reports: whether the card shows, whether the form may be opened, and the last request time.
+	 * What owner_view reports: whether the card shows, whether the form may be opened, the last request time and
+	 * this week's market prompt, if any.
 	 *
 	 * @param \WP_Post $post    Listing.
 	 * @param array    $summary Activity::summary() for the listing.
@@ -114,15 +132,17 @@ final class Agent_Requests {
 			'card'            => false,
 			'can_request'     => false,
 			'last_request_ts' => $last,
+			'market'          => null,
 		);
 		if ( ! self::enabled() || (int) $post->post_author !== get_current_user_id() ) {
 			return $out;
 		}
 		$limited = $last && time() - $last < self::LIMIT_DAYS * DAY_IN_SECONDS;
-		if ( $limited || ! in_array( $post->post_status, Data_Model::live_statuses(), true ) ) {
+		if ( $limited || Data_Model::ST_SOLD === $post->post_status ) {
 			return $out;
 		}
 		$out['can_request'] = true;
+		$out['market']      = self::market_for( $post, $summary );
 
 		$snooze = (int) get_post_meta( $post->ID, self::SNOOZE_META, true );
 		$out['card'] = 'publish' === $post->post_status
@@ -133,6 +153,40 @@ final class Agent_Requests {
 		return $out;
 	}
 
+	/**
+	 * The market prompt to show for a listing (dashboard card and weekly email), or null. The event comes from the
+	 * weekly competition check; it is held back after "Not now" or "Don't show again", within 30 days of a request,
+	 * while an offer is open, when the listing says too little to compare, and once it is no longer live or waiting
+	 * to be (under contract included).
+	 *
+	 * @param \WP_Post $post    Listing.
+	 * @param array    $summary Activity::summary() for the listing.
+	 * @return array|null type (new, gone or both), trigger, zip and the facts of one example home.
+	 */
+	public static function market_for( $post, array $summary ) {
+		$event = get_post_meta( $post->ID, Competition::MARKET_META, true );
+		if ( ! is_array( $event ) || ! self::enabled() || time() - (int) $event['ts'] > self::MARKET_DAYS * DAY_IN_SECONDS ) {
+			return null;
+		}
+		$last = self::last_request_ts( $post->ID );
+		if (
+			( $last && time() - $last < self::LIMIT_DAYS * DAY_IN_SECONDS )
+			|| ! empty( $summary['open_offer'] )
+			|| get_post_meta( $post->ID, self::DISMISS_META, true )
+			|| get_post_meta( $post->ID, self::MARKET_HIDDEN_META, true ) === $event['week']
+			|| ! in_array( $post->post_status, array( 'draft', 'pending', Data_Model::ST_AWAITING, 'publish' ), true )
+			|| ! Competition::comparable( $post->ID )
+			|| Competition::clean_zip( Repository::get_field( $post->ID, 'zip' ) ) !== $event['zip']
+		) {
+			return null;
+		}
+		return array(
+			'type'    => $event['type'],
+			'trigger' => 'gone' === $event['type'] ? 'market_gone' : 'market_new',
+			'zip'     => $event['zip'],
+		) + $event['home'];
+	}
+
 	/* ---------- REST ---------- */
 
 	private static function body( \WP_REST_Request $request ) {
@@ -140,7 +194,7 @@ final class Agent_Requests {
 		return is_array( $json ) ? $json : (array) $request->get_body_params();
 	}
 
-	/** POST my/listings/{id}/agent-card { action: snooze|dismiss } */
+	/** POST my/listings/{id}/agent-card { action: snooze|dismiss|market_later } */
 	public static function rest_card( \WP_REST_Request $request ) {
 		$post   = get_post( (int) $request['id'] );
 		if ( (int) $post->post_author !== get_current_user_id() ) {
@@ -151,8 +205,13 @@ final class Agent_Requests {
 			update_post_meta( $post->ID, self::SNOOZE_META, time() + self::LIMIT_DAYS * DAY_IN_SECONDS );
 		} elseif ( 'dismiss' === $action ) {
 			update_post_meta( $post->ID, self::DISMISS_META, 1 );
+		} elseif ( 'market_later' === $action ) {
+			$event = get_post_meta( $post->ID, Competition::MARKET_META, true );
+			if ( is_array( $event ) ) {
+				update_post_meta( $post->ID, self::MARKET_HIDDEN_META, $event['week'] );
+			}
 		} else {
-			return new \WP_Error( 'fsbo_bad_action', __( 'Action must be snooze or dismiss.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'fsbo_bad_action', __( 'Action must be snooze, dismiss or market_later.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
 		}
 		return rest_ensure_response( Repository::owner_view( get_post( $post->ID ) ) );
 	}
@@ -166,8 +225,8 @@ final class Agent_Requests {
 		if ( (int) $post->post_author !== get_current_user_id() ) {
 			return new \WP_Error( 'fsbo_forbidden', __( 'Only the seller can ask for help with a listing.', 'dos-fsbo-core' ), array( 'status' => 403 ) );
 		}
-		if ( ! in_array( $post->post_status, Data_Model::live_statuses(), true ) ) {
-			return new \WP_Error( 'fsbo_agent_status', __( 'You can ask for help while the listing is live or under contract.', 'dos-fsbo-core' ), array( 'status' => 409 ) );
+		if ( Data_Model::ST_SOLD === $post->post_status ) {
+			return new \WP_Error( 'fsbo_agent_status', __( 'This listing is marked sold, so there is nothing to ask an agent about.', 'dos-fsbo-core' ), array( 'status' => 409 ) );
 		}
 		$last = self::last_request_ts( $post->ID );
 		if ( $last && time() - $last < self::LIMIT_DAYS * DAY_IN_SECONDS ) {
@@ -195,6 +254,7 @@ final class Agent_Requests {
 		if ( mb_strlen( $note ) > 1000 ) {
 			return new \WP_Error( 'fsbo_bad_note', __( 'Keep the note to 1,000 characters.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
 		}
+		$trigger = isset( $input['trigger'] ) && in_array( $input['trigger'], self::TRIGGERS, true ) ? $input['trigger'] : self::TRIGGERS[0];
 		if ( ! Security::hit( 'agent_request:' . get_current_user_id(), 10, DAY_IN_SECONDS ) ) {
 			return new \WP_Error( 'fsbo_rate', __( 'Too many requests. Try again tomorrow.', 'dos-fsbo-core' ), array( 'status' => 429 ) );
 		}
@@ -211,6 +271,7 @@ final class Agent_Requests {
 			'phone'        => $phone,
 			'best_time'    => $best,
 			'note'         => $note,
+			'trigger'      => $trigger,
 			'consent'      => true,
 			'consent_text' => self::consent_text(),
 			'to'           => self::recipient(),
@@ -269,6 +330,8 @@ final class Agent_Requests {
 					'context'  => array(
 						// The listing ID, not its URL: listing slugs are built from the street address.
 						'listing_id'  => (int) $post->ID,
+						'listing_status' => $payload['listing_status'],
+						'trigger'     => $payload['trigger'],
 						'city'        => (string) Repository::get_field( $post->ID, 'city' ),
 						'state'       => (string) Repository::get_field( $post->ID, 'state' ),
 						'price'       => $payload['price'],
@@ -318,6 +381,7 @@ final class Agent_Requests {
 		$summary   = Activity::summary( $post->ID );
 		$statuses  = Data_Model::statuses();
 		$offers    = array();
+		$live      = in_array( $post->post_status, Data_Model::live_statuses(), true );
 		foreach ( Activity::entries( $post->ID ) as $row ) {
 			if ( 'offer' === $row['type'] ) {
 				// No notes: they are the seller's private remarks.
@@ -337,9 +401,12 @@ final class Agent_Requests {
 			'note'         => $entry['note'],
 			'address'      => Repository::address_text( $post->ID ),
 			'price'        => (int) Repository::get_field( $post->ID, 'price' ),
-			'listing_url'  => get_permalink( $post ),
+			// Only a live or under-contract listing has a public page.
+			'listing_url'  => $live ? get_permalink( $post ) : '',
 			'status'       => isset( $statuses[ $post->post_status ] ) ? $statuses[ $post->post_status ]['label'] : $post->post_status,
-			'days_live'    => self::days_live( $post ),
+			'listing_status' => $post->post_status,
+			'trigger'      => isset( $entry['trigger'] ) ? $entry['trigger'] : self::TRIGGERS[0],
+			'days_live'    => $live ? self::days_live( $post ) : 0,
 			'views'        => (int) get_post_meta( $post->ID, Repository::VIEWS_TOTAL, true ),
 			'views_7d'     => Repository::views_last_days( $post->ID, 7 ),
 			'threads'      => Messages::count_for_listing( $post->ID ),
@@ -355,6 +422,33 @@ final class Agent_Requests {
 		return trim( preg_replace( '/[\r\n"<>,]+/', ' ', (string) $name ) );
 	}
 
+	/** The email's "How they asked" wording for a trigger. */
+	private static function trigger_label( $trigger ) {
+		$labels = array(
+			'link'        => __( 'Asked from the dashboard', 'dos-fsbo-core' ),
+			'card_30_day' => __( '30-day prompt', 'dos-fsbo-core' ),
+			'market_new'  => __( 'New home like theirs on the market', 'dos-fsbo-core' ),
+			'market_gone' => __( 'Home like theirs came off the market', 'dos-fsbo-core' ),
+		);
+		return isset( $labels[ $trigger ] ) ? $labels[ $trigger ] : $labels['link'];
+	}
+
+	/** "Status: Live, 40 days live", or what a listing that isn't live is instead. */
+	private static function status_line( $post, array $payload ) {
+		if ( in_array( $payload['listing_status'], Data_Model::live_statuses(), true ) ) {
+			return self::live_since( $post )
+				/* translators: 1: status, 2: number of days. */
+				? sprintf( __( 'Status: %1$s, %2$d days live', 'dos-fsbo-core' ), $payload['status'], $payload['days_live'] )
+				/* translators: %s: status. */
+				: sprintf( __( 'Status: %s', 'dos-fsbo-core' ), $payload['status'] );
+		}
+		return in_array( $payload['listing_status'], array( 'draft', 'pending', Data_Model::ST_AWAITING ), true )
+			/* translators: %s: status. */
+			? sprintf( __( 'Status: %s (not live yet)', 'dos-fsbo-core' ), $payload['status'] )
+			/* translators: %s: status. */
+			: sprintf( __( 'Status: %s (not live)', 'dos-fsbo-core' ), $payload['status'] );
+	}
+
 	private static function send_email( $post, array $entry, array $payload ) {
 		$lines = array(
 			__( 'A seller asked to talk to a listing agent.', 'dos-fsbo-core' ),
@@ -367,15 +461,21 @@ final class Agent_Requests {
 		if ( '' !== $payload['note'] ) {
 			$lines[] = __( 'Note:', 'dos-fsbo-core' ) . ' ' . $payload['note'];
 		}
+		$lines[] = __( 'How they asked:', 'dos-fsbo-core' ) . ' ' . self::trigger_label( $payload['trigger'] );
+		$lines[] = '';
+		if ( '' !== $payload['address'] ) {
+			$lines[] = __( 'Address:', 'dos-fsbo-core' ) . ' ' . $payload['address'];
+		}
+		if ( $payload['price'] > 0 ) {
+			$lines[] = __( 'Asking price:', 'dos-fsbo-core' ) . ' $' . number_format_i18n( $payload['price'] );
+		}
+		if ( $payload['listing_url'] ) {
+			$lines[] = __( 'Listing:', 'dos-fsbo-core' ) . ' ' . $payload['listing_url'];
+		}
 		$lines = array_merge(
 			$lines,
 			array(
-				'',
-				__( 'Address:', 'dos-fsbo-core' ) . ' ' . $payload['address'],
-				__( 'Asking price:', 'dos-fsbo-core' ) . ' $' . number_format_i18n( $payload['price'] ),
-				__( 'Listing:', 'dos-fsbo-core' ) . ' ' . $payload['listing_url'],
-				/* translators: 1: status, 2: number of days. */
-				sprintf( __( 'Status: %1$s, %2$d days live', 'dos-fsbo-core' ), $payload['status'], $payload['days_live'] ),
+				self::status_line( $post, $payload ),
 				/* translators: 1: total views, 2: views in the last 7 days. */
 				sprintf( __( 'Views: %1$d (%2$d in the last 7 days)', 'dos-fsbo-core' ), $payload['views'], $payload['views_7d'] ),
 				__( 'Buyer message threads:', 'dos-fsbo-core' ) . ' ' . $payload['threads'],
@@ -395,7 +495,13 @@ final class Agent_Requests {
 			$name      = self::header_name( $payload['seller_name'] );
 			$headers[] = 'Reply-To: ' . ( '' !== $name ? $name . ' <' . $payload['seller_email'] . '>' : $payload['seller_email'] );
 		}
-		return Mailer::send( $entry['to'], /* translators: %s: address. */ sprintf( __( 'Listing agent request: %s', 'dos-fsbo-core' ), $payload['address'] ), $lines, $headers );
+		$subject = $payload['address'];
+		if ( '' === $subject ) {
+			$title   = isset( $post->post_title ) ? htmlspecialchars_decode( $post->post_title, ENT_QUOTES ) : '';
+			/* translators: %d: listing ID. */
+			$subject = '' !== $title ? $title : sprintf( __( 'listing #%d', 'dos-fsbo-core' ), $post->ID );
+		}
+		return Mailer::send( $entry['to'], /* translators: %s: address. */ sprintf( __( 'Listing agent request: %s', 'dos-fsbo-core' ), $subject ), $lines, $headers );
 	}
 
 	private static function send_webhook( array $entry, array $payload ) {

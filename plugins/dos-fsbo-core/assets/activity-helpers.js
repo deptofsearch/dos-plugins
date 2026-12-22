@@ -72,6 +72,28 @@
 		return plural( daysSince( listing.live_since_ts || nowSec, nowSec ), 'day', 'days' ) + ' live · ' + plural( listing.views || 0, 'view', 'views' ) + ' · ' + plural( activity.showings || 0, 'showing', 'showings' ) + ' logged';
 	}
 
+	/** The market card's sentence, from owner_view's agent.market. "Came off the market", as the check can't tell why. */
+	function marketText( market ) {
+		if ( 'gone' === market.type ) {
+			return 'A home like yours in ' + market.zip + ' just came off the market. Want an agent’s take on where that leaves you?';
+		}
+		var facts = [];
+		if ( market.beds ) {
+			facts.push( market.beds + ' bd' );
+		}
+		if ( market.baths ) {
+			facts.push( market.baths + ' ba' );
+		}
+		if ( market.sqft ) {
+			facts.push( Number( market.sqft ).toLocaleString( 'en-US' ) + ' sq ft' );
+		}
+		var text = 'A home like yours just came on the market in ' + market.zip + ': ' + ( facts.length ? facts.join( ' · ' ) + ' at ' : 'asking ' ) + money( market.price ) + '.';
+		if ( 'both' === market.type ) {
+			return text + ' Another came off the market. Want an agent’s take on your price and where that leaves you?';
+		}
+		return text + ' Want an agent’s take on your price?';
+	}
+
 	/** Showings, groups and offers summed over listings, for the overview tiles. */
 	function sumActivity( listings ) {
 		var out = { showings: 0, groups: 0, offers: 0, highest_offer: null };
@@ -90,7 +112,7 @@
 		return out;
 	}
 
-	var api = { plural: plural, money: money, totalsLine: totalsLine, daysSince: daysSince, fmtDate: fmtDate, entryLabel: entryLabel, checkinDue: checkinDue, agentFacts: agentFacts, sumActivity: sumActivity };
+	var api = { plural: plural, money: money, totalsLine: totalsLine, daysSince: daysSince, fmtDate: fmtDate, entryLabel: entryLabel, checkinDue: checkinDue, agentFacts: agentFacts, marketText: marketText, sumActivity: sumActivity };
 
 	if ( typeof module !== 'undefined' && module.exports ) {
 		module.exports = api;

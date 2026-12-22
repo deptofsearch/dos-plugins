@@ -384,8 +384,10 @@
 		}
 		var extra = [];
 		var panel = activityPanel( listing );
-		if ( panel ) {
-			extra.push( h( 'div', { class: 'fsbo-row-extra' }, [ panel, 'publish' === listing.status || 'fsbo_under_contract' === listing.status ? agentLink( 'listing:' + listing.id ) : null ] ) );
+		// The agent link doesn't depend on the activity panel: the server says who may ask.
+		var link = agentLink( 'listing:' + listing.id );
+		if ( panel || link ) {
+			extra.push( h( 'div', { class: 'fsbo-row-extra' }, [ panel, link ] ) );
 		}
 		var alerts = agentAlertCards( listing );
 		if ( alerts.length ) {
@@ -759,8 +761,8 @@
 		} ) : [];
 	}
 
-	function openAgentForm( where, listing ) {
-		state.agent.form = { where: where, listingId: listing.id, values: { phone: '', best_time: '', note: '', consent: false }, error: '', busy: false };
+	function openAgentForm( where, listing, trigger ) {
+		state.agent.form = { where: where, trigger: trigger || 'link', listingId: listing.id, values: { phone: '', best_time: '', note: '', consent: false }, error: '', busy: false };
 		render();
 		var phone = document.getElementById( 'fsbo-agent-phone' );
 		if ( phone ) {
@@ -794,7 +796,7 @@
 		form.busy = true;
 		form.error = '';
 		render();
-		api( 'POST', 'my/listings/' + listing.id + '/agent-request', { phone: v.phone, best_time: v.best_time, note: v.note, consent: true } ).then( function ( updated ) {
+		api( 'POST', 'my/listings/' + listing.id + '/agent-request', { phone: v.phone, best_time: v.best_time, note: v.note, consent: true, trigger: form.trigger } ).then( function ( updated ) {
 			replaceListing( updated );
 			state.agent.done[ form.where ] = true;
 			state.agent.form = null;
@@ -873,7 +875,7 @@
 			h( 'p', { class: 'fsbo-agent-facts' }, A.agentFacts( listing, nowSec() ) ),
 			h( 'p', { class: 'fsbo-agent-body' }, 'A listing agent can review your price, put your home on the MLS and handle showings. It’s optional, and you can keep selling on your own.' ),
 			h( 'div', { class: 'fsbo-act-formbtns' }, [
-				h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-primary', onclick: function () { openAgentForm( 'card:' + listing.id, listing ); } }, 'Talk to an agent' ),
+				h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-primary', onclick: function () { openAgentForm( 'card:' + listing.id, listing, 'card_30_day' ); } }, 'Talk to an agent' ),
 				h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-secondary', onclick: function () { snoozeOrDismiss( listing, 'snooze' ); } }, 'Not now' ),
 				h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-secondary', onclick: function () { snoozeOrDismiss( listing, 'dismiss' ); } }, 'Don’t show again' )
 			] )
@@ -895,6 +897,11 @@
 				return;
 			}
 			var where = 'card:' + listing.id;
+			// One ask per listing: the market card, its form or its thanks stands in for the 30-day card.
+			var market = 'market:' + listing.id;
+			if ( ( listing.agent && listing.agent.market ) || state.agent.done[ market ] || ( state.agent.form && state.agent.form.where === market ) ) {
+				return;
+			}
 			if ( state.agent.form && state.agent.form.where === where ) {
 				var open = agentForm( where );
 				if ( open ) {
@@ -909,7 +916,69 @@
 		return out;
 	}
 
-	/** "Get help from a listing agent": a link that opens the form in place, for any live listing. */
+	/** This week's "a home like yours came on or off the market" cards, one per listing. */
+	function marketCards() {
+		if ( ! agentOn() ) {
+			return [];
+		}
+		var out = [];
+		state.listings.forEach( function ( listing ) {
+			var where = 'market:' + listing.id;
+			if ( state.agent.form && state.agent.form.where === where ) {
+				var open = agentForm( where );
+				if ( open ) {
+					out.push( open );
+				}
+			} else if ( state.agent.done[ where ] ) {
+				out.push( agentThanks() );
+			} else if ( listing.own !== false && listing.agent && listing.agent.market ) {
+				out.push( marketCard( listing, listing.agent.market ) );
+			}
+		} );
+		return out;
+	}
+
+	function marketCard( listing, market ) {
+		return h( 'div', { class: 'fsbo-card fsbo-agent-card fsbo-agent-market', id: 'fsbo-agent-market-' + listing.id }, [
+			many() ? h( 'span', { class: 'fsbo-todo-where' }, listingName( listing ) ) : null,
+			h( 'h3', { class: 'fsbo-card-title' }, 'News about homes like yours' ),
+			h( 'p', { class: 'fsbo-agent-body' }, A.marketText( market ) ),
+			h( 'div', { class: 'fsbo-act-formbtns' }, [
+				h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-primary', onclick: function () { openAgentForm( 'market:' + listing.id, listing, market.trigger ); } }, 'Talk to an agent' ),
+				h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-secondary', onclick: function () { snoozeOrDismiss( listing, 'market_later' ); } }, 'Not now' )
+			] )
+		] );
+	}
+
+	/** The weekly email's button (?fsbo_agent=market_new|market_gone|link&fsbo_for=ID) opens the form on the overview. */
+	function openAgentFromLink() {
+		var params = new URLSearchParams( window.location.search );
+		var trigger = params.get( 'fsbo_agent' );
+		if ( 'market_new' !== trigger && 'market_gone' !== trigger && 'link' !== trigger ) {
+			return;
+		}
+		var id = parseInt( params.get( 'fsbo_for' ) || '', 10 );
+		var listing = agentEligible().filter( function ( item ) {
+			return ! id || item.id === id;
+		} )[ 0 ];
+		// Once only: a reload shouldn't open it again.
+		params.delete( 'fsbo_agent' );
+		params.delete( 'fsbo_for' );
+		var query = params.toString();
+		var open = !! listing && ! state.editing;
+		try {
+			window.history.replaceState( null, '', window.location.pathname + ( query ? '?' + query : '' ) + ( open ? '#overview' : window.location.hash ) );
+		} catch ( e ) {
+			// The form still opens.
+		}
+		if ( ! open ) {
+			return;
+		}
+		state.view = 'overview';
+		openAgentForm( 'market:' + listing.id, listing, trigger );
+	}
+
+	/** "Get help from a listing agent": a link that opens the form in place, for any listing that isn't sold. */
 	function agentLink( where ) {
 		if ( ! agentOn() ) {
 			return null;
@@ -2516,6 +2585,9 @@
 		competitionCards().forEach( function ( card ) {
 			wrap.appendChild( card );
 		} );
+		marketCards().forEach( function ( card ) {
+			wrap.appendChild( card );
+		} );
 		wrap.appendChild( h( 'div', { class: 'fsbo-two' }, [ todoCard(), messagesCard() ] ) );
 		agentCards().forEach( function ( card ) {
 			wrap.appendChild( card );
@@ -3549,6 +3621,7 @@
 		} ).catch( fail );
 	}
 	loadListings().then( function () {
+		openAgentFromLink();
 		if ( 'paperwork' === state.view || 'services' === state.view ) {
 			loadChecklist( state.view );
 		} else if ( 'resources' === state.view && hasPaperwork() ) {

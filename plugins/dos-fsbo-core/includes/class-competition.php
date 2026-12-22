@@ -14,6 +14,9 @@
  * The seller's weekly email (new homes like theirs and price cuts) is on by default once the listing is live and off
  * before it is listed; the seller can switch it either way on the dashboard.
  *
+ * After each weekly run a listing also gets a market event when a home like it came on or off the market, which
+ * the dashboard and the email turn into a prompt to talk to an agent (Agent_Requests::market_for).
+ *
  * @package FSBO
  */
 
@@ -27,6 +30,8 @@ final class Competition {
 	const EMAIL_META   = '_fsbo_comp_email';
 	/** Unix time of the last weekly email for this listing. */
 	const SENT_META    = '_fsbo_comp_sent';
+	/** This week's "a home like yours came on or off the market" event for a listing. */
+	const MARKET_META  = '_fsbo_market_event';
 	const DIGEST_HOOK  = 'fsbo_competition_digest';
 	const GONE_KEEP    = 30;
 	const WEEKS_KEEP   = 26;
@@ -258,10 +263,87 @@ final class Competition {
 	}
 
 	/**
+	 * What changed among the homes like the seller's since a time: 'new' (first seen after it, not from the ZIP's
+	 * first check), 'gone' (off the market after it) or 'both', with the facts of one example, a new one first.
+	 * Null when nothing did. $rows are table rows, gone ones included. Facts only: no zpid, address or link.
+	 */
+	public static function market_event( array $rows, array $mine, $own, $since ) {
+		$new  = null;
+		$gone = null;
+		foreach ( $rows as $home ) {
+			if ( ( '' !== (string) $own && (string) $own === (string) $home['zpid'] ) || ! self::is_similar( $home, $mine ) ) {
+				continue;
+			}
+			if ( ! empty( $home['gone_at'] ) ) {
+				if ( (int) strtotime( $home['gone_at'] . ' UTC' ) > $since && ( ! $gone || $home['gone_at'] > $gone['gone_at'] ) ) {
+					$gone = $home;
+				}
+			} elseif ( empty( $home['baseline'] ) && (int) strtotime( $home['first_seen'] . ' UTC' ) > $since && ( ! $new || $home['first_seen'] > $new['first_seen'] ) ) {
+				$new = $home;
+			}
+		}
+		if ( ! $new && ! $gone ) {
+			return null;
+		}
+		$example = $new ? $new : $gone;
+		return array(
+			'type' => $new && $gone ? 'both' : ( $new ? 'new' : 'gone' ),
+			'home' => array(
+				'beds'  => empty( $example['beds'] ) ? null : (int) $example['beds'],
+				'baths' => empty( $example['baths'] ) ? null : (float) $example['baths'],
+				'sqft'  => empty( $example['sqft'] ) ? null : (int) $example['sqft'],
+				'price' => (int) $example['price'],
+			),
+		);
+	}
+
+	/**
+	 * True when the listing says enough to compare homes with it: a type, and beds or size. A missing fact isn't
+	 * held against a home (is_similar), so without these every home in the ZIP would count as "like yours".
+	 */
+	public static function comparable( $post_id ) {
+		$mine = self::mine( $post_id );
+		return '' !== self::type_group( $mine['ptype'] ) && ( $mine['beds'] > 0 || $mine['sqft'] > 0 );
+	}
+
+	/** The line and dashboard link the weekly email adds when there is a market event. */
+	public static function market_prompt( $type, $url ) {
+		$lines = array(
+			'new'  => 'A home like yours just came on the market. Want an agent\'s take on your price?',
+			'gone' => 'A home like yours just came off the market. Want an agent\'s take on where that leaves you?',
+			'both' => 'A home like yours just came on the market and another came off it. Want an agent\'s take on your price?',
+		);
+		return array(
+			'type' => $type,
+			'line' => isset( $lines[ $type ] ) ? $lines[ $type ] : $lines['new'],
+			'url'  => $url,
+		);
+	}
+
+	/** A week when the only news is that a home like the seller's left the market: still worth a short email. */
+	private static function gone_only( array $fresh, array $cuts, array $prompt ) {
+		return ! $fresh && ! $cuts && isset( $prompt['type'] ) && 'gone' === $prompt['type'];
+	}
+
+	private static function gone_sentence( $zip ) {
+		return sprintf( 'A home like yours in %s came off the market this week. Want an agent\'s take on where that leaves you?', $zip );
+	}
+
+	/**
 	 * The seller's weekly email body, or an empty array when there is nothing new to say.
 	 * $fresh: views of similar homes first seen since the last email; $cuts: views of similar homes cut since then.
 	 */
-	public static function digest_lines( $zip, array $fresh, array $cuts, $total, $dashboard ) {
+	public static function digest_lines( $zip, array $fresh, array $cuts, $total, $dashboard, array $prompt = array() ) {
+		if ( self::gone_only( $fresh, $cuts, $prompt ) ) {
+			return array(
+				self::gone_sentence( $zip ),
+				'',
+				'Talk to an agent: ' . $prompt['url'],
+				'',
+				'See your dashboard: ' . $dashboard,
+				'You can turn these emails off there too.',
+			);
+		}
 		if ( ! $fresh && ! $cuts ) {
 			return array();
 		}
@@ -280,6 +362,11 @@ final class Competition {
 			}
 			$lines[] = '';
 		}
+		if ( $prompt ) {
+			$lines[] = $prompt['line'];
+			$lines[] = 'Talk to an agent: ' . $prompt['url'];
+			$lines[] = '';
+		}
 		$lines[] = 'See them all on your dashboard: ' . $dashboard;
 		$lines[] = 'You can turn these emails off there too.';
 		return $lines;
@@ -291,8 +378,9 @@ final class Competition {
 	 * meant. Facts only, as in the text version: no street, photo or link to another site.
 	 * Empty when there is nothing new. Pure: the site name and URLs come in as arguments.
 	 */
-	public static function digest_html( $zip, array $fresh, array $cuts, $total, $dashboard, $site, $home ) {
-		if ( ! $fresh && ! $cuts ) {
+	public static function digest_html( $zip, array $fresh, array $cuts, $total, $dashboard, $site, $home, array $prompt = array() ) {
+		$quiet = self::gone_only( $fresh, $cuts, $prompt );
+		if ( ! $fresh && ! $cuts && ! $quiet ) {
 			return '';
 		}
 		$e      = static function ( $v ) {
@@ -314,15 +402,17 @@ final class Competition {
 		$html .= '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:10px;overflow:hidden;">';
 		$html .= '<tr><td style="padding:18px 24px;background:' . $navy . ';' . $font . 'font-size:18px;font-weight:bold;"><a href="' . $e( $home ) . '" style="color:#ffffff;text-decoration:none;">' . $e( $site ) . '</a></td></tr>';
 		$html .= '<tr><td style="padding:24px 24px 8px;' . $font . 'color:' . $ink . ';"><h1 style="margin:0 0 8px;font-size:22px;line-height:28px;color:' . $navy . ';">' . $e( $title ) . '</h1>';
-		$html .= '<p style="margin:0;font-size:15px;line-height:22px;color:#4b5563;">Here is what changed since your last email among the homes for sale like yours.</p></td></tr>';
+		$html .= '<p style="margin:0;font-size:15px;line-height:22px;color:#4b5563;">' . $e( $quiet ? self::gone_sentence( $zip ) : 'Here is what changed since your last email among the homes for sale like yours.' ) . '</p></td></tr>';
 
 		// Three counts across.
 		$tile  = static function ( $n, $label, $color ) use ( $e, $font ) {
 			return '<td width="33%" style="padding:6px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f7fa;border-radius:8px;"><tr><td align="center" style="padding:14px 6px;' . $font . '"><div style="font-size:26px;line-height:30px;font-weight:bold;color:' . $color . ';">' . $e( $n ) . '</div><div style="font-size:12px;line-height:16px;color:#6b7280;">' . $e( $label ) . '</div></td></tr></table></td>';
 		};
-		$html .= '<tr><td style="padding:12px 18px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>';
-		$html .= $tile( (int) $total, 'homes like yours', $navy ) . $tile( count( $fresh ), 'new this week', $navy ) . $tile( count( $cuts ), 'price cuts', $orange );
-		$html .= '</tr></table></td></tr>';
+		if ( ! $quiet ) {
+			$html .= '<tr><td style="padding:12px 18px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>';
+			$html .= $tile( (int) $total, 'homes like yours', $navy ) . $tile( count( $fresh ), 'new this week', $navy ) . $tile( count( $cuts ), 'price cuts', $orange );
+			$html .= '</tr></table></td></tr>';
+		}
 
 		$section = static function ( $heading, array $views, $is_cut ) use ( $e, $font, $navy, $orange, $ink, $muted, $money ) {
 			$out  = '<tr><td style="padding:18px 24px 0;' . $font . '"><h2 style="margin:0 0 8px;font-size:16px;line-height:22px;color:' . $navy . ';">' . $e( $heading ) . '</h2>';
@@ -347,7 +437,11 @@ final class Competition {
 			$html .= $section( 1 === count( $cuts ) ? 'Price cut' : sprintf( '%d price cuts', count( $cuts ) ), array_slice( $cuts, 0, self::MAX_SHOWN ), true );
 		}
 
-		$html .= '<tr><td style="padding:24px 24px 8px;' . $font . '"><a href="' . $e( $dashboard ) . '" style="display:inline-block;background:' . $orange . ';color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:8px;">See them all on your dashboard</a></td></tr>';
+		if ( $prompt ) {
+			$html .= '<tr><td style="padding:24px 24px 0;' . $font . '">' . ( $quiet ? '' : '<p style="margin:0 0 10px;font-size:15px;line-height:22px;color:' . $ink . ';">' . $e( $prompt['line'] ) . '</p>' );
+			$html .= '<a href="' . $e( $prompt['url'] ) . '" style="display:inline-block;border:2px solid ' . $navy . ';color:' . $navy . ';font-size:15px;font-weight:bold;text-decoration:none;padding:10px 20px;border-radius:8px;">Talk to an agent</a></td></tr>';
+		}
+		$html .= '<tr><td style="padding:24px 24px 8px;' . $font . '"><a href="' . $e( $dashboard ) . '" style="display:inline-block;background:' . $orange . ';color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:8px;">' . ( $quiet ? 'See your dashboard' : 'See them all on your dashboard' ) . '</a></td></tr>';
 		$html .= '<tr><td style="padding:16px 24px 24px;' . $font . 'font-size:12px;line-height:18px;color:' . $muted . ';">You get this weekly email because it is on for your listing. You can <a href="' . $e( $dashboard ) . '" style="color:' . $muted . ';">turn it off on your dashboard</a>.<br>' . $e( $site ) . ' &middot; <a href="' . $e( $home ) . '" style="color:' . $muted . ';">' . $e( preg_replace( '#^https?://|/$#', '', (string) $home ) ) . '</a></td></tr>';
 		$html .= '</table></td></tr></table></body></html>';
 		return $html;
@@ -474,6 +568,8 @@ final class Competition {
 		$zip      = is_array( $body ) && isset( $body['zip'] ) ? self::clean_zip( $body['zip'] ) : '';
 		$rows     = is_array( $body ) && isset( $body['rows'] ) && is_array( $body['rows'] ) ? array_slice( $body['rows'], 0, self::MAX_ROWS ) : array();
 		$complete = is_array( $body ) && ! empty( $body['complete'] ) && rest_sanitize_boolean( $body['complete'] );
+		// A full batch may have been cut off, so a home missing from it isn't known to be off the market.
+		$truncated = is_array( $body ) && isset( $body['rows'] ) && is_array( $body['rows'] ) && count( $body['rows'] ) >= self::MAX_ROWS;
 		if ( '' === $zip ) {
 			return new \WP_Error( 'fsbo_bad_zip', 'A five-digit zip is required.', array( 'status' => 400 ) );
 		}
@@ -517,9 +613,11 @@ final class Competition {
 				$count['added']++;
 			}
 		}
-		if ( $complete ) {
+		if ( $complete && ! $truncated ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$count['gone'] = (int) $wpdb->query( $wpdb->prepare( 'UPDATE ' . $table . ' SET gone_at = %s WHERE zip = %s AND gone_at IS NULL AND last_seen < %s', $now, $zip, $now ) );
+		}
+		if ( $complete ) {
 			self::save_week( $zip, $now );
 		}
 		return rest_ensure_response( array( 'zip' => $zip, 'first' => $first, 'complete' => $complete ) + $count );
@@ -538,6 +636,20 @@ final class Competition {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::homes_table() . ' WHERE zip = %s AND gone_at IS NULL ORDER BY price ASC', $zip ), ARRAY_A );
+	}
+
+	/** Every home on file for a ZIP, gone ones included, cheapest first. */
+	private static function rows_in( $zip ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::homes_table() . ' WHERE zip = %s ORDER BY price ASC', $zip ), ARRAY_A );
+	}
+
+	/** True when a complete check of the ZIP was saved in the week. */
+	private static function checked_in( $zip, $week ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . self::weeks_table() . ' WHERE zip = %s AND week = %s', $zip, $week ) );
 	}
 
 	private static function save_week( $zip, $now ) {
@@ -576,6 +688,42 @@ final class Competition {
 			'beds'  => (int) Repository::get_field( $post_id, 'beds' ),
 			'sqft'  => (int) Repository::get_field( $post_id, 'sqft' ),
 		);
+	}
+
+	/**
+	 * Work out a listing's market event after a check and keep it. It covers what changed since the last event, and
+	 * never more than the past week. A later run in the same week replaces the event when something else changed,
+	 * but only the call that made the week's first event says 'created', so the email prompts once a week. When a
+	 * new week's complete check finds nothing, the old event is deleted.
+	 *
+	 * @param \WP_Post   $post   Listing.
+	 * @param int        $now_ts Time of the run.
+	 * @param array|null $rows   The ZIP's rows_in(), when the caller already has them.
+	 * @return array|null This week's event, with 'created', or null.
+	 */
+	public static function update_market( $post, $now_ts, $rows = null ) {
+		$week = self::week_of( $now_ts );
+		$old  = get_post_meta( $post->ID, self::MARKET_META, true );
+		$old  = is_array( $old ) ? $old : null;
+		$same = $old && $week === $old['week'];
+		$zip  = self::clean_zip( Repository::get_field( $post->ID, 'zip' ) );
+		if ( '' === $zip || ! self::comparable( $post->ID ) ) {
+			return null;
+		}
+		$since = max( $now_ts - WEEK_IN_SECONDS, $old ? (int) $old['ts'] : 0 );
+		$event = self::market_event( null === $rows ? self::rows_in( $zip ) : $rows, self::mine( $post->ID ), self::own_zpid( $post->ID ), $since );
+		if ( ! $event ) {
+			if ( $same ) {
+				return array( 'created' => false ) + $old;
+			}
+			if ( $old && self::checked_in( $zip, $week ) ) {
+				delete_post_meta( $post->ID, self::MARKET_META );
+			}
+			return null;
+		}
+		$event += array( 'zip' => $zip, 'week' => $week, 'ts' => $now_ts );
+		update_post_meta( $post->ID, self::MARKET_META, $event );
+		return array( 'created' => ! $same ) + $event;
 	}
 
 	/** Everything the dashboard panel shows for one listing. */
@@ -669,9 +817,21 @@ final class Competition {
 	public static function send_digests() {
 		$dashboard = Lifecycle::page_url( 'dashboard' );
 		$now_ts    = time();
+		// Homes by ZIP, so sellers who share one share the query.
+		$zips      = array();
 		foreach ( self::watched_listings() as $id ) {
 			$post = get_post( $id );
-			if ( ! $post || ! self::email_on( $post ) ) {
+			if ( ! $post ) {
+				continue;
+			}
+			$zip = self::clean_zip( Repository::get_field( $id, 'zip' ) );
+			if ( '' !== $zip && ! isset( $zips[ $zip ] ) ) {
+				$zips[ $zip ] = self::rows_in( $zip );
+			}
+			$rows = '' !== $zip ? $zips[ $zip ] : array();
+			// For every watched listing: the dashboard prompt doesn't depend on the email.
+			$event = self::update_market( $post, $now_ts, $rows );
+			if ( ! self::email_on( $post ) ) {
 				continue;
 			}
 			$to = Mailer::seller_email( $post );
@@ -684,14 +844,13 @@ final class Competition {
 				update_post_meta( $id, self::SENT_META, $now_ts );
 				continue;
 			}
-			$zip   = self::clean_zip( Repository::get_field( $id, 'zip' ) );
 			$own   = self::own_zpid( $id );
 			$mine  = self::mine( $id );
 			$fresh = array();
 			$cuts  = array();
 			$total = 0;
-			foreach ( self::active_in( $zip ) as $home ) {
-				if ( ( '' !== $own && $own === (string) $home['zpid'] ) || ! self::is_similar( $home, $mine ) ) {
+			foreach ( $rows as $home ) {
+				if ( ! empty( $home['gone_at'] ) || ( '' !== $own && $own === (string) $home['zpid'] ) || ! self::is_similar( $home, $mine ) ) {
 					continue;
 				}
 				$total++;
@@ -703,12 +862,21 @@ final class Competition {
 					$cuts[]         = $view;
 				}
 			}
-			$lines = self::digest_lines( $zip, $fresh, $cuts, $total, $dashboard );
+			$prompt = array();
+			$market = $event && $event['created'] ? Agent_Requests::market_for( $post, Activity::summary( $id ) ) : null;
+			if ( $market ) {
+				$prompt = self::market_prompt( $market['type'], add_query_arg( array( 'fsbo_agent' => $market['trigger'], 'fsbo_for' => (int) $id ), $dashboard ) );
+			}
+			// With nothing else to say, the prompt never makes a second email in a week.
+			if ( ! $fresh && ! $cuts && self::week_of( $since ) === self::week_of( $now_ts ) ) {
+				$prompt = array();
+			}
+			$lines = self::digest_lines( $zip, $fresh, $cuts, $total, $dashboard, $prompt );
 			if ( ! $lines ) {
 				continue;
 			}
 			$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
-			$html = self::digest_html( $zip, $fresh, $cuts, $total, $dashboard, $site, home_url( '/' ) );
+			$html = self::digest_html( $zip, $fresh, $cuts, $total, $dashboard, $site, home_url( '/' ), $prompt );
 			$text = implode( "\n", $lines ) . "\n\n-- \n" . $site . "\n" . home_url( '/' ) . "\n";
 			if ( Mailer::send_html( $to, sprintf( 'Your competition in %s this week', $zip ), $html, $text ) ) {
 				update_post_meta( $id, self::SENT_META, $now_ts );

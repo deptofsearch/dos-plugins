@@ -2,7 +2,7 @@
 /**
  * FSBO Core 0.43.0: recent sales and the market summary. Cleaning posted sales (facts only), the sold route and
  * its summary, the wording on the 30-day card and email, who gets the day-30 email and when, what the agent's
- * email adds, and that none of it reaches the lead.
+ * email adds, and that none of it reaches the lead. 0.43.1: the three steps and the email's layout.
  */
 
 namespace {
@@ -365,8 +365,37 @@ namespace FSBO {
 		Agent_Requests::send_30_day_mails();
 		return count( $GLOBALS['sent'] );
 	};
-	foreach ( array( 29 => 0, 30 => 1, 36 => 1, 37 => 0 ) as $days => $want ) {
-		check( "day {$days}", $want === $sends( static function () use ( $days ) { $GLOBALS['days'] = $days; } ) );
+	foreach ( array( 29 => 0, 30 => 30, 36 => 30, 37 => 0, 44 => 0, 45 => 45, 51 => 45, 52 => 0, 60 => 60, 66 => 60, 67 => 0 ) as $days => $want ) {
+		$count = $sends( static function () use ( $days ) { $GLOBALS['days'] = $days; } );
+		$ok    = $want ? 1 === $count && 0 === strpos( $GLOBALS['sent'][0][1], "{$want} days on the market" ) && isset( $GLOBALS['meta'][ 30 === $want ? '_fsbo_agent_30_mail' : "_fsbo_agent_mail_{$want}" ] ) : 0 === $count;
+		check( "day {$days}: " . ( $want ? "the {$want}-day email" : 'none' ), $ok );
+	}
+	check( 'steps', array( 30, 45, 60 ) === Agent_Requests::mail_steps() );
+	$step = static function ( $days, array $meta ) use ( $sends ) {
+		return $sends( static function () use ( $days, $meta ) { $GLOBALS['days'] = $days; $GLOBALS['meta'] += $meta; } );
+	};
+	check( 'mailed day 30 by 0.43.0: not again, day 45 still goes', 0 === $step( 33, array( '_fsbo_agent_30_mail' => time() - 2 * DAY_IN_SECONDS ) ) && 1 === $step( 45, array( '_fsbo_agent_30_mail' => time() - 15 * DAY_IN_SECONDS ) ) );
+	check( 'a sent step is skipped', 0 === $step( 47, array( '_fsbo_agent_mail_45' => time() - 2 * DAY_IN_SECONDS ) ) && 0 === $step( 62, array( '_fsbo_agent_mail_60' => time() - 2 * DAY_IN_SECONDS ) ) );
+	check( '"Not now" on day 30 skips day 45', 0 === $step( 45, array( Agent_Requests::SNOOZE_META => time() + 15 * DAY_IN_SECONDS ) ) );
+	check( 'a recent request blocks a later step', 0 === $step( 45, array( Agent_Requests::REQUESTS_META => array( array( 'ts' => time() - 14 * DAY_IN_SECONDS ) ) ) ) );
+	check( 'claimed by another run: nothing sent', 0 === $sends( static function () { $GLOBALS['days'] = 45; $GLOBALS['claimed'] = '_fsbo_agent_mail_45'; } ) );
+	$step( 45, array() );
+	Agent_Requests::send_30_day_mails();
+	check( 'one email a day', 1 === count( $GLOBALS['sent'] ) );
+	$GLOBALS['options']['fsbo_agent_nudge_days'] = 15;
+	$GLOBALS['days']                            = 45;
+	Agent_Requests::send_30_day_mails();
+	check( 'also when the setting moves the steps', 1 === count( $GLOBALS['sent'] ) );
+	$at = static function ( $days ) use ( $sends ) {
+		return $sends( static function () use ( $days ) { $GLOBALS['options']['fsbo_agent_nudge_days'] = 40; $GLOBALS['days'] = $days; } );
+	};
+	check( 'nudge 40 shifts all steps', array( 0, 1, 0, 1, 1, 0 ) === array( $at( 39 ), $at( 40 ), $at( 47 ), $at( 55 ), $at( 76 ), $at( 77 ) ) && array( 40, 55, 70 ) === Agent_Requests::mail_steps() );
+	check( 'the triggers follow', array( 'email_30_day', 'email_40_day', 'email_55_day', 'email_70_day' ) === Agent_Requests::email_triggers() );
+	reset_world();
+	foreach ( array( 45, 60 ) as $at_step ) {
+		$sends( static function () use ( $at_step ) { $GLOBALS['days'] = $at_step + 2; } );
+		list( , $subject, $html, $text ) = $GLOBALS['sent'][0];
+		check( "day {$at_step} email: headline, subject, actual days and link", "{$at_step} days on the market: how homes like yours are doing in 90012" === $subject && false !== strpos( $html, ">Your {$at_step}-day market check</h1>" ) && false !== strpos( $text, 'has been live for ' . ( $at_step + 2 ) . ' days' ) && false !== strpos( $text, "fsbo_agent=email_{$at_step}_day&fsbo_for=7" ) );
 	}
 	check( 'already mailed', 0 === $sends( static function () { $GLOBALS['meta'][ Agent_Requests::MAIL_30_META ] = 1; } ) );
 	check( 'market email off', 0 === $sends( static function () { $GLOBALS['meta'][ Competition::EMAIL_META ] = 'off'; } ) );
@@ -382,13 +411,13 @@ namespace FSBO {
 	$sends();
 	$query = $GLOBALS['post_args'];
 	$range = $query['date_query'][0];
-	check( 'only live listings in the day range are queried', 'publish' === $query['post_status'] && 'post_date_gmt' === $range['column'] && $range['inclusive'] && abs( strtotime( $range['after'] . ' UTC' ) - ( time() - 37 * DAY_IN_SECONDS ) ) < 5 && abs( strtotime( $range['before'] . ' UTC' ) - ( time() - 30 * DAY_IN_SECONDS ) ) < 5 );
+	check( 'only live listings in the day range are queried', 'publish' === $query['post_status'] && 'post_date_gmt' === $range['column'] && $range['inclusive'] && abs( strtotime( $range['after'] . ' UTC' ) - ( time() - 67 * DAY_IN_SECONDS ) ) < 5 && abs( strtotime( $range['before'] . ' UTC' ) - ( time() - 30 * DAY_IN_SECONDS ) ) < 5 );
 	$at = static function ( $days ) use ( $sends ) {
 		return $sends( static function () use ( $days ) { $GLOBALS['options']['fsbo_agent_nudge_days'] = 45; $GLOBALS['days'] = $days; } );
 	};
 	check( 'nudge 45: days 45 to 51', 0 === $at( 44 ) && 1 === $at( 45 ) && 1 === $at( 51 ) && 0 === $at( 52 ) );
 	$at( 45 );
-	check( 'nudge 45: subject and range', 0 === strpos( $GLOBALS['sent'][0][1], '45 days on the market' ) && abs( strtotime( $GLOBALS['post_args']['date_query'][0]['after'] . ' UTC' ) - ( time() - 52 * DAY_IN_SECONDS ) ) < 5 );
+	check( 'nudge 45: subject and range', 0 === strpos( $GLOBALS['sent'][0][1], '45 days on the market' ) && abs( strtotime( $GLOBALS['post_args']['date_query'][0]['after'] . ' UTC' ) - ( time() - 82 * DAY_IN_SECONDS ) ) < 5 );
 	check( 'once only', 1 === $sends() );
 	Agent_Requests::send_30_day_mails();
 	check( 'the second day sends nothing', 1 === count( $GLOBALS['sent'] ) );
@@ -401,8 +430,19 @@ namespace FSBO {
 	list( $to, $subject, $html, $text ) = $GLOBALS['sent'][0];
 	check( 'to the seller, subject', 'pat@example.com' === $to && '30 days on the market: how homes like yours are doing in 90012' === $subject );
 	check( 'greeting', false !== strpos( $text, 'Your home at 1 <Example> St, Springfield has been live for 30 days, with 140 views and 2 showings logged.' ) );
-	check( 'tiles and sold line', false !== strpos( $html, 'Homes like yours in 90012 this week' ) && false !== strpos( $html, '$800,000' ) && false !== strpos( $html, '3 homes like yours sold in 90012' ) && false !== strpos( $text, '3 homes like yours sold in 90012' ) );
+	check( 'tiles and sold line', false !== strpos( $html, '>HOMES LIKE YOURS IN 90012 THIS WEEK</td>' ) && false === strpos( $html, 'Homes like yours in 90012 this week' ) && false !== strpos( $html, '$800,000' ) && false !== strpos( $html, '<b>3 homes</b> like yours sold in 90012 in the last 30 days, at a median <b>$700,000</b>' ) && false !== strpos( $text, '3 homes like yours sold in 90012' ) );
+	check( 'headline and address', false !== strpos( $html, '>Your 30-day market check</h1>' ) && false !== strpos( $html, '>1 &lt;Example&gt; St, Springfield</div>' ) && false === strpos( $html, 'has been live for 30 days, with' ) );
+	$stat = static function ( $html, $label, $n ) {
+		return (bool) preg_match( '/>' . preg_quote( $label, '/' ) . '<\/div><div [^>]*>' . preg_quote( $n, '/' ) . '<\/div>/', $html );
+	};
+	check( 'listing tiles', false !== strpos( $html, 'YOUR LISTING SO FAR' ) && $stat( $html, '30', 'days live' ) && $stat( $html, '140', 'views' ) && $stat( $html, '2', 'showings' ) );
+	check( 'market tiles: label, number, detail', $stat( $html, 'For sale', '3' ) && $stat( $html, 'Median asking', '$800,000' ) && false !== strpos( $html, 'yours <b>$750,000</b>' ) && $stat( $html, 'Median days listed', '40' ) && false !== strpos( $html, 'yours <b>30</b>' ) && false !== strpos( $html, 'same as a month ago' ) && false === strpos( $html, 'Price cuts' ) );
+	$preheader = static function ( $html ) {
+		return preg_match( '/<body[^>]*><div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">(.*?)(?:&zwnj;&nbsp;){40}<\/div>/', $html, $m ) ? $m[1] : null;
+	};
+	check( 'preheader: similar homes, first in the body and hidden', '3 homes like yours for sale, 3 sold in the last 30 days.' === $preheader( $html ) );
 	$link = 'https://example.com/dashboard/?fsbo_agent=email_30_day&fsbo_for=7';
+	check( 'links in the HTML, escaped', false !== strpos( $html, 'href="https://example.com/" style' ) && false !== strpos( $html, 'href="https://example.com/dashboard/" style="color:#6b7280;">Open your dashboard</a>' ) && false === strpos( $html, $link ) );
 	check( 'button to the form, offer and footer', false !== strpos( $html, 'href="' . htmlspecialchars( $link ) . '"' ) && false !== strpos( $html, '>Talk to an agent</a>' ) && false !== strpos( $text, 'Talk to an agent: ' . $link ) && false !== strpos( $text, 'you can keep selling on your own' ) && false !== strpos( $text, 'market emails are on for this listing' ) );
 	check( 'escaped', false !== strpos( $html, '1 &lt;Example&gt; St' ) && false !== strpos( $html, 'Example &lt;Homes&gt;' ) && false === strpos( $html, '<Example' ) && false === strpos( $html, '<Homes' ) );
 	check( 'no other home\'s address or link', false === strpos( $html . $text, 'Secret' ) && false === strpos( $html . $text, 'zillow' ) );
@@ -411,14 +451,39 @@ namespace FSBO {
 	check( 'the mailing address is in the footer, escaped', false !== strpos( $GLOBALS['sent'][0][2], "1 Example Road<br />\nSpringfield &lt;X&gt;" ) && false !== strpos( $GLOBALS['sent'][0][3], "1 Example Road\nSpringfield <X>" ) );
 	$sends( static function () { $GLOBALS['weeks'] = array(); $GLOBALS['options'] = array(); } );
 	list( , $subject, $html, $text ) = $GLOBALS['sent'][0];
-	check( 'with no summary it still goes, without tiles', '30 days on the market: how your listing is doing' === $subject && false !== strpos( $text, '140 views' ) && false !== strpos( $html, '>Talk to an agent</a>' ) && false === strpos( $html, 'for sale' ) && false === strpos( $html, '<h1' ) );
+	check( 'with no summary it still goes, without the market section', '30 days on the market: how your listing is doing' === $subject && false !== strpos( $text, '140 views' ) && false !== strpos( $html, '>Talk to an agent</a>' ) && false === strpos( $html, 'for sale' ) && false === strpos( $html, 'THIS WEEK' ) && false === strpos( $html, 'THE MARKET' ) && false === strpos( $html, 'SOLD IN' ) && false === strpos( $html, 'Checked' ) );
+	check( 'no market: header, listing tiles and preheader', false !== strpos( $html, '>Your 30-day market check</h1>' ) && $stat( $html, '140', 'views' ) && 'Your listing has been live for 30 days.' === $preheader( $html ) );
+
+	echo "--- the email layout ---\n";
+	$data = array( 'zip' => '90012', 'address' => '', 'step' => 45, 'days' => 1, 'views' => 1, 'showings' => 1, 'market' => null, 'link' => 'https://example.com/a?x="y"', 'dashboard' => 'https://example.com/d?x="y"', 'site' => 'Ex "Homes"', 'home' => 'https://example.com/?x="y"', 'mailing' => '<script>alert("x")</script>', 'off' => 'https://example.com/o?x="y"' );
+	$html = Agent_Requests::mail_30( $data )['html'];
+	check( 'headline uses the step', false !== strpos( $html, '>Your 45-day market check</h1>' ) );
+	check( 'singular tile labels', $stat( $html, '1', 'day live' ) && $stat( $html, '1', 'view' ) && $stat( $html, '1', 'showing' ) );
+	check( 'no address: no line', false === strpos( $html, '#dbe5f1' ) );
+	check( 'script and quotes are escaped everywhere', false === strpos( $html, '<script' ) && false !== strpos( $html, '&lt;script&gt;alert(&quot;x&quot;)' ) && false === strpos( $html, 'x="y"' ) && 4 === substr_count( $html, 'x=&quot;y&quot;' ) && false !== strpos( $html, 'Ex &quot;Homes&quot;' ) );
+	$html = Agent_Requests::mail_30( array( 'address' => '"<script>"' ) + $data )['html'];
+	check( 'and in the address', false === strpos( $html, '<script' ) && false !== strpos( $html, '&quot;&lt;script&gt;&quot;' ) );
+	$market = array( 'zip' => '90012', 'basis' => 'zip', 'total' => 1, 'checkedAt' => 'March 1', 'similarText' => 'all homes for sale in 90012' );
+	$with   = static function ( array $market ) use ( $data ) {
+		return Agent_Requests::mail_30( array( 'market' => $market ) + $data )['html'];
+	};
+	$html = $with( $market );
+	check( 'no sales: no sold box, one tile and an empty cell', false === strpos( $html, 'SOLD IN THE LAST 30 DAYS' ) && false !== strpos( $html, '</td><td width="50%"></td></tr>' ) );
+	check( 'preheader: ZIP basis, for sale only', '1 home for sale in 90012.' === $preheader( $html ) );
+	$sold = array( 'sold' => array( 'basis' => 'zip', 'count' => 4, 'medianPrice' => null, 'medianDays' => 9 ) );
+	$html = $with( $market + $sold );
+	check( 'sold box with sales', false !== strpos( $html, 'SOLD IN THE LAST 30 DAYS' ) && false !== strpos( $html, '<b>4 homes</b> sold in 90012 in the last 30 days, <b>9 days</b> on market.' ) );
+	check( 'preheader: ZIP basis, both', '1 home for sale in 90012, 4 sold in the last 30 days.' === $preheader( $html ) );
+	$html = $with( array( 'total' => null ) + $market + $sold );
+	check( 'preheader: ZIP basis, sales only', '4 homes sold in 90012 in the last 30 days.' === $preheader( $html ) && false !== strpos( $html, '>THE MARKET IN 90012</td>' ) );
+	check( 'preheader: differing bases are each named', '1 home like yours for sale, 4 homes sold in 90012 in the last 30 days.' === $preheader( $with( array( 'basis' => 'similar' ) + $market + $sold ) ) );
 
 	echo "--- the turn-off link ---\n";
 	$sends();
 	$off = Competition::off_url( 7 );
 	list( , , $html, $text, $headers ) = $GLOBALS['sent'][0];
 	check( 'day-30 email: headers', array( 'List-Unsubscribe: <' . $off . '>', 'List-Unsubscribe-Post: List-Unsubscribe=One-Click' ) === $headers );
-	check( 'day-30 email: footer link, beside the dashboard one', false !== strpos( $html, 'href="' . htmlspecialchars( $off ) . '" style="color:#6b7280;">Turn off market emails</a>' ) && false !== strpos( $html, 'Turn them off on your dashboard' ) && false !== strpos( $text, 'Turn off market emails: ' . $off ) );
+	check( 'day-30 email: footer link, beside the dashboard one', false !== strpos( $html, 'href="' . htmlspecialchars( $off ) . '" style="color:#6b7280;">Turn off market emails</a>' ) && false !== strpos( $html, '>Open your dashboard</a>' ) && false !== strpos( $text, 'Turn off market emails: ' . $off ) );
 	reset_world();
 	$GLOBALS['meta'][ Competition::SENT_META ] = time() - WEEK_IN_SECONDS;
 	$GLOBALS['rows']                           = array( for_sale( 1, 700000, array( 'baseline' => 0, 'first_seen' => day( 1 ) . ' 00:00:00' ) ) );
@@ -465,7 +530,7 @@ namespace FSBO {
 	check( 'other requests are left alone', null === ( static function () { $GLOBALS['pages'] = array(); Competition::maybe_handle_link(); return $GLOBALS['pages'] ?: null; } )() );
 
 	echo "--- the request ---\n";
-	foreach ( array( 'card_30_day' => '30-day prompt', 'email_30_day' => '30-day email' ) as $trigger => $label ) {
+	foreach ( array( 'card_30_day' => '30-day prompt', 'email_30_day' => '30-day email', 'email_45_day' => '45-day email', 'email_60_day' => '60-day email' ) as $trigger => $label ) {
 		reset_world();
 		$GLOBALS['user'] = 3;
 		Agent_Requests::rest_request( new \WP_REST_Request( array( 'consent' => true, 'phone' => '555 010 0000', 'best_time' => 'morning', 'trigger' => $trigger ) ) );

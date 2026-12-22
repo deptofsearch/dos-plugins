@@ -221,3 +221,19 @@ Same permission as `competition/rows`.
   unless 500 or more rows were posted, or rows were posted and none were saved.
 - Response: `{ zip, complete, added, updated, skipped }`; `complete` is true only when recorded.
 
+## 0.43.1: three market-check emails, and a new layout
+
+- **Steps:** the nudge days setting, then 15 and 30 days later (30, 45 and 60 by default). A step is
+  due while the listing is that many to 6 more days live. A missed step is never sent later, and a
+  listing gets at most one of these emails a day.
+- **Once each:** `_fsbo_agent_30_mail` for the first step (as in 0.43.0, so those listings don't get it
+  again), `_fsbo_agent_mail_{day}` for the later ones, set even if sending fails. Uninstall removes both.
+- **Who:** as for the day-30 email, at every step. "Not now" snoozes 30 days, so on day 30 it skips the
+  day-45 email.
+- **Same email:** the headline and subject name the step; the text names the days live. The button's
+  trigger is `email_{day}_day` for the configured steps (`email_30_day` is always accepted). The agent
+  email says "{day}-day email" and has the market block; the ledger copy gets the trigger only.
+- **Layout:** the HTML version is tables with inline styles, no images, with a hidden preview line. A
+  header, the listing's days, views and showings, the market tiles, recent sales, the agent panel and
+  the footer. With no market data the market parts are left out.
+

@@ -2,6 +2,17 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.43.1
+
+- **The market-check email goes three times:** at day 30, day 45 and day 60 (the nudge days setting,
+  then 15 and 30 days later), each once and within 6 days of its day, never more than one a day. The
+  same rules as the day-30 email decide who gets it, so "Not now" (30 days) on the day-30 card also
+  skips day 45. A listing already emailed by 0.43.0 doesn't get day 30 again. Requests from the later
+  emails are recorded as `email_45_day` and `email_60_day`.
+- **The email has a new layout.** A header with the site and address, tiles for the listing and the
+  market, a box for recent sales, a panel with the "Talk to an agent" button, and a preview line for
+  the inbox. Its plain-text version reads as before.
+
 ## 0.43.0
 
 - **The 30-day card shows the market.** For a listing whose card shows: homes like it for sale in the

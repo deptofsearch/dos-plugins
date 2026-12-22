@@ -8,8 +8,8 @@
  * A request is about a listing and kept on it. A seller with no listing yet (or only sold ones) can also ask;
  * that one is kept on the user, and counts for any listing they add in the next 30 days (0.42.0).
  *
- * Once, when the 30-day card first applies, the seller also gets it by email with the market summary (0.43.0).
- * Only if their market emails are on; that email goes to the seller and shares nothing with anyone.
+ * When the 30-day card first applies, the seller also gets it by email with the market summary (0.43.0), and again
+ * 15 and 30 days later, once each (0.43.1). Only if their market emails are on; that email goes to the seller and shares nothing with anyone.
  *
  * @package FSBO
  */
@@ -32,11 +32,14 @@ final class Agent_Requests {
 	/** A market prompt goes stale after this many days, if no later check replaces it. */
 	const MARKET_DAYS        = 8;
 	/** What led to a request; anything else is recorded as the first. */
+	/** email_triggers() are accepted too. */
 	const TRIGGERS           = array( 'link', 'card_30_day', 'market_new', 'market_gone', 'email_30_day' );
-	/** When the day-30 email was sent (or tried) for a listing. */
+	/** When the first market-check email was sent (or tried) for a listing. Later ones: mail_meta(). */
 	const MAIL_30_META       = '_fsbo_agent_30_mail';
-	/** The day-30 email goes this many days past the nudge at most, so older listings aren't all mailed at once. */
+	/** An email goes this many days past its step at most, so older listings aren't all mailed at once. */
 	const MAIL_30_WINDOW     = 6;
+	/** Days between one market-check email and the next. */
+	const MAIL_STEP_GAP      = 15;
 	const KEEP               = 10;
 	const RETRY_HOOK         = 'fsbo_agent_request_retry';
 	const SELLER_RETRY_HOOK  = 'fsbo_agent_seller_request_retry';
@@ -218,22 +221,65 @@ final class Agent_Requests {
 			&& ! get_post_meta( $post->ID, self::DISMISS_META, true );
 	}
 
-	/* ---------- The day-30 email ---------- */
+	/* ---------- The market-check emails ---------- */
+
+	/** The days live the market check is emailed on: the nudge days, then twice more. */
+	public static function mail_steps() {
+		$first = self::nudge_days();
+		return array( $first, $first + self::MAIL_STEP_GAP, $first + 2 * self::MAIL_STEP_GAP );
+	}
+
+	/** The step whose window the listing is in today, else 0. An earlier step that was missed is never sent. */
+	public static function mail_step( $post ) {
+		$days = self::days_live( $post );
+		foreach ( self::mail_steps() as $step ) {
+			if ( $days >= $step && $days <= $step + self::MAIL_30_WINDOW ) {
+				return $step;
+			}
+		}
+		return 0;
+	}
+
+	/** The post meta that marks a step as sent. The first keeps the key 0.43.0 used. */
+	public static function mail_meta( $step ) {
+		return self::nudge_days() === (int) $step ? self::MAIL_30_META : '_fsbo_agent_mail_' . (int) $step;
+	}
+
+	/** The emails' button triggers. email_30_day stays whatever the nudge days: emails already sent link with it. */
+	public static function email_triggers() {
+		$triggers = array( 'email_30_day' );
+		foreach ( self::mail_steps() as $step ) {
+			$triggers[] = 'email_' . $step . '_day';
+		}
+		return array_values( array_unique( $triggers ) );
+	}
+
+	/** No second email within a day, even if the nudge days setting moved the steps in between. */
+	private static function mailed_today( $post ) {
+		foreach ( self::mail_steps() as $step ) {
+			if ( (int) get_post_meta( $post->ID, self::mail_meta( $step ), true ) > time() - DAY_IN_SECONDS ) {
+				return true;
+			}
+		}
+		return false;
+	}
 
 	/**
-	 * Whether the seller should get the day-30 email now: the card applies (no open offer, no recent request, not
-	 * snoozed or dismissed), the listing is no more than MAIL_30_WINDOW days past the nudge, it hasn't been mailed,
-	 * it is watched (a 5-digit ZIP, so its dashboard has the email switch) and its market emails are on.
+	 * Whether the seller should get a market-check email now: the card applies (no open offer, no recent request, not
+	 * snoozed or dismissed), the listing is in a step's window, that step hasn't been mailed, it is watched (a 5-digit
+	 * ZIP, so its dashboard has the email switch) and its market emails are on.
 	 *
 	 * @param \WP_Post $post    Listing.
 	 * @param array    $summary Activity::summary() for the listing.
 	 */
 	public static function mail_due( $post, array $summary ) {
+		$step = self::mail_step( $post );
 		return self::enabled()
-			&& self::days_live( $post ) <= self::nudge_days() + self::MAIL_30_WINDOW
+			&& $step
 			&& self::card_due( $post, $summary )
 			&& ! self::recent( self::latest_ts( $post ) )
-			&& ! get_post_meta( $post->ID, self::MAIL_30_META, true )
+			&& ! get_post_meta( $post->ID, self::mail_meta( $step ), true )
+			&& ! self::mailed_today( $post )
 			&& Competition::is_watched( $post )
 			&& Competition::email_on( $post )
 			&& is_email( Mailer::seller_email( $post ) );
@@ -244,8 +290,9 @@ final class Agent_Requests {
 		if ( ! self::enabled() ) {
 			return;
 		}
-		$now = time();
-		// Only live listings published inside the window; days_live below is the exact test.
+		$now   = time();
+		$steps = self::mail_steps();
+		// Only live listings published from the first step's window to the last's; mail_step below is the exact test.
 		$ids = get_posts(
 			array(
 				'post_type'      => Data_Model::POST_TYPE,
@@ -257,8 +304,8 @@ final class Agent_Requests {
 				'date_query'     => array(
 					array(
 						'column'    => 'post_date_gmt',
-						'after'     => gmdate( 'Y-m-d H:i:s', $now - ( self::nudge_days() + self::MAIL_30_WINDOW + 1 ) * DAY_IN_SECONDS ),
-						'before'    => gmdate( 'Y-m-d H:i:s', $now - self::nudge_days() * DAY_IN_SECONDS ),
+						'after'     => gmdate( 'Y-m-d H:i:s', $now - ( end( $steps ) + self::MAIL_30_WINDOW + 1 ) * DAY_IN_SECONDS ),
+						'before'    => gmdate( 'Y-m-d H:i:s', $now - $steps[0] * DAY_IN_SECONDS ),
 						'inclusive' => true,
 					),
 				),
@@ -267,7 +314,8 @@ final class Agent_Requests {
 		foreach ( $ids as $id ) {
 			$post = get_post( $id );
 			// The day count first: it needs no query.
-			if ( ! $post || 'publish' !== $post->post_status || self::days_live( $post ) < self::nudge_days() || self::days_live( $post ) > self::nudge_days() + self::MAIL_30_WINDOW ) {
+			$step = $post && 'publish' === $post->post_status ? self::mail_step( $post ) : 0;
+			if ( ! $step ) {
 				continue;
 			}
 			$activity = Activity::summary( $post->ID );
@@ -275,7 +323,7 @@ final class Agent_Requests {
 				continue;
 			}
 			// Marked before sending: one try, whatever happens. Adding it only once stops two runs both sending.
-			if ( ! add_post_meta( $post->ID, self::MAIL_30_META, time(), true ) ) {
+			if ( ! add_post_meta( $post->ID, self::mail_meta( $step ), time(), true ) ) {
 				continue;
 			}
 			$dashboard = Lifecycle::page_url( 'dashboard' );
@@ -284,13 +332,13 @@ final class Agent_Requests {
 				array(
 					'zip'       => Competition::clean_zip( Repository::get_field( $post->ID, 'zip' ) ),
 					'address'   => Mailer::address_line( $post->ID ),
-					'nudge'     => self::nudge_days(),
+					'step'      => $step,
 					'days'      => self::days_live( $post ),
 					'views'     => (int) get_post_meta( $post->ID, Repository::VIEWS_TOTAL, true ),
 					'showings'  => (int) $activity['showings'],
 					'market'    => Competition::market_summary( $post ),
 					// A query, not a hash: it has to survive signing in.
-					'link'      => add_query_arg( array( 'fsbo_agent' => 'email_30_day', 'fsbo_for' => (int) $post->ID ), $dashboard ),
+					'link'      => add_query_arg( array( 'fsbo_agent' => 'email_' . $step . '_day', 'fsbo_for' => (int) $post->ID ), $dashboard ),
 					'dashboard' => $dashboard,
 					'site'      => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 					'home'      => home_url( '/' ),
@@ -299,15 +347,16 @@ final class Agent_Requests {
 				)
 			);
 			if ( ! Mailer::send_html( Mailer::seller_email( $post ), $mail['subject'], $mail['html'], $mail['text'], Competition::off_headers( $off ) ) ) {
-				error_log( 'FSBO: 30-day email failed (listing ' . (int) $post->ID . ')' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+				error_log( 'FSBO: ' . $step . '-day email failed (listing ' . (int) $post->ID . ')' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			}
 		}
 	}
 
 	/**
-	 * The day-30 email, in the look of the weekly competition email. Pure: everything comes in $data.
+	 * A market-check email: a plain-text version and an HTML one laid out in tables with inline styles. Pure:
+	 * everything comes in $data.
 	 *
-	 * @param array $data zip, address, nudge, days, views, showings, market (Competition::market_summary or null),
+	 * @param array $data zip, address, step, days, views, showings, market (Competition::market_summary or null),
 	 *                    link, dashboard, site, home, mailing (postal address, may be ''), off (the turn-off link).
 	 * @return array subject, html, text.
 	 */
@@ -319,8 +368,8 @@ final class Agent_Requests {
 			return number_format( $n ) . ' ' . ( 1 === (int) $n ? $one : $many );
 		};
 		$subject = $data['market']
-			? sprintf( '%d days on the market: how homes like yours are doing in %s', $data['nudge'], $data['zip'] )
-			: sprintf( '%d days on the market: how your listing is doing', $data['nudge'] );
+			? sprintf( '%d days on the market: how homes like yours are doing in %s', $data['step'], $data['zip'] )
+			: sprintf( '%d days on the market: how your listing is doing', $data['step'] );
 		$intro   = 'Your home' . ( '' !== $data['address'] ? ' at ' . $data['address'] : '' ) . ' has been live for ' . $count( $data['days'], 'day', 'days' )
 			. ', with ' . $count( $data['views'], 'view', 'views' ) . ' and ' . $count( $data['showings'], 'showing', 'showings' ) . ' logged.';
 		$offer   = 'Want an agent\'s take on your price? It\'s optional, and you can keep selling on your own.';
@@ -348,40 +397,97 @@ final class Agent_Requests {
 			$lines[] = $data['mailing'];
 		}
 
+		// What the inbox shows beside the subject: the counts there are, each worded for its own basis.
+		$preview = array();
+		if ( $market && isset( $market['total'] ) ) {
+			$preview[] = $count( $market['total'], 'home', 'homes' ) . ( 'zip' === $market['basis'] ? ' for sale in ' . $market['zip'] : ' like yours for sale' );
+		}
+		if ( '' !== $sold ) {
+			$n         = $market['sold']['count'];
+			$preview[] = $preview && $market['sold']['basis'] === $market['basis']
+				? number_format( $n ) . ' sold in the last 30 days'
+				: $count( $n, 'home', 'homes' ) . ( 'zip' === $market['sold']['basis'] ? ' sold in ' . $market['zip'] : ' like yours sold' ) . ' in the last 30 days';
+		}
+		$preheader = $preview ? implode( ', ', $preview ) . '.' : 'Your listing has been live for ' . $count( $data['days'], 'day', 'days' ) . '.';
+
 		$font   = 'font-family:Arial,Helvetica,sans-serif;';
 		$navy   = '#1f3a5f';
 		$orange = '#c2541f';
 		$ink    = '#1b2433';
 		$muted  = '#6b7280';
+		$line   = '#e5e9ef';
+		$label  = $font . 'font-size:12px;line-height:16px;font-weight:bold;letter-spacing:0.6px;color:' . $muted . ';';
+		$table  = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
+		// Tiles are cells of a spaced table, so those in a row are the same height. The spacing is part of the 28px inset.
+		$grid   = '<table role="presentation" width="100%" cellpadding="0" cellspacing="8" border="0" style="border-collapse:separate;table-layout:fixed;">';
 
 		$html  = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . $e( $subject ) . '</title></head>';
 		$html .= '<body style="margin:0;padding:0;background:#eef4fa;">';
-		$html .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef4fa;"><tr><td align="center" style="padding:24px 12px;">';
-		$html .= '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:10px;overflow:hidden;">';
-		$html .= '<tr><td style="padding:18px 24px;background:' . $navy . ';' . $font . 'font-size:18px;font-weight:bold;"><a href="' . $e( $data['home'] ) . '" style="color:#ffffff;text-decoration:none;">' . $e( $data['site'] ) . '</a></td></tr>';
-		$html .= '<tr><td style="padding:24px 24px 0;' . $font . 'font-size:15px;line-height:22px;color:' . $ink . ';">' . $e( $intro ) . '</td></tr>';
+		// The padding keeps the body text out of the inbox preview.
+		$html .= '<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">' . $e( $preheader ) . str_repeat( '&zwnj;&nbsp;', 40 ) . '</div>';
+		$html .= $table . ' bgcolor="#eef4fa" style="background:#eef4fa;"><tr><td align="center" style="padding:24px 12px;">';
+		$html .= '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;">';
+
+		$html .= '<tr><td bgcolor="' . $navy . '" style="padding:22px 28px 24px;background:' . $navy . ';border-radius:12px 12px 0 0;' . $font . '">';
+		$html .= '<div style="font-size:13px;line-height:18px;"><a href="' . $e( $data['home'] ) . '" style="color:#c9d6e6;text-decoration:none;">' . $e( $data['site'] ) . '</a></div>';
+		$html .= '<h1 style="margin:8px 0 0;font-size:24px;line-height:30px;font-weight:bold;color:#ffffff;">Your ' . $e( $data['step'] ) . '-day market check</h1>';
+		if ( '' !== $data['address'] ) {
+			$html .= '<div style="margin-top:4px;font-size:14px;line-height:20px;color:#dbe5f1;">' . $e( $data['address'] ) . '</div>';
+		}
+		$html .= '</td></tr>';
+
+		$html .= '<tr><td style="padding:22px 28px 0;' . $label . '">YOUR LISTING SO FAR</td></tr>';
+		$html .= '<tr><td style="padding:2px 20px 0;">' . $grid . '<tr>';
+		$stats = array(
+			array( $data['days'], 'day live', 'days live' ),
+			array( $data['views'], 'view', 'views' ),
+			array( $data['showings'], 'showing', 'showings' ),
+		);
+		foreach ( $stats as $stat ) {
+			$html .= '<td width="33%" align="center" valign="top" style="padding:12px 4px;border:1px solid ' . $line . ';border-radius:8px;' . $font . '"><div style="font-size:22px;line-height:28px;font-weight:bold;color:' . $ink . ';">' . $e( number_format( $stat[0] ) ) . '</div><div style="font-size:12px;line-height:16px;color:' . $muted . ';">' . $e( 1 === (int) $stat[0] ? $stat[1] : $stat[2] ) . '</div></td>';
+		}
+		$html .= '</tr></table></td></tr>';
+
 		if ( $market ) {
-			$html .= '<tr><td style="padding:20px 24px 0;' . $font . '"><h1 style="margin:0;font-size:20px;line-height:26px;color:' . $navy . ';">' . $e( $heading ) . '</h1></td></tr>';
-			if ( $tiles ) {
-				$html .= '<tr><td style="padding:8px 18px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">';
+			$html .= '<tr><td style="padding:18px 28px 0;' . $label . '">' . $e( strtoupper( $heading ) ) . '</td></tr>';
+			$parts = Competition::summary_tile_parts( $market );
+			if ( $parts ) {
+				$html .= '<tr><td style="padding:2px 20px 0;">' . $grid;
 				// Two across, so they fit a phone.
-				foreach ( array_chunk( $tiles, 2 ) as $pair ) {
+				foreach ( array_chunk( $parts, 2 ) as $pair ) {
 					$html .= '<tr>';
 					foreach ( $pair as $tile ) {
-						$html .= '<td width="50%" valign="top" style="padding:6px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f7fa;border-radius:8px;"><tr><td align="center" style="padding:14px 6px;' . $font . '"><div style="font-size:22px;line-height:28px;font-weight:bold;color:' . $navy . ';">' . $e( $tile[0] ) . '</div><div style="font-size:12px;line-height:16px;color:' . $muted . ';">' . $e( $tile[1] ) . '</div></td></tr></table></td>';
+						$detail = $e( $tile['detail'] ) . ( '' !== $tile['strong'] ? '<b>' . $e( $tile['strong'] ) . '</b>' : '' );
+						$html  .= '<td width="50%" align="left" valign="top" bgcolor="#f5f7fa" style="padding:14px 16px;background:#f5f7fa;border-radius:8px;' . $font . '"><div style="font-size:12px;line-height:16px;color:' . $muted . ';">' . $e( $tile['label'] ) . '</div><div style="font-size:24px;line-height:30px;font-weight:bold;color:' . $navy . ';">' . $e( $tile['number'] ) . '</div>';
+						$html  .= ( '' !== $detail ? '<div style="font-size:12px;line-height:16px;color:' . $ink . ';">' . $detail . '</div>' : '' ) . '</td>';
 					}
 					$html .= ( 1 === count( $pair ) ? '<td width="50%"></td>' : '' ) . '</tr>';
 				}
 				$html .= '</table></td></tr>';
 			}
 			if ( '' !== $sold ) {
-				$html .= '<tr><td style="padding:14px 24px 0;' . $font . 'font-size:15px;line-height:22px;color:' . $ink . ';">' . $e( $sold ) . '</td></tr>';
+				$sentence = '';
+				foreach ( Competition::sold_parts( $market ) as $part ) {
+					$sentence .= $part[1] ? '<b>' . $e( $part[0] ) . '</b>' : $e( $part[0] );
+				}
+				$html .= '<tr><td style="padding:12px 28px 0;">' . $table . ' style="border-collapse:separate;"><tr><td bgcolor="#f3f8fd" style="padding:14px 16px;background:#f3f8fd;border:1px solid #d6e4f2;border-radius:8px;' . $font . '">';
+				$html .= '<div style="font-size:12px;line-height:16px;font-weight:bold;color:' . $navy . ';">SOLD IN THE LAST 30 DAYS</div>';
+				$html .= '<div style="margin-top:6px;font-size:15px;line-height:22px;color:' . $ink . ';">' . $sentence . '</div></td></tr></table></td></tr>';
 			}
-			$html .= '<tr><td style="padding:10px 24px 0;' . $font . 'font-size:12px;line-height:18px;color:' . $muted . ';">' . $e( $note ) . '</td></tr>';
+			$html .= '<tr><td style="padding:10px 28px 0;' . $font . 'font-size:12px;line-height:18px;color:' . $muted . ';">' . $e( $note ) . '</td></tr>';
 		}
-		$html .= '<tr><td style="padding:24px 24px 8px;' . $font . '"><p style="margin:0 0 12px;font-size:15px;line-height:22px;color:' . $ink . ';">' . $e( $offer ) . '</p>';
-		$html .= '<a href="' . $e( $data['link'] ) . '" style="display:inline-block;background:' . $orange . ';color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:8px;">Talk to an agent</a></td></tr>';
-		$html .= '<tr><td style="padding:16px 24px 24px;' . $font . 'font-size:12px;line-height:18px;color:' . $muted . ';">' . $e( 'You\'re getting this because market emails are on for this listing.' ) . ' <a href="' . $e( $data['dashboard'] ) . '" style="color:' . $muted . ';">Turn them off on your dashboard</a>. <a href="' . $e( $data['off'] ) . '" style="color:' . $muted . ';">Turn off market emails</a><br>' . $e( $data['site'] ) . ( '' !== $data['mailing'] ? '<br>' . nl2br( $e( $data['mailing'] ) ) : '' ) . '</td></tr>';
+
+		$html .= '<tr><td style="padding:24px 28px;">' . $table . ' style="border-collapse:separate;"><tr><td align="center" bgcolor="#fbf1ec" style="padding:20px;background:#fbf1ec;border-radius:10px;' . $font . '">';
+		$html .= '<div style="font-size:18px;line-height:24px;font-weight:bold;color:' . $ink . ';">Want an agent\'s take on your price?</div>';
+		$html .= '<div style="margin:6px 0 14px;font-size:14px;line-height:20px;color:#4b5563;">It\'s optional, and you can keep selling on your own.</div>';
+		// Outlook ignores padding on a link, so the cell carries it there.
+		$html .= '<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;border-collapse:separate;"><tr><td align="center" bgcolor="' . $orange . '" style="background:' . $orange . ';border-radius:8px;mso-padding-alt:13px 28px;">';
+		$html .= '<a href="' . $e( $data['link'] ) . '" style="display:inline-block;padding:13px 28px;' . $font . 'font-size:16px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none;">Talk to an agent</a></td></tr></table>';
+		$html .= '</td></tr></table></td></tr>';
+
+		$html .= '<tr><td align="center" style="padding:18px 28px 22px;border-top:1px solid ' . $line . ';' . $font . 'font-size:12px;line-height:18px;color:' . $muted . ';">' . $e( 'You\'re getting this because market emails are on for this listing.' ) . '<br>';
+		$html .= '<a href="' . $e( $data['dashboard'] ) . '" style="color:' . $muted . ';">Open your dashboard</a> &middot; <a href="' . $e( $data['off'] ) . '" style="color:' . $muted . ';">Turn off market emails</a><br>';
+		$html .= '<span style="color:#9aa3af;">' . $e( $data['site'] ) . ( '' !== $data['mailing'] ? ' &middot; ' . nl2br( $e( $data['mailing'] ) ) : '' ) . '</span></td></tr>';
 		$html .= '</table></td></tr></table></body></html>';
 
 		return array(
@@ -605,7 +711,7 @@ final class Agent_Requests {
 		if ( mb_strlen( $note ) > 1000 ) {
 			return new \WP_Error( 'fsbo_bad_note', __( 'Keep the note to 1,000 characters.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
 		}
-		$trigger = isset( $input['trigger'] ) && in_array( $input['trigger'], self::TRIGGERS, true ) ? $input['trigger'] : self::TRIGGERS[0];
+		$trigger = isset( $input['trigger'] ) && in_array( $input['trigger'], array_merge( self::TRIGGERS, self::email_triggers() ), true ) ? $input['trigger'] : self::TRIGGERS[0];
 		if ( ! Security::hit( 'agent_request:' . get_current_user_id(), 10, DAY_IN_SECONDS ) ) {
 			return self::rate_error();
 		}
@@ -882,8 +988,8 @@ final class Agent_Requests {
 			'request_id'   => $entry['id'],
 			'site_url'     => home_url( '/' ),
 		);
-		// What the seller was looking at when they asked from the 30-day card or email. Never in the lead.
-		if ( in_array( $out['trigger'], array( 'card_30_day', 'email_30_day' ), true ) ) {
+		// What the seller was looking at when they asked from the 30-day card or a market-check email. Never in the lead.
+		if ( 'card_30_day' === $out['trigger'] || preg_match( '/^email_\d+_day$/D', $out['trigger'] ) ) {
 			$market = Competition::market_summary( $post );
 			if ( $market ) {
 				$out['market'] = $market;
@@ -957,8 +1063,11 @@ final class Agent_Requests {
 			'card_30_day' => __( '30-day prompt', 'dos-fsbo-core' ),
 			'market_new'  => __( 'New home like theirs on the market', 'dos-fsbo-core' ),
 			'market_gone' => __( 'Home like theirs came off the market', 'dos-fsbo-core' ),
-			'email_30_day' => __( '30-day email', 'dos-fsbo-core' ),
 		);
+		if ( preg_match( '/^email_(\d+)_day$/D', $trigger, $m ) ) {
+			/* translators: %d: the day the email went out on. */
+			return sprintf( __( '%d-day email', 'dos-fsbo-core' ), $m[1] );
+		}
 		return isset( $labels[ $trigger ] ) ? $labels[ $trigger ] : $labels['link'];
 	}
 

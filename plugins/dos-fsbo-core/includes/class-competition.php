@@ -297,24 +297,64 @@ final class Competition {
 		return $tiles;
 	}
 
+	/**
+	 * summary_tiles() in pieces, for the market-check email's layout: label, number, detail, and strong (the figure
+	 * that ends the detail, '' with none).
+	 */
+	public static function summary_tile_parts( array $summary ) {
+		$tiles = array();
+		$tile  = static function ( $label, $number, $detail = '', $strong = '' ) {
+			return compact( 'label', 'number', 'detail', 'strong' );
+		};
+		if ( isset( $summary['total'] ) ) {
+			$detail = '';
+			if ( isset( $summary['monthAgo'] ) ) {
+				$was    = (int) $summary['monthAgo'];
+				$detail = (int) $summary['total'] === $was ? 'same as a month ago' : sprintf( '%s from %d a month ago', (int) $summary['total'] > $was ? 'up' : 'down', $was );
+			}
+			$tiles[] = $tile( 'For sale', (string) (int) $summary['total'], $detail );
+		}
+		if ( isset( $summary['medianPrice'] ) ) {
+			$mine    = ! empty( $summary['price'] ) ? '$' . number_format( $summary['price'] ) : '';
+			$tiles[] = $tile( 'Median asking', '$' . number_format( $summary['medianPrice'] ), '' !== $mine ? 'yours ' : '', $mine );
+		}
+		if ( isset( $summary['medianDays'] ) ) {
+			$mine    = isset( $summary['daysLive'] ) ? (string) (int) $summary['daysLive'] : '';
+			$tiles[] = $tile( 'Median days listed', (string) (int) $summary['medianDays'], '' !== $mine ? 'yours ' : '', $mine );
+		}
+		if ( ! empty( $summary['cutsThisWeek'] ) ) {
+			$tiles[] = $tile( 'Price cuts', (string) (int) $summary['cutsThisWeek'], 'this week' );
+		}
+		return $tiles;
+	}
+
 	private static function days_text( $n ) {
 		return (int) $n . ( 1 === (int) $n ? ' day' : ' days' );
 	}
 
 	/** The sentence about recent sales, or '' with none. */
 	public static function sold_line( array $summary ) {
+		return implode( '', array_column( self::sold_parts( $summary ), 0 ) );
+	}
+
+	/** sold_line() in [ text, is a figure ] pieces, so the market-check email can bold the figures. */
+	public static function sold_parts( array $summary ) {
 		$sold = isset( $summary['sold'] ) ? $summary['sold'] : null;
 		if ( ! $sold || empty( $sold['count'] ) ) {
-			return '';
+			return array();
 		}
-		$line = (int) $sold['count'] . ( 1 === (int) $sold['count'] ? ' home' : ' homes' ) . ( 'zip' === $sold['basis'] ? '' : ' like yours' ) . ' sold in ' . $summary['zip'] . ' in the last 30 days';
+		$parts = array(
+			array( (int) $sold['count'] . ( 1 === (int) $sold['count'] ? ' home' : ' homes' ), true ),
+			array( ( 'zip' === $sold['basis'] ? '' : ' like yours' ) . ' sold in ' . $summary['zip'] . ' in the last 30 days', false ),
+		);
 		if ( isset( $sold['medianPrice'] ) ) {
-			$line .= ', at a median $' . number_format( $sold['medianPrice'] );
+			array_push( $parts, array( ', at a median ', false ), array( '$' . number_format( $sold['medianPrice'] ), true ) );
 		}
 		if ( isset( $sold['medianDays'] ) ) {
-			$line .= ', ' . self::days_text( $sold['medianDays'] ) . ' on market';
+			array_push( $parts, array( ', ', false ), array( self::days_text( $sold['medianDays'] ), true ), array( ' on market', false ) );
 		}
-		return $line . '.';
+		$parts[] = array( '.', false );
+		return $parts;
 	}
 
 	/** What the numbers cover and when they were checked. */

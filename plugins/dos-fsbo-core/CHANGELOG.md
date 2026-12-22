@@ -2,6 +2,15 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.42.1
+
+- **The no-listing agent request includes the home's address.** A request made from step 1 of a new
+  listing now sends the street and unit typed there, with the city, state and ZIP. The email shows
+  them as one "Address:" line and uses the address as its subject; without a street it reads as
+  before. The request form shows "Address" once a street is typed.
+- **For sites using the agent webhook:** these requests now carry `address` too (empty when no street
+  was typed). The DoS Leads entry is unchanged: city, state and ZIP only, never a street.
+
 ## 0.42.0
 
 - **A seller can ask for a listing agent before any listing exists.** "Talk to an agent" is now at

@@ -1,7 +1,8 @@
 <?php
 /**
  * FSBO Core 0.42.0: asking for an agent with no listing. What the route takes and refuses, the 30-day limit and
- * how it carries to a listing added afterwards, and what the email, lead and webhook say.
+ * how it carries to a listing added afterwards, and what the email, lead and webhook say. 0.42.1: the typed
+ * address is in the email and webhook, never in the lead.
  */
 
 namespace {
@@ -86,6 +87,9 @@ namespace {
 	function wp_schedule_single_event( $when, $hook, $args ) { $GLOBALS['events'][] = array( $hook, $args ); }
 	function wp_date( $f, $t = null ) { return date( $f, $t ?? time() ); }
 	function rest_ensure_response( $r ) { return $r; }
+	function get_posts() {
+		return array_map( static function ( $status ) { return (object) array( 'post_status' => $status ); }, $GLOBALS['mine'] );
+	}
 	function dos_lead( $type, $data ) { $GLOBALS['leads'][] = array( 'type' => $type ) + $data; return $data['event_id']; }
 }
 
@@ -113,16 +117,14 @@ namespace FSBO {
 		public static function comparable() { return true; }
 		public static function clean_zip( $z ) { return $z; }
 	}
-	class Repository {
-		public static function owner_posts() {
-			return array_map( static function ( $status ) { return (object) array( 'post_status' => $status ); }, $GLOBALS['mine'] );
-		}
-		public static function get_field() { return '91803'; }
+	class Zillow {
+		public static function not_zillow_meta_query() { return array(); }
 	}
 	class Rest {
 		public static function list_mine() { return array( 'listings' => array(), 'agent' => Agent_Requests::seller_state( 3 ) ); }
 	}
 	class Fields {
+		public static function meta_key( $name ) { return '_fsbo_' . $name; }
 		public static function service_area() { return array( 'name' => $GLOBALS['area'], 'state' => 'WA', 'zips' => array() ); }
 	}
 	class Mailer {
@@ -132,6 +134,8 @@ namespace FSBO {
 		}
 	}
 
+	// The real Repository, so the no-listing address and the listing address are built by the same code.
+	require dirname( __DIR__ ) . '/plugins/dos-fsbo-core/includes/class-repository.php';
 	require dirname( __DIR__ ) . '/plugins/dos-fsbo-core/includes/class-agent-requests.php';
 
 	function reset_world( array $mine = array() ) {
@@ -179,24 +183,46 @@ namespace FSBO {
 		check( 'ZIP ' . $zip . ': 400, nothing sent', 400 === code( ask( array( 'zip' => $zip ) ) ) && nothing_sent() );
 	}
 	reset_world();
-	ask( array( 'city' => ' <b>Springfield</b> ', 'state' => 'wa', 'zip' => '91803', 'street' => '1 Secret St', 'unit' => 'Apt 9', 'address' => '1 Secret St', 'trigger' => 'market_new' ) );
+	ask( array( 'city' => ' <b>Springfield</b> ', 'state' => 'wa', 'zip' => '91803', 'street' => ' <i>1 Secret St</i> ', 'unit' => 'Apt 9', 'address' => '9 Posted Ave', 'trigger' => 'market_new' ) );
 	$entry = Agent_Requests::seller_requests( 3 )[0];
 	check( 'stored: id, time, contact, flags', 36 === strlen( $entry['id'] ) && $entry['ts'] > time() - 5 && '555 010 0000' === $entry['phone'] && 'link' === $entry['trigger'] && true === $entry['email_ok'] && true === $entry['consent'] );
 	check( 'the trigger is always link', 'link' === $GLOBALS['leads'][0]['context']['trigger'] );
 	check( 'the lock is released', ! isset( $GLOBALS['user_meta'][3][ Agent_Requests::LOCK_META ] ) );
 	check( 'city, state and ZIP cleaned', 'Springfield' === $entry['city'] && 'WA' === $entry['state'] && '91803' === $entry['zip'] );
-	check( 'no street or unit anywhere', false === strpos( json_encode( array( $GLOBALS['user_meta'], $GLOBALS['mail'], $GLOBALS['leads'] ) ), 'Secret' ) && false === strpos( json_encode( $entry ), 'Apt 9' ) );
+	check( 'street and unit cleaned and stored', '1 Secret St' === $entry['street'] && 'Apt 9' === $entry['unit'] );
+	check( 'a posted address is not read', false === strpos( json_encode( array( $GLOBALS['user_meta'], $GLOBALS['mail'], $GLOBALS['leads'] ) ), 'Posted' ) );
 
 	echo "--- the email ---\n";
 	list( $subject, $text, $headers ) = $GLOBALS['mail'][0];
-	check( 'subject from the typed city', 'Listing agent request: Springfield, WA' === $subject );
-	check( 'says there is no listing', false !== strpos( $text, "Status: No active listing\nCity: Springfield\nState: WA\nZIP code: 91803" ) );
+	check( 'subject is the address', 'Listing agent request: 1 Secret St Apt 9, Springfield, WA 91803' === $subject );
+	check( 'address line, and no city/state/ZIP lines', false !== strpos( $text, "Status: No active listing\nAddress: 1 Secret St Apt 9, Springfield, WA 91803\n\n" ) && ! preg_match( '/City:|State:|ZIP code:/', $text ) );
 	check( 'contact, how they asked, consent, id', false !== strpos( $text, 'Phone: 555 010 0000' ) && false !== strpos( $text, 'Best time: morning' ) && false !== strpos( $text, 'How they asked: Asked from the dashboard' ) && false !== strpos( $text, 'Request ID: ' . $entry['id'] ) );
-	check( 'no address, link, price or stats', ! preg_match( '/Address:|Listing:|Asking price|Views|Showings|Offers|https?:/', $text ) );
+	check( 'no link, price or stats', ! preg_match( '/Listing:|Asking price|Views|Showings|Offers|https?:/', $text ) );
 	check( 'reply goes to the seller', array( 'Reply-To: Pat Seller <pat@example.com>' ) === $headers );
+	foreach ( array( 'street' => '1 Secret St', 'unit' => 'Apt 9', 'city' => 'Springfield', 'state' => 'WA', 'zip' => '91803' ) as $name => $value ) {
+		$GLOBALS['meta'][ '_fsbo_' . $name ] = $value;
+	}
+	check( 'reads the same as a listing address', Repository::address_text( 7 ) === Agent_Requests::seller_payload( $entry )['address'] );
+	reset_world();
+	ask( array( 'street' => '1 Secret St' ) );
+	check( 'street alone: empty parts skipped', 'Listing agent request: 1 Secret St' === $GLOBALS['mail'][0][0] && false !== strpos( $GLOBALS['mail'][0][1], "Address: 1 Secret St\n" ) );
+	reset_world();
+	ask( array( 'city' => 'Springfield', 'state' => 'wa', 'zip' => '91803', 'unit' => 'Apt 9' ) );
+	check( 'no street: city, state and ZIP lines, subject from the city', 'Listing agent request: Springfield, WA' === $GLOBALS['mail'][0][0] && false !== strpos( $GLOBALS['mail'][0][1], "Status: No active listing\nCity: Springfield\nState: WA\nZIP code: 91803" ) && ! preg_match( '/Address:|Apt 9/', $GLOBALS['mail'][0][1] ) );
+	reset_world();
+	ask( array( 'street' => "1 Se\x07cret\x00 St\r\nBcc: x\x7f", 'unit' => "A\x1bpt 9\xc2\x85" ) );
+	$entry = Agent_Requests::seller_requests( 3 )[0];
+	check( 'control characters stripped', '1 Secret St Bcc: x' === $entry['street'] && 'Apt 9' === $entry['unit'] && ! preg_match( '/\p{Cc}/u', $GLOBALS['mail'][0][0] ) );
+	reset_world();
+	ask( array( 'street' => str_repeat( 's', 200 ), 'unit' => str_repeat( 'u', 80 ) ) );
+	$entry = Agent_Requests::seller_requests( 3 )[0];
+	check( 'street and unit capped', 120 === strlen( $entry['street'] ) && 40 === strlen( $entry['unit'] ) );
+	reset_world();
+	ask( array( 'street' => array( 'x' ) ) );
+	check( 'a street that is not text is dropped', '' === Agent_Requests::seller_requests( 3 )[0]['street'] );
 	reset_world();
 	ask( array( 'note' => 'Call late' ) );
-	check( 'no location: the site market, no empty lines', 'Listing agent request: Springfield County' === $GLOBALS['mail'][0][0] && false === strpos( $GLOBALS['mail'][0][1], 'City:' ) && false === strpos( $GLOBALS['mail'][0][1], 'ZIP' ) && false !== strpos( $GLOBALS['mail'][0][1], 'Note: Call late' ) );
+	check( 'no location: the site market, no empty lines', 'Listing agent request: Springfield County' === $GLOBALS['mail'][0][0] && ! preg_match( '/Address:|City:|ZIP/', $GLOBALS['mail'][0][1] ) && false !== strpos( $GLOBALS['mail'][0][1], 'Note: Call late' ) );
 	reset_world();
 	$GLOBALS['area'] = '';
 	ask();
@@ -204,10 +230,12 @@ namespace FSBO {
 
 	echo "--- the lead ---\n";
 	reset_world();
-	ask( array( 'city' => 'Springfield', 'zip' => '91803', 'note' => 'n' ) );
+	ask( array( 'street' => '1 Secret St', 'unit' => 'Apt 9', 'city' => 'Springfield', 'zip' => '91803', 'note' => 'n' ) );
 	$lead = $GLOBALS['leads'][0];
 	check( 'same envelope', 'seller.agent_request' === $lead['type'] && 'sell' === $lead['intent'] && 'fsbo-agent-1' === $lead['consent']['text_version'] && 'pat@example.com' === $lead['person']['email'] && $lead['event_id'] === $lead['context']['request_id'] );
 	check( 'context: no listing', array( 'listing_status', 'trigger', 'city', 'zip', 'best_time', 'note', 'request_id' ) === array_keys( $lead['context'] ) && 'none' === $lead['context']['listing_status'] );
+
+	check( 'no street, unit or address in the lead', ! preg_match( '/Secret|Apt 9|"street"|"unit"|"address"/', json_encode( $lead ) ) );
 
 	echo "--- an open listing ---\n";
 	foreach ( array( 'draft', 'pending', 'publish', 'fsbo_paused', 'fsbo_expired', 'fsbo_rejected' ) as $open ) {
@@ -244,6 +272,7 @@ namespace FSBO {
 	check( 'the listing cannot ask, and shows when', false === $state['can_request'] && false === $state['card'] && $ts === $state['last_request_ts'] );
 	$out = Agent_Requests::rest_request( new \WP_REST_Request( body() ) );
 	check( 'the listing route refuses the same way', is_wp_error( $out ) && 'fsbo_agent_limit' === $out->get_error_code() && 429 === code( $out ) && 1 === count( $GLOBALS['mail'] ) );
+	$GLOBALS['meta']['_fsbo_zip']                     = '91803';
 	$GLOBALS['meta'][ Competition::MARKET_META ] = array( 'ts' => time(), 'week' => 'w', 'zip' => '91803', 'type' => 'new', 'home' => array() );
 	check( 'and no market prompt', null === Agent_Requests::market_for( get_post( 7 ), Activity::summary() ) );
 	reset_world();
@@ -312,15 +341,16 @@ namespace FSBO {
 	echo "--- webhook and retry ---\n";
 	reset_world();
 	$GLOBALS['hook'] = 'https://example.com/hook';
-	ask( array( 'city' => 'Springfield' ) );
+	ask( array( 'street' => '1 Secret St', 'city' => 'Springfield' ) );
 	$sent = $GLOBALS['posts'][0];
-	check( 'same event, no listing fields', 'fsbo.agent_request' === $sent['event'] && array( 'seller_name', 'seller_email', 'phone', 'best_time', 'note', 'listing_status', 'trigger', 'city', 'state', 'zip', 'request_id', 'site_url' ) === array_keys( $sent['request'] ) );
+	check( 'same event, no listing fields', 'fsbo.agent_request' === $sent['event'] && array( 'seller_name', 'seller_email', 'phone', 'best_time', 'note', 'address', 'listing_status', 'trigger', 'city', 'state', 'zip', 'request_id', 'site_url' ) === array_keys( $sent['request'] ) );
+	check( 'the webhook has the address', '1 Secret St, Springfield' === $sent['request']['address'] );
 	check( 'delivered: no retry', ! $GLOBALS['events'] );
 	reset_world();
 	$GLOBALS['hook']      = 'https://example.com/hook';
 	$GLOBALS['hook_code'] = 500;
 	$GLOBALS['mail_ok']   = false;
-	ask();
+	ask( array( 'street' => '1 Secret St' ) );
 	$id = Agent_Requests::seller_requests( 3 )[0]['id'];
 	check( 'failed: its own retry', array( array( Agent_Requests::SELLER_RETRY_HOOK, array( 3, $id ) ) ) === $GLOBALS['events'] );
 	$GLOBALS['hook_code'] = 200;
@@ -328,6 +358,12 @@ namespace FSBO {
 	Agent_Requests::retry_seller( 3, $id );
 	$entry = Agent_Requests::seller_requests( 3 )[0];
 	check( 'retry sends both and records it', $entry['email_ok'] && $entry['webhook_ok'] && 2 === $entry['attempts'] && 2 === count( $GLOBALS['mail'] ) && 1 === count( $GLOBALS['leads'] ) );
+
+	check( 'the retried email and webhook keep the address', 'Listing agent request: 1 Secret St' === $GLOBALS['mail'][1][0] && '1 Secret St' === $GLOBALS['posts'][1]['request']['address'] );
+	reset_world();
+	$GLOBALS['user_meta'][3][ Agent_Requests::SELLER_META ] = array( array( 'id' => 'old', 'ts' => time(), 'user_id' => 3, 'phone' => '555 010 0000', 'best_time' => 'morning', 'note' => '', 'trigger' => 'link', 'city' => 'Springfield', 'state' => '', 'zip' => '', 'to' => 'agent@example.com', 'webhook' => false, 'email_ok' => false, 'webhook_ok' => false, 'attempts' => 1 ) );
+	Agent_Requests::retry_seller( 3, 'old' );
+	check( 'a request stored by 0.42.0 still retries', 'Listing agent request: Springfield' === $GLOBALS['mail'][0][0] && false === strpos( $GLOBALS['mail'][0][1], 'Address:' ) );
 
 	echo "\n{$GLOBALS['pass']} passed, {$GLOBALS['fail']} failed\n";
 	exit( $GLOBALS['fail'] ? 1 : 0 );

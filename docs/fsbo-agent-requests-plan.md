@@ -133,13 +133,15 @@ The 30-day card and the market card are unchanged.
 
 ## 0.42.0: asking before a listing exists
 
+0.42.1: the no-listing email and webhook include the typed address; the ledger still never gets a street.
+
 A seller can ask for an agent with no listing to ask about: none yet, or only sold ones.
 
 - **Where:** the top bar of step 1 of a new, unsaved listing (pressing it saves nothing), the Overview
   banner, and the empty state on My listings. Other banners are unchanged.
 - **Route:** `POST fsbo/v1/my/agent-request` with consent, phone, best time, note, trigger and
-  optional city, state and 5-digit ZIP. Street and unit are never read. Refused with 409 while the
-  seller has a listing that isn't sold, so requests stay listing-based from then on.
+  optional street, unit, city, state and 5-digit ZIP (street and unit since 0.42.1). Refused with 409
+  while the seller has a listing that isn't sold, so requests stay listing-based from then on.
 - **Stored** in user meta `_fsbo_agent_seller_requests` (last 10), with its own retry hook
   `fsbo_agent_seller_request_retry`. DoS Leads retries its own queue.
 - **Limits:** the same 10 a day per seller, and one such request every 30 days. Within those 30 days

@@ -128,3 +128,5 @@ server rules are unchanged.
 - **Hidden** when the seller has no listings or only sold ones.
 
 The 30-day card and the market card are unchanged.
+
+0.41.2: on My listings the banner leaves the button out, since every listing row has its own right below it. Every other page keeps the banner button.

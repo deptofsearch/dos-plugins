@@ -2,6 +2,12 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.41.2
+
+- **My listings shows "Talk to an agent" once per listing.** The banner copy is gone on that page,
+  since each listing row already has its own button right below. Every other page keeps the
+  banner button.
+
 ## 0.41.1
 
 - **"Talk to an agent" is orange everywhere**: in the banners, on listing rows and at the top of the

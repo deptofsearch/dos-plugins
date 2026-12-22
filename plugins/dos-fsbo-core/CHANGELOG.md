@@ -2,6 +2,32 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.40.0
+
+- **A seller can ask for a listing agent at any point, not only once live.** The "Get help from a
+  listing agent" link now shows for every listing that isn't marked sold, under each listing in My
+  listings (no longer only alongside the activity panel) and in Seller resources. The 30-day card
+  on the Overview is unchanged, and so are the consent box and the limits.
+- **The request email says more and prints less.** A listing that isn't live shows its status (for
+  example "Draft (not live yet)") instead of a days-live count, which could read in the thousands;
+  an empty address or price is left out; the listing link is only there once the listing has a
+  public page; and a new line says what led to the request.
+- **New: market prompts.** When the weekly competition check finds that a home like the seller's
+  has just come on the market, or come off it, the Overview shows a short card offering an agent,
+  and the weekly competition email adds a line and a button. At most one a week per listing; none
+  within 30 days of a request, while an offer is open, or after "Don't show again". "Not now" hides
+  that week's card, and while it shows it replaces that listing's 30-day card. Market prompts need a
+  property type plus beds or size on the listing, and stop once it is under contract.
+- **A week where a similar home only left the market now sends a short weekly email** to sellers who
+  have that email on, when a prompt is due. Still no more than one such email a week.
+- The email's button keeps working when the seller has to sign in first.
+- A weekly check that posts the most homes it accepts for one ZIP (500) no longer marks any home as
+  gone, since the list may have been cut off.
+- **Agent webhook:** the payload gains `listing_status` and `trigger`, and `listing_url` is now empty
+  for a listing that isn't live.
+- The lead ledger copy (when DoS Leads is active) also records the listing's status and what led to
+  the request. Still no street address or listing URL.
+
 ## 0.39.0
 
 - **Listing agent requests also go to the lead ledger when DoS Leads is active.** Each request is

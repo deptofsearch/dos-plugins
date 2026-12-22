@@ -3932,6 +3932,10 @@ body.fsbo-full-width #content {
 	background: var(--fsbo-d-cream-2);
 }
 
+.fsbo-dashboard .fsbo-agent-market {
+	border-left: 4px solid var(--fsbo-d-accent);
+}
+
 .fsbo-dashboard .fsbo-agent-facts {
 	margin: 0 0 0.5em;
 	color: var(--fsbo-d-muted);

@@ -45,7 +45,7 @@ final class Dashboard {
 			return '<div class="fsbo-box">' . Accounts::notice_html() . '<p>' . sprintf(
 				/* translators: %s: link to the account page. */
 				esc_html__( 'Please %s to manage your listings.', 'dos-fsbo-core' ),
-				'<a href="' . esc_url( add_query_arg( 'fsbo_tab', 'login', Lifecycle::page_url( 'account' ) ) ) . '">' . esc_html__( 'log in', 'dos-fsbo-core' ) . '</a>'
+				'<a href="' . esc_url( add_query_arg( array( 'fsbo_tab' => 'login' ) + Accounts::agent_args( wp_unslash( $_GET ) ), Lifecycle::page_url( 'account' ) ) ) . '">' . esc_html__( 'log in', 'dos-fsbo-core' ) . '</a>'
 			) . ' ' . sprintf(
 				/* translators: %s: link to the account page. */
 				esc_html__( 'New here? %s.', 'dos-fsbo-core' ),

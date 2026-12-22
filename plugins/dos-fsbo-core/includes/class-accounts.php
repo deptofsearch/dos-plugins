@@ -166,8 +166,37 @@ final class Accounts {
 
 	/* ---------- Form handlers ---------- */
 
-	private static function back( $code, $page = 'account' ) {
-		wp_safe_redirect( add_query_arg( 'fsbo_notice', $code, Lifecycle::page_url( $page ) ) );
+	/**
+	 * The dashboard's "open the agent form" arguments (from the weekly email), carried through sign-in. Only a known
+	 * trigger and a listing ID survive; no address to go to is ever read from the request.
+	 *
+	 * @param array $source Unslashed query or form values.
+	 */
+	public static function agent_args( array $source ) {
+		$out = array();
+		if ( isset( $source['fsbo_agent'] ) && in_array( $source['fsbo_agent'], array( 'market_new', 'market_gone', 'link' ), true ) ) {
+			$out['fsbo_agent'] = $source['fsbo_agent'];
+		}
+		if ( isset( $source['fsbo_for'] ) && is_scalar( $source['fsbo_for'] ) && preg_match( '/^[1-9][0-9]{0,17}$/D', (string) $source['fsbo_for'] ) ) {
+			$out['fsbo_for'] = (int) $source['fsbo_for'];
+		}
+		return $out;
+	}
+
+	private static function posted_agent_args() {
+		return self::agent_args( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+	}
+
+	private static function agent_fields( array $args ) {
+		$html = '';
+		foreach ( $args as $name => $value ) {
+			$html .= '<input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '">';
+		}
+		return $html;
+	}
+
+	private static function back( $code, $page = 'account', array $args = array() ) {
+		wp_safe_redirect( add_query_arg( array( 'fsbo_notice' => $code ) + $args, Lifecycle::page_url( $page ) ) );
 		exit;
 	}
 
@@ -262,9 +291,12 @@ final class Accounts {
 
 	public static function handle_login() {
 		self::check_nonce( 'fsbo_login' );
+		$agent = self::posted_agent_args();
+		// A failed try lands back on the Log in tab with the arguments still there.
+		$again = $agent ? array( 'fsbo_tab' => 'login' ) + $agent : array();
 
 		if ( 'bot' === self::bot_check() ) {
-			self::back( 'bot' );
+			self::back( 'bot', 'account', $again );
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
 		$email    = isset( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '';
@@ -281,9 +313,9 @@ final class Accounts {
 			is_ssl()
 		);
 		if ( is_wp_error( $user ) ) {
-			self::back( 'fsbo_locked' === $user->get_error_code() ? 'rate' : 'login_failed' );
+			self::back( 'fsbo_locked' === $user->get_error_code() ? 'rate' : 'login_failed', 'account', $again );
 		}
-		wp_safe_redirect( Roles::is_seller( $user ) ? Lifecycle::page_url( 'dashboard' ) : Lifecycle::page_url( 'account' ) );
+		wp_safe_redirect( Roles::is_seller( $user ) ? add_query_arg( $agent, Lifecycle::page_url( 'dashboard' ) ) : Lifecycle::page_url( 'account' ) );
 		exit;
 	}
 
@@ -464,7 +496,7 @@ final class Accounts {
 
 	/** Log in tab: "Email me a sign-in code instead". The same next step whatever the address. */
 	public static function handle_seller_code() {
-		$page = add_query_arg( 'fsbo_tab', 'login', Lifecycle::page_url( 'account' ) );
+		$page = add_query_arg( array( 'fsbo_tab' => 'login' ) + self::posted_agent_args(), Lifecycle::page_url( 'account' ) );
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
 		$email = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
 		$trap  = isset( $_POST[ Security::HONEYPOT ] ) && Security::honeypot_tripped( wp_unslash( $_POST[ Security::HONEYPOT ] ) );
@@ -488,7 +520,7 @@ final class Accounts {
 	}
 
 	public static function handle_seller_verify() {
-		$page = add_query_arg( 'fsbo_tab', 'login', Lifecycle::page_url( 'account' ) );
+		$page = add_query_arg( array( 'fsbo_tab' => 'login' ) + self::posted_agent_args(), Lifecycle::page_url( 'account' ) );
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
 		$pending = isset( $_POST['p'] ) ? sanitize_text_field( wp_unslash( $_POST['p'] ) ) : '';
 		$code    = isset( $_POST['code'] ) ? sanitize_text_field( wp_unslash( $_POST['code'] ) ) : '';
@@ -525,12 +557,13 @@ final class Accounts {
 			wp_safe_redirect( add_query_arg( 'fsbo_notice', 'fsbo_no_account' === $user_id->get_error_code() ? 'no_seller_account' : 'code_staff', $page ) );
 			exit;
 		}
-		wp_safe_redirect( Lifecycle::page_url( 'dashboard' ) );
+		wp_safe_redirect( add_query_arg( self::posted_agent_args(), Lifecycle::page_url( 'dashboard' ) ) );
 		exit;
 	}
 
 	/** The sign-in-by-code forms on the Log in tab: ask for a code, then enter it. */
 	private static function code_signin_html( $action, $widget ) {
+		$agent   = self::agent_fields( self::agent_args( wp_unslash( $_GET ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$step    = isset( $_GET['step'] ) ? sanitize_key( wp_unslash( $_GET['step'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$pending = isset( $_GET['p'] ) ? sanitize_text_field( wp_unslash( $_GET['p'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$error   = isset( $_GET['fsbo_error'] ) ? Buyers::error_text( sanitize_key( wp_unslash( $_GET['fsbo_error'] ) ), isset( $_GET['left'] ) ? absint( $_GET['left'] ) : 0 ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -541,14 +574,14 @@ final class Accounts {
 		if ( 'code' === $step ) {
 			$email = Buyers::pending_email( $pending );
 			$html .= '<p>' . esc_html( '' !== $email ? sprintf( /* translators: %s: email. */ __( 'We sent a 6-digit code to %s. It expires in 10 minutes.', 'dos-fsbo-core' ), $email ) : __( 'Enter the 6-digit code from your email. It expires in 10 minutes.', 'dos-fsbo-core' ) ) . '</p>';
-			$html .= '<form class="fsbo-form" method="post" action="' . $action . '"><input type="hidden" name="action" value="fsbo_seller_verify"><input type="hidden" name="p" value="' . esc_attr( $pending ) . '">';
+			$html .= '<form class="fsbo-form" method="post" action="' . $action . '"><input type="hidden" name="action" value="fsbo_seller_verify"><input type="hidden" name="p" value="' . esc_attr( $pending ) . '">' . $agent;
 			$html .= '<p><label for="fsbo-seller-code">' . esc_html__( 'Code', 'dos-fsbo-core' ) . '</label><input id="fsbo-seller-code" class="fsbo-code-input" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></p>';
 			$html .= '<p><button type="submit" class="fsbo-button fsbo-button-primary">' . esc_html__( 'Sign in', 'dos-fsbo-core' ) . '</button></p>';
 			$html .= '<p class="fsbo-hint">' . esc_html__( 'Locked out by too many wrong codes? Use Forgot password.', 'dos-fsbo-core' ) . '</p></form></div>';
 			return $html;
 		}
 		$html .= '<details class="fsbo-forgot"' . ( '' !== $error ? ' open' : '' ) . '><summary>' . esc_html__( 'Email me a sign-in code instead', 'dos-fsbo-core' ) . '</summary>';
-		$html .= '<form class="fsbo-form" method="post" action="' . $action . '"><input type="hidden" name="action" value="fsbo_seller_code">' . Security::honeypot_field();
+		$html .= '<form class="fsbo-form" method="post" action="' . $action . '"><input type="hidden" name="action" value="fsbo_seller_code">' . $agent . Security::honeypot_field();
 		$html .= '<p><label for="fsbo-seller-code-email">' . esc_html__( 'Email', 'dos-fsbo-core' ) . '</label><input id="fsbo-seller-code-email" type="email" name="email" autocomplete="email" required></p>';
 		$html .= $widget . '<p><button type="submit" class="fsbo-button">' . esc_html__( 'Email me a code', 'dos-fsbo-core' ) . '</button></p>';
 		$html .= '<p class="fsbo-hint">' . esc_html__( 'Locked out by too many wrong codes? Use Forgot password.', 'dos-fsbo-core' ) . '</p></form></details></div>';
@@ -600,7 +633,7 @@ final class Accounts {
 		$html .= '</div>';
 		$html .= '<div class="fsbo-tab-panel" role="tabpanel" id="fsbo-panel-login" aria-labelledby="fsbo-tab-login">';
 		$html .= '<form class="fsbo-form" method="post" action="' . $action . '">';
-		$html .= '<input type="hidden" name="action" value="fsbo_login">' . wp_nonce_field( 'fsbo_login', '_wpnonce', true, false );
+		$html .= '<input type="hidden" name="action" value="fsbo_login">' . wp_nonce_field( 'fsbo_login', '_wpnonce', true, false ) . self::agent_fields( self::agent_args( wp_unslash( $_GET ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$html .= '<p><label for="fsbo-login-email">' . esc_html__( 'Email', 'dos-fsbo-core' ) . '</label><input id="fsbo-login-email" type="email" name="email" autocomplete="username" required></p>';
 		$html .= '<p><label for="fsbo-login-password">' . esc_html__( 'Password', 'dos-fsbo-core' ) . '</label><input id="fsbo-login-password" type="password" name="password" autocomplete="current-password" required></p>';
 		$html .= '<p class="fsbo-check"><label><input type="checkbox" name="remember" value="1"> ' . esc_html__( 'Keep me logged in', 'dos-fsbo-core' ) . '</label></p>';

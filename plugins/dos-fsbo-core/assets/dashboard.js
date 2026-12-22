@@ -1043,11 +1043,11 @@
 		] );
 	}
 
-	/** An email's button (?fsbo_agent=market_new|market_gone|link|email_30_day&fsbo_for=ID) opens the form on the overview. */
+	/** An email's button (?fsbo_agent=market_new|market_gone|link|email_N_day&fsbo_for=ID) opens the form on the overview. */
 	function openAgentFromLink() {
 		var params = new URLSearchParams( window.location.search );
 		var trigger = params.get( 'fsbo_agent' );
-		if ( 'market_new' !== trigger && 'market_gone' !== trigger && 'link' !== trigger && 'email_30_day' !== trigger ) {
+		if ( 'market_new' !== trigger && 'market_gone' !== trigger && 'link' !== trigger && ! /^email_\d+_day$/.test( trigger ) ) {
 			return;
 		}
 		var id = parseInt( params.get( 'fsbo_for' ) || '', 10 );

@@ -401,7 +401,10 @@ namespace FSBO {
 	echo "--- carried through sign-in ---\n";
 	check( 'known values kept', array( 'fsbo_agent' => 'market_gone', 'fsbo_for' => 7 ) === Accounts::agent_args( array( 'fsbo_agent' => 'market_gone', 'fsbo_for' => '7', 'redirect_to' => 'https://evil.example/' ) ) );
 	check( 'link is allowed', array( 'fsbo_agent' => 'link' ) === Accounts::agent_args( array( 'fsbo_agent' => 'link' ) ) );
-	check( 'the day-30 email\'s link too', array( 'fsbo_agent' => 'email_30_day', 'fsbo_for' => 7 ) === Accounts::agent_args( array( 'fsbo_agent' => 'email_30_day', 'fsbo_for' => '7' ) ) );
+	foreach ( array( 30, 45, 60 ) as $day ) {
+		check( "the {$day}-day email's link too", array( 'fsbo_agent' => "email_{$day}_day", 'fsbo_for' => 7 ) === Accounts::agent_args( array( 'fsbo_agent' => "email_{$day}_day", 'fsbo_for' => '7' ) ) );
+	}
+	check( 'a day that is no step is not', array() === Accounts::agent_args( array( 'fsbo_agent' => 'email_50_day' ) ) );
 	$clean = true;
 	foreach ( array( 'card_30_day', 'https://evil.example/', '"><script>', array( 'link' ), '' ) as $bad ) {
 		$clean = $clean && array() === Accounts::agent_args( array( 'fsbo_agent' => $bad ) );

@@ -76,6 +76,8 @@ function follow( search, eligible, editing ) {
 }
 var link = '?fsbo_agent=email_30_day&fsbo_for=7';
 assert.deepStrictEqual( follow( link, [ { id: 7 } ] ), { said: null, opened: 'market:7 email_30_day' } );
+assert.deepStrictEqual( follow( '?fsbo_agent=email_45_day&fsbo_for=7', [ { id: 7 } ] ), { said: null, opened: 'market:7 email_45_day' } );
+assert.deepStrictEqual( follow( '?fsbo_agent=email_x_day&fsbo_for=7', [ { id: 7 } ] ), { said: null, opened: null } );
 assert.deepStrictEqual( follow( link, [ { id: 8 } ] ), { said: 'This listing can’t take an agent request right now.', opened: null } );
 assert.deepStrictEqual( follow( link, [ { id: 7 } ], 7 ), { said: null, opened: null } );
 assert.deepStrictEqual( follow( '', [] ), { said: null, opened: null } );

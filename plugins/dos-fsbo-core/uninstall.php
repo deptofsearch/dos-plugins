@@ -32,6 +32,9 @@ delete_post_meta_by_key( '_fsbo_services_state' );
 foreach ( array( '_fsbo_agent_requests', '_fsbo_agent_lock', '_fsbo_agent_snooze_until', '_fsbo_agent_dismissed', '_fsbo_market_event', '_fsbo_market_hidden', '_fsbo_show_activity', '_fsbo_first_live_ts', '_fsbo_superseded_by', '_fsbo_addr_key', '_fsbo_replaced_slug', '_fsbo_twin_zillow_url', '_fsbo_hide_zillow_link', '_fsbo_zillow_owner_check', '_fsbo_zillow_verified_ts', '_fsbo_zillow_imported_ts', '_fsbo_owner_cma', '_fsbo_first_live', '_fsbo_paused_reason', '_fsbo_paused_match', '_fsbo_agent_listed', '_fsbo_agent_30_mail' ) as $meta_key ) {
 	delete_post_meta_by_key( $meta_key );
 }
+// The later market-check emails' marks are named by their day, which a setting moves.
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE '\\_fsbo\\_agent\\_mail\\_%'" );
 delete_metadata( 'user', 0, '_fsbo_agent_seller_requests', '', true );
 delete_metadata( 'user', 0, '_fsbo_agent_lock', '', true );
 wp_unschedule_hook( 'fsbo_agent_request_retry' );

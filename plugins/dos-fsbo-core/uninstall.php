@@ -29,10 +29,13 @@ foreach ( array( 'fsbo_from_email', 'fsbo_turnstile_site_key', 'fsbo_turnstile_s
 }
 delete_post_meta_by_key( '_fsbo_paperwork_done' );
 delete_post_meta_by_key( '_fsbo_services_state' );
-foreach ( array( '_fsbo_agent_requests', '_fsbo_agent_snooze_until', '_fsbo_agent_dismissed', '_fsbo_market_event', '_fsbo_market_hidden', '_fsbo_show_activity', '_fsbo_first_live_ts', '_fsbo_superseded_by', '_fsbo_addr_key', '_fsbo_replaced_slug', '_fsbo_twin_zillow_url', '_fsbo_hide_zillow_link', '_fsbo_zillow_owner_check', '_fsbo_zillow_verified_ts', '_fsbo_zillow_imported_ts', '_fsbo_owner_cma', '_fsbo_first_live', '_fsbo_paused_reason', '_fsbo_paused_match', '_fsbo_agent_listed' ) as $meta_key ) {
+foreach ( array( '_fsbo_agent_requests', '_fsbo_agent_lock', '_fsbo_agent_snooze_until', '_fsbo_agent_dismissed', '_fsbo_market_event', '_fsbo_market_hidden', '_fsbo_show_activity', '_fsbo_first_live_ts', '_fsbo_superseded_by', '_fsbo_addr_key', '_fsbo_replaced_slug', '_fsbo_twin_zillow_url', '_fsbo_hide_zillow_link', '_fsbo_zillow_owner_check', '_fsbo_zillow_verified_ts', '_fsbo_zillow_imported_ts', '_fsbo_owner_cma', '_fsbo_first_live', '_fsbo_paused_reason', '_fsbo_paused_match', '_fsbo_agent_listed' ) as $meta_key ) {
 	delete_post_meta_by_key( $meta_key );
 }
+delete_metadata( 'user', 0, '_fsbo_agent_seller_requests', '', true );
+delete_metadata( 'user', 0, '_fsbo_agent_lock', '', true );
 wp_unschedule_hook( 'fsbo_agent_request_retry' );
+wp_unschedule_hook( 'fsbo_agent_seller_request_retry' );
 delete_transient( 'fsbo_zillow_owner_counts' );
 // Home value visits (fsbo_val_<id>) and cached address lookups (fsbo_val_addr_<hash>).
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching

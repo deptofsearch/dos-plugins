@@ -152,6 +152,7 @@ final class Review_Page {
 		if ( $current ) {
 			self::render_listing( $current );
 		}
+		self::render_seller_requests();
 		self::render_recent();
 		echo '</div>';
 	}
@@ -507,7 +508,14 @@ final class Review_Page {
 		$id       = (int) $post->ID;
 		$summary  = Activity::summary( $id );
 		$entries  = Activity::entries( $id );
-		$requests = Agent_Requests::requests( $id );
+		// The seller's own requests from before there was a listing belong here too.
+		$requests = array_merge( Agent_Requests::seller_requests( (int) $post->post_author ), Agent_Requests::requests( $id ) );
+		usort(
+			$requests,
+			static function ( $a, $b ) {
+				return (int) $a['ts'] - (int) $b['ts'];
+			}
+		);
 		if ( ! $entries && ! $requests ) {
 			return;
 		}
@@ -526,7 +534,7 @@ final class Review_Page {
 		if ( $requests ) {
 			echo '<div class="fsbo-rv-box fsbo-rv-agent"><h3>' . esc_html__( 'Listing agent requests', 'dos-fsbo-core' ) . '</h3><ul>';
 			foreach ( array_reverse( $requests ) as $req ) {
-				$delivery = ( ! empty( $req['email_ok'] ) ? __( 'email sent', 'dos-fsbo-core' ) : __( 'email failed', 'dos-fsbo-core' ) ) . ( ! empty( $req['webhook'] ) ? ', ' . ( ! empty( $req['webhook_ok'] ) ? __( 'webhook sent', 'dos-fsbo-core' ) : __( 'webhook failed', 'dos-fsbo-core' ) ) : '' );
+				$delivery = self::delivery_text( $req );
 				echo '<li><span class="fsbo-rv-when">' . esc_html( wp_date( 'M j, Y g:i a', (int) $req['ts'] ) ) . '</span><br>' . esc_html( sprintf( /* translators: 1: phone, 2: best time. */ __( '%1$s, best time: %2$s', 'dos-fsbo-core' ), $req['phone'], $req['best_time'] ) ) . '<br>' . esc_html( $delivery );
 				if ( ! empty( $req['attempts'] ) && (int) $req['attempts'] > 1 ) {
 					/* translators: %d: number of delivery attempts. */
@@ -536,6 +544,25 @@ final class Review_Page {
 			}
 			echo '</ul></div>';
 		}
+	}
+
+	/** "email sent" or "email failed", and the same for the webhook when there is one. */
+	private static function delivery_text( array $req ) {
+		return ( ! empty( $req['email_ok'] ) ? __( 'email sent', 'dos-fsbo-core' ) : __( 'email failed', 'dos-fsbo-core' ) ) . ( ! empty( $req['webhook'] ) ? ', ' . ( ! empty( $req['webhook_ok'] ) ? __( 'webhook sent', 'dos-fsbo-core' ) : __( 'webhook failed', 'dos-fsbo-core' ) ) : '' );
+	}
+
+	/** Requests from sellers with no active listing: they have no listing page here to show on. */
+	private static function render_seller_requests() {
+		$requests = Agent_Requests::recent_seller_requests();
+		if ( ! $requests ) {
+			return;
+		}
+		echo '<h2 class="fsbo-rv-recent-title">' . esc_html__( 'Agent requests with no listing', 'dos-fsbo-core' ) . '</h2><table class="widefat striped fsbo-rv-recent"><tbody>';
+		foreach ( $requests as $req ) {
+			$user = get_userdata( (int) $req['user_id'] );
+			echo '<tr><td>' . esc_html( wp_date( 'M j, Y g:i a', (int) $req['ts'] ) ) . '</td><td>' . esc_html( $user ? $user->display_name : '' ) . '</td><td>' . esc_html( self::delivery_text( $req ) ) . '</td><td>' . esc_html( $req['id'] ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
 	}
 
 	/** "Delete permanently" box: a confirm tick and a red button. */

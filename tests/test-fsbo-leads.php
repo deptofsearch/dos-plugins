@@ -41,6 +41,10 @@ namespace {
 	function get_current_user_id() { return 3; }
 	function get_post( $id ) { return (object) array( 'ID' => 7, 'post_author' => 3, 'post_status' => 'publish', 'post_type' => 'fsbo_listing' ); }
 	function get_post_meta( $id, $k, $single = false ) { return $GLOBALS['meta'][ $k ] ?? ''; }
+	function get_user_meta() { return ''; }
+	function add_post_meta() { return true; }
+	function wp_cache_delete() {}
+	function delete_post_meta() {}
 	function update_post_meta( $id, $k, $v ) { $GLOBALS['meta'][ $k ] = $v; return true; }
 	function get_post_time() { return time() - 40 * DAY_IN_SECONDS; }
 	function get_userdata() { return (object) array( 'display_name' => 'Pat Seller', 'user_email' => 'pat@example.com' ); }

@@ -119,6 +119,21 @@
 		return last ? { type: 'note', ts: last } : null;
 	}
 
+	/**
+	 * The same spot for a seller with no listing to ask about (none, or only sold ones): the button, or the
+	 * note for 30 days after a request. Null once there is a listing, which agentSpot then speaks for.
+	 * `seller` is the list response's agent; the server's `limited` holds the 30-day rule.
+	 */
+	function sellerSpot( seller, listings ) {
+		var open = ( listings || [] ).some( function ( listing ) {
+			return false !== listing.own && 'fsbo_sold' !== listing.status;
+		} );
+		if ( ! seller || open ) {
+			return null;
+		}
+		return seller.limited ? { type: 'note', ts: seller.last_request_ts } : { type: 'button' };
+	}
+
 	/** A Unix time (seconds) as "Nov 17" in the seller's own time zone. */
 	function sentNote( ts ) {
 		return 'Agent request sent ' + new Date( ts * 1000 ).toLocaleDateString( 'en-US', { month: 'short', day: 'numeric' } ) + '. An agent will reach out.';
@@ -142,7 +157,7 @@
 		return out;
 	}
 
-	var api = { plural: plural, money: money, totalsLine: totalsLine, daysSince: daysSince, fmtDate: fmtDate, entryLabel: entryLabel, checkinDue: checkinDue, agentFacts: agentFacts, marketText: marketText, agentSpot: agentSpot, sentNote: sentNote, sumActivity: sumActivity };
+	var api = { plural: plural, money: money, totalsLine: totalsLine, daysSince: daysSince, fmtDate: fmtDate, entryLabel: entryLabel, checkinDue: checkinDue, agentFacts: agentFacts, marketText: marketText, agentSpot: agentSpot, sellerSpot: sellerSpot, sentNote: sentNote, sumActivity: sumActivity };
 
 	if ( typeof module !== 'undefined' && module.exports ) {
 		module.exports = api;

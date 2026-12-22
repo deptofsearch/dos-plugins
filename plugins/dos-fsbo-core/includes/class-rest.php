@@ -150,6 +150,16 @@ final class Rest {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/my/agent-request',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( Agent_Requests::class, 'rest_seller_request' ),
+				'permission_callback' => array( __CLASS__, 'can_sell' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			"/my/listings/{$id}/analysis",
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -408,11 +418,17 @@ final class Rest {
 	/* ---------- Listing routes ---------- */
 
 	public static function list_mine() {
-		$out = array();
-		foreach ( Repository::owner_posts( get_current_user_id() ) as $post ) {
+		$posts = Repository::owner_posts( get_current_user_id() );
+		$out   = array();
+		foreach ( $posts as $post ) {
 			$out[] = Repository::owner_view( $post );
 		}
-		return rest_ensure_response( array( 'listings' => $out ) );
+		return rest_ensure_response(
+			array(
+				'listings' => $out,
+				'agent'    => Agent_Requests::seller_state( get_current_user_id(), $posts ),
+			)
+		);
 	}
 
 	public static function read( \WP_REST_Request $request ) {

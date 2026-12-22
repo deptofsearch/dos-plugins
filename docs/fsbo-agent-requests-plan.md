@@ -130,3 +130,28 @@ server rules are unchanged.
 The 30-day card and the market card are unchanged.
 
 0.41.2: on My listings the banner leaves the button out, since every listing row has its own right below it. Every other page keeps the banner button.
+
+## 0.42.0: asking before a listing exists
+
+A seller can ask for an agent with no listing to ask about: none yet, or only sold ones.
+
+- **Where:** the top bar of step 1 of a new, unsaved listing (pressing it saves nothing), the Overview
+  banner, and the empty state on My listings. Other banners are unchanged.
+- **Route:** `POST fsbo/v1/my/agent-request` with consent, phone, best time, note, trigger and
+  optional city, state and 5-digit ZIP. Street and unit are never read. Refused with 409 while the
+  seller has a listing that isn't sold, so requests stay listing-based from then on.
+- **Stored** in user meta `_fsbo_agent_seller_requests` (last 10), with its own retry hook
+  `fsbo_agent_seller_request_retry`. DoS Leads retries its own queue.
+- **Limits:** the same 10 a day per seller, and one such request every 30 days. Within those 30 days
+  it also counts as the latest request for each of the seller's listings, so no card, market prompt
+  or second request follows from a listing added afterwards. Requests made about a listing don't
+  count against this one.
+- **Guards:** 3 a day per connection (hashed IP) on this route; a lock meta (`_fsbo_agent_lock`, stale
+  after 60 seconds) against double submits on both routes; admins and moderators are refused (403) and
+  see no button; the trigger is always `link`. A listing route refusal caused by one of these requests
+  says "You already asked for an agent on {date}."
+- **Review page:** these requests show in a seller's listing's agent box and in a list of the latest
+  ten, with whether the email went. A retry whose email still fails logs the request ID.
+- **Delivery:** the same email address, webhook and lead queue. The email says "Status: No active listing"; the lead and webhook have `listing_status: none` and no listing fields.
+- **List response:** `GET my/listings` also returns `agent` (`can_request`, `last_request_ts`,
+  `limited`).

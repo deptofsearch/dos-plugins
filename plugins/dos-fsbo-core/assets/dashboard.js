@@ -16,7 +16,7 @@
 		return VIEWS.indexOf( name ) >= 0 ? name : '';
 	}
 
-	var state = { view: hashView() || 'overview', loaded: false, topic: '', listings: [], foreign: null, editing: null, newDraft: null, step: 0, started: false, uploading: false, threads: [], unread: 0, thread: null, notice: null, act: { entries: {}, loading: {}, reload: {}, form: null, all: {}, prompt: null }, agent: { form: null, done: {} }, an: { open: {}, html: {}, loading: {} }, comp: { data: {}, loading: {}, error: {} }, agentAsk: {}, zl: { data: {}, loading: {}, msg: {}, pending: {}, error: {}, sig: {}, busy: false } };
+	var state = { view: hashView() || 'overview', loaded: false, topic: '', listings: [], foreign: null, editing: null, newDraft: null, step: 0, started: false, uploading: false, threads: [], unread: 0, thread: null, notice: null, act: { entries: {}, loading: {}, reload: {}, form: null, all: {}, prompt: null }, agent: { form: null, done: {} }, seller: null, an: { open: {}, html: {}, loading: {} }, comp: { data: {}, loading: {}, error: {} }, agentAsk: {}, zl: { data: {}, loading: {}, msg: {}, pending: {}, error: {}, sig: {}, busy: false } };
 
 	/* ---------- Helpers ---------- */
 
@@ -174,6 +174,7 @@
 		var focusId = document.activeElement && document.activeElement.id;
 		root.textContent = '';
 		state.agentRefresh = null;
+		state.sellerLocation = null;
 
 		var main = h( 'div', { class: 'fsbo-dash-main' } );
 		root.appendChild( h( 'div', { class: 'fsbo-dash-shell' }, [ renderNav(), main ] ) );
@@ -293,6 +294,7 @@
 	function loadListings() {
 		return api( 'GET', 'my/listings' ).then( function ( data ) {
 			state.listings = data.listings;
+			state.seller = data.agent || null;
 			state.loaded = true;
 			// A new seller goes straight into the listing builder the first time.
 			if ( ! state.started && ! state.listings.length && ! state.editing && ( 'listings' === state.view || 'overview' === state.view ) ) {
@@ -317,6 +319,10 @@
 
 		if ( ! state.listings.length ) {
 			wrap.appendChild( renderEmptyListings() );
+			var slot = agentSlot( 'empty' );
+			if ( slot ) {
+				wrap.appendChild( slot );
+			}
 			return wrap;
 		}
 
@@ -342,9 +348,11 @@
 			h( 'ol', { class: 'fsbo-empty-steps' }, steps.map( function ( s, i ) {
 				return h( 'li', null, [ h( 'span', { class: 'fsbo-empty-num', 'aria-hidden': 'true' }, String( i + 1 ) ), h( 'strong', null, s[ 0 ] ), h( 'span', null, s[ 1 ] ) ] );
 			} ) ),
-			h( 'p', { class: 'fsbo-empty-actions' }, [
+			// A div: the agent spot can be a paragraph.
+			h( 'div', { class: 'fsbo-empty-actions' }, [
 				h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-primary', onclick: newListing }, 'List my home' ),
-				cfg.homeValueUrl ? h( 'a', { class: 'fsbo-button fsbo-button-secondary', href: cfg.homeValueUrl }, 'Start with my home value' ) : null
+				cfg.homeValueUrl ? h( 'a', { class: 'fsbo-button fsbo-button-secondary', href: cfg.homeValueUrl }, 'Start with my home value' ) : null,
+				agentHeadButton( 'empty' )
 			] )
 		] );
 	}
@@ -434,6 +442,8 @@
 		say( null, null );
 		state.view = 'listings';
 		setHash( 'listings' );
+		// A "Request sent" card from an earlier new listing doesn't belong to this one.
+		delete state.agent.done[ 'editor:new' ];
 		state.newDraft = { id: null, status: 'draft', status_label: 'Draft', title: '', description: '', fields: {}, photos: [], actions: [], editable: true, deletable: false, inquiries: 0 };
 		state.editing = 'new';
 		state.step = 0;
@@ -761,10 +771,28 @@
 		} ) : [];
 	}
 
+	/** Where a seller with no listing to ask about can ask: the overview banner, the empty list and a new listing. */
+	function sellerSpotAt( where ) {
+		// Not for admins and moderators: the server refuses them.
+		return agentOn() && ! cfg.moderator && ( 'overview' === where || 'empty' === where || 'editor:new' === where ) ? A.sellerSpot( state.seller, state.listings ) : null;
+	}
+
+	/** City, state and ZIP as typed on a new listing's first step; never the street or unit. */
+	function sellerLocation() {
+		var typed = state.sellerLocation ? state.sellerLocation() : {};
+		var zip = /^(\d{5})(-\d{4})?$/.exec( String( typed.zip || '' ).trim() );
+		return { city: String( typed.city || '' ).trim(), state: String( typed.state || '' ).trim(), zip: zip ? zip[ 1 ] : '' };
+	}
+
+	function locationText( at ) {
+		return [ at.city, [ at.state, at.zip ].filter( Boolean ).join( ' ' ) ].filter( Boolean ).join( ', ' );
+	}
+
+	/** `listing` is null for a request with no listing. */
 	function openAgentForm( where, listing, trigger, redraw ) {
 		// A second press on the same button keeps what the seller has typed.
-		if ( ! state.agent.form || state.agent.form.where !== where ) {
-			state.agent.form = { where: where, trigger: trigger || 'link', listingId: listing.id, values: { phone: '', best_time: '', note: '', consent: false }, error: '', busy: false };
+		if ( ! state.agent.form || state.agent.form.where !== where || state.agent.form.seller !== ! listing ) {
+			state.agent.form = { where: where, seller: ! listing, trigger: trigger || 'link', listingId: listing ? listing.id : null, values: { phone: '', best_time: '', note: '', consent: false }, error: '', busy: false };
 		}
 		( redraw || render )();
 		// With several listings the form asks which one first.
@@ -809,8 +837,17 @@
 		form.busy = true;
 		form.error = '';
 		agentRefresh();
-		api( 'POST', 'my/listings/' + listing.id + '/agent-request', { phone: v.phone, best_time: v.best_time, note: v.note, consent: true, trigger: form.trigger } ).then( function ( updated ) {
-			replaceListing( updated );
+		var body = { phone: v.phone, best_time: v.best_time, note: v.note, consent: true, trigger: form.trigger };
+		if ( form.seller ) {
+			Object.assign( body, sellerLocation() );
+		}
+		api( 'POST', form.seller ? 'my/agent-request' : 'my/listings/' + listing.id + '/agent-request', body ).then( function ( updated ) {
+			if ( form.seller ) {
+				state.listings = updated.listings;
+				state.seller = updated.agent;
+			} else {
+				replaceListing( updated );
+			}
 			state.agent.done[ form.where ] = true;
 			state.agent.form = null;
 			agentRefresh();
@@ -828,14 +865,14 @@
 	function agentForm( where ) {
 		var form = state.agent.form;
 		var eligible = agentEligible();
-		var listing = findListing( form.listingId );
-		if ( ! listing ) {
+		var listing = form.seller ? null : findListing( form.listingId );
+		if ( ! listing && ! form.seller ) {
 			return null;
 		}
 		var v = form.values;
 		var children = [ h( 'h3', { class: 'fsbo-card-title' }, 'Talk to a listing agent' ) ];
 		// Banner buttons (no listing id in `where`) ask which listing.
-		if ( where.indexOf( ':' ) < 0 && eligible.length > 1 ) {
+		if ( ! form.seller && where.indexOf( ':' ) < 0 && eligible.length > 1 ) {
 			var options = {};
 			eligible.forEach( function ( item ) {
 				options[ item.id ] = listingName( item );
@@ -847,12 +884,21 @@
 			} );
 			children.push( field( 'Which listing?', 'fsbo-agent-listing', pick ) );
 		}
-		children.push( h( 'dl', { class: 'fsbo-agent-sum' }, [
+		var facts = [
 			h( 'div', null, [ h( 'dt', null, 'Name' ), h( 'dd', null, cfg.sellerName || cfg.firstName || '' ) ] ),
-			h( 'div', null, [ h( 'dt', null, 'Email' ), h( 'dd', null, cfg.email ) ] ),
-			h( 'div', null, [ h( 'dt', null, 'Address' ), h( 'dd', null, address( listing ) ) ] ),
-			h( 'div', null, [ h( 'dt', null, 'Price' ), h( 'dd', null, money( listing.fields.price ) ) ] )
-		] ) );
+			h( 'div', null, [ h( 'dt', null, 'Email' ), h( 'dd', null, cfg.email ) ] )
+		];
+		if ( form.seller ) {
+			// Kept current while the seller types on the step (see renderWizard).
+			var at = locationText( sellerLocation() );
+			facts.push( h( 'div', { id: 'fsbo-agent-location', hidden: ! at }, [ h( 'dt', null, 'Location' ), h( 'dd', null, at ) ] ) );
+		} else {
+			facts.push(
+				h( 'div', null, [ h( 'dt', null, 'Address' ), h( 'dd', null, address( listing ) ) ] ),
+				h( 'div', null, [ h( 'dt', null, 'Price' ), h( 'dd', null, money( listing.fields.price ) ) ] )
+			);
+		}
+		children.push( h( 'dl', { class: 'fsbo-agent-sum' }, facts ) );
 		var times = selectOf( 'fsbo-agent-time', { '': 'Choose…', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' }, v.best_time );
 		var consent = h( 'input', { type: 'checkbox', id: 'fsbo-agent-consent', checked: v.consent } );
 		consent.addEventListener( 'change', function () {
@@ -1006,7 +1052,7 @@
 
 	/** "Talk to an agent" for a row, banner or the editor's top bar; the "request sent" note once asked; else null. */
 	function agentHeadButton( where, onOpen ) {
-		var spot = agentOn() ? A.agentSpot( agentListings( where ) ) : null;
+		var spot = ( agentOn() ? A.agentSpot( agentListings( where ) ) : null ) || sellerSpotAt( where );
 		if ( ! spot ) {
 			return null;
 		}
@@ -1014,7 +1060,7 @@
 			return h( 'p', { class: 'fsbo-agent-note' }, A.sentNote( spot.ts ) );
 		}
 		var open = !! state.agent.form && state.agent.form.where === where;
-		return h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-primary fsbo-agent-ask', 'aria-expanded': open ? 'true' : 'false', onclick: onOpen || function () { openAgentForm( where, spot.eligible[ 0 ] ); } }, 'Talk to an agent' );
+		return h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-primary fsbo-agent-ask', 'aria-expanded': open ? 'true' : 'false', onclick: onOpen || function () { openAgentForm( where, spot.eligible ? spot.eligible[ 0 ] : null ); } }, 'Talk to an agent' );
 	}
 
 	/** The open form, or the thanks after sending it, for a button's `where`. */
@@ -1023,7 +1069,12 @@
 			return null;
 		}
 		var form = state.agent.form;
-		if ( form && form.where === where ) {
+		if ( form && form.where === where && form.seller ) {
+			var spot = sellerSpotAt( where );
+			if ( spot && 'button' === spot.type ) {
+				return agentForm( where );
+			}
+		} else if ( form && form.where === where ) {
 			var ids = agentListings( where ).filter( function ( item ) {
 				return item.own !== false && item.agent && item.agent.can_request;
 			} ).map( function ( item ) {
@@ -1877,12 +1928,31 @@
 		var top = h( 'div', { class: 'fsbo-wizard-top' }, h( 'button', { type: 'button', class: 'fsbo-linkbutton', onclick: function () { save( null, true ); } }, false === listing.own && cfg.reviewUrl ? '← Back to Review' : '← My listings' ) );
 		var agentBar = top;
 		var agentArea = h( 'div', null, agentBar );
-		if ( listing.id && false !== listing.own ) {
+		if ( ! listing.id && controls ) {
+			// Asking before the first save: the form takes city, state and ZIP from the step, and follows them.
+			state.sellerLocation = controls.collect;
+			var showLocation = function () {
+				var row = document.getElementById( 'fsbo-agent-location' );
+				if ( row ) {
+					var at = locationText( sellerLocation() );
+					row.hidden = ! at;
+					row.lastChild.textContent = at;
+				}
+			};
+			form.addEventListener( 'input', showLocation );
+			form.addEventListener( 'change', showLocation );
+		}
+		if ( ! listing.id || false !== listing.own ) {
 			// Redrawn on its own after the form changes, so the step's typed input isn't rebuilt.
 			var fillAgent = function () {
 				var focusId = document.activeElement && document.activeElement.id;
-				var where = 'editor:' + listing.id;
+				var where = 'editor:' + ( listing.id || 'new' );
 				var ask = agentHeadButton( where, function () {
+					if ( ! listing.id ) {
+						// No save: there is no listing to make from a half-typed step.
+						openAgentForm( where, null, 'link', agentRefresh );
+						return;
+					}
 					agentError = '';
 					save( 'agent', true );
 				} );

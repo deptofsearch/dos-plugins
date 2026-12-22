@@ -27,4 +27,11 @@ assert.strictEqual( A.agentSpot( [ { status: 'draft', own: false, agent: { can_r
 
 assert.ok( /^Agent request sent [A-Z][a-z]{2} \d{1,2}\. An agent will reach out\.$/.test( A.sentNote( now ) ) );
 
+var seller = { can_request: true, last_request_ts: 0, limited: false };
+assert.deepStrictEqual( A.sellerSpot( seller, [] ), { type: 'button' } );
+assert.deepStrictEqual( A.sellerSpot( seller, [ listing( 'fsbo_sold', false ) ] ), { type: 'button' } );
+assert.strictEqual( A.sellerSpot( seller, [ listing( 'fsbo_sold', false ), listing( 'draft', true ) ] ), null );
+assert.deepStrictEqual( A.sellerSpot( { can_request: false, last_request_ts: now, limited: true }, [] ), { type: 'note', ts: now } );
+assert.strictEqual( A.sellerSpot( null, [] ), null );
+
 console.log( 'ok' );

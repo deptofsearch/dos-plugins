@@ -2,6 +2,25 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.42.0
+
+- **A seller can ask for a listing agent before any listing exists.** "Talk to an agent" is now at
+  the top of the first step of a new listing, on the Overview banner, and on My listings while it is
+  empty (sellers with only sold homes see it on the Overview). Pressing it does not save the step.
+  The request carries the seller's name, email, phone and, if typed, city, state and ZIP; never a
+  street address.
+- **One request per 30 days, carried to the listing.** A listing added within 30 days of that request
+  shows "Agent request sent" instead of the button. Once a seller has a listing that isn't sold,
+  requests are made from the listing as before.
+- **Guards.** Such requests are limited to 3 a day from one connection, both kinds of request are
+  protected against a double submit, and admins and moderators don't get the no-listing button.
+  The Review page lists recent requests with no listing, with whether the email went.
+- **The request email says "Status: No active listing".** For sites using the agent webhook: these
+  requests send the same `fsbo.agent_request` event without the listing fields (`address`, `price`,
+  `listing_url`, `status`, `days_live`, `views`, `views_7d`, `threads`, `showings`, `groups`,
+  `offers`), with `listing_status` set to `none` and with `city`, `state` and `zip` added (empty
+  when not given). The DoS Leads entry likewise has no `listing_id`.
+
 ## 0.41.2
 
 - **My listings shows "Talk to an agent" once per listing.** The banner copy is gone on that page,

@@ -5,6 +5,9 @@
  * Delivery is an email to the address in Settings, plus an optional JSON webhook, plus the lead queue when
  * DoS Leads is active. This is the one place a seller's details leave the site, and only after the seller ticks the consent box.
  *
+ * A request is about a listing and kept on it. A seller with no listing yet (or only sold ones) can also ask;
+ * that one is kept on the user, and counts for any listing they add in the next 30 days (0.42.0).
+ *
  * @package FSBO
  */
 
@@ -17,6 +20,8 @@ final class Agent_Requests {
 	const DEFAULT_NUDGE_DAYS = 30;
 	const LIMIT_DAYS         = 30;
 	const REQUESTS_META      = '_fsbo_agent_requests';
+	/** User meta: requests made with no listing to ask about. */
+	const SELLER_META        = '_fsbo_agent_seller_requests';
 	const SNOOZE_META        = '_fsbo_agent_snooze_until';
 	const DISMISS_META       = '_fsbo_agent_dismissed';
 	/** The week (Monday, Y-m-d) whose market prompt the seller put away with "Not now". */
@@ -27,10 +32,15 @@ final class Agent_Requests {
 	const TRIGGERS           = array( 'link', 'card_30_day', 'market_new', 'market_gone' );
 	const KEEP               = 10;
 	const RETRY_HOOK         = 'fsbo_agent_request_retry';
+	const SELLER_RETRY_HOOK  = 'fsbo_agent_seller_request_retry';
 	const BEST_TIMES         = array( 'morning', 'afternoon', 'evening' );
+	/** Held on the listing, or on the seller, while a request is being recorded and sent. */
+	const LOCK_META          = '_fsbo_agent_lock';
+	const LOCK_SECONDS       = 60;
 
 	public static function hooks() {
 		add_action( self::RETRY_HOOK, array( __CLASS__, 'retry' ), 10, 2 );
+		add_action( self::SELLER_RETRY_HOOK, array( __CLASS__, 'retry_seller' ), 10, 2 );
 	}
 
 	/* ---------- Settings ---------- */
@@ -102,6 +112,48 @@ final class Agent_Requests {
 		update_post_meta( (int) $listing_id, self::REQUESTS_META, array_slice( array_values( $list ), -self::KEEP ) );
 	}
 
+	public static function seller_requests( $user_id ) {
+		$list = get_user_meta( (int) $user_id, self::SELLER_META, true );
+		return is_array( $list ) ? array_values( $list ) : array();
+	}
+
+	/** The newest requests made with no listing, across sellers, each with its user_id. For the Review page. */
+	public static function recent_seller_requests( $count = 10 ) {
+		$out = array();
+		foreach ( get_users( array( 'meta_key' => self::SELLER_META, 'fields' => 'ID' ) ) as $user_id ) { // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			$out = array_merge( $out, self::seller_requests( $user_id ) );
+		}
+		usort(
+			$out,
+			static function ( $a, $b ) {
+				return (int) $b['ts'] - (int) $a['ts'];
+			}
+		);
+		return array_slice( $out, 0, $count );
+	}
+
+	public static function seller_last_ts( $user_id ) {
+		$ts = 0;
+		foreach ( self::seller_requests( $user_id ) as $entry ) {
+			$ts = max( $ts, (int) ( $entry['ts'] ?? 0 ) );
+		}
+		return $ts;
+	}
+
+	private static function save_seller_requests( $user_id, array $list ) {
+		update_user_meta( (int) $user_id, self::SELLER_META, array_slice( array_values( $list ), -self::KEEP ) );
+	}
+
+	private static function recent( $ts ) {
+		return $ts && time() - $ts < self::LIMIT_DAYS * DAY_IN_SECONDS;
+	}
+
+	/** The last request that counts for a listing: its own, or a recent one its seller made before it existed. */
+	private static function latest_ts( $post ) {
+		$seller = self::seller_last_ts( $post->post_author );
+		return max( self::last_request_ts( $post->ID ), self::recent( $seller ) ? $seller : 0 );
+	}
+
 	/** When the listing went live: the publish time, else the first approval. 0 when neither is a believable date. */
 	private static function live_since( $post ) {
 		$ts = (int) get_post_time( 'U', true, $post );
@@ -127,7 +179,7 @@ final class Agent_Requests {
 	 * @param array    $summary Activity::summary() for the listing.
 	 */
 	public static function state( $post, array $summary ) {
-		$last = self::last_request_ts( $post->ID );
+		$last = self::latest_ts( $post );
 		$out  = array(
 			'card'            => false,
 			'can_request'     => false,
@@ -137,8 +189,7 @@ final class Agent_Requests {
 		if ( ! self::enabled() || (int) $post->post_author !== get_current_user_id() ) {
 			return $out;
 		}
-		$limited = $last && time() - $last < self::LIMIT_DAYS * DAY_IN_SECONDS;
-		if ( $limited || Data_Model::ST_SOLD === $post->post_status ) {
+		if ( self::recent( $last ) || Data_Model::ST_SOLD === $post->post_status ) {
 			return $out;
 		}
 		$out['can_request'] = true;
@@ -151,6 +202,33 @@ final class Agent_Requests {
 			&& $snooze < time()
 			&& ! get_post_meta( $post->ID, self::DISMISS_META, true );
 		return $out;
+	}
+
+	/** A listing that isn't sold: requests are made about it, not by the seller alone. */
+	private static function has_open_listing( array $posts ) {
+		foreach ( $posts as $post ) {
+			if ( Data_Model::ST_SOLD !== $post->post_status ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * What the dashboard knows about the seller apart from any listing: whether a request with no listing would
+	 * be taken, the last such request, and whether it is inside the 30 days.
+	 *
+	 * @param int        $user_id Seller.
+	 * @param array|null $posts   The seller's listings, when the caller already has them.
+	 */
+	public static function seller_state( $user_id, $posts = null ) {
+		$last    = self::seller_last_ts( $user_id );
+		$limited = self::enabled() && self::recent( $last );
+		return array(
+			'can_request'     => self::enabled() && ! $limited && ! current_user_can( 'edit_others_fsbo_listings' ) && ! self::has_open_listing( null === $posts ? Repository::owner_posts( $user_id ) : $posts ),
+			'last_request_ts' => $last,
+			'limited'         => $limited,
+		);
 	}
 
 	/**
@@ -168,9 +246,8 @@ final class Agent_Requests {
 		if ( ! is_array( $event ) || ! self::enabled() || time() - (int) $event['ts'] > self::MARKET_DAYS * DAY_IN_SECONDS ) {
 			return null;
 		}
-		$last = self::last_request_ts( $post->ID );
 		if (
-			( $last && time() - $last < self::LIMIT_DAYS * DAY_IN_SECONDS )
+			self::recent( self::latest_ts( $post ) )
 			|| ! empty( $summary['open_offer'] )
 			|| get_post_meta( $post->ID, self::DISMISS_META, true )
 			|| get_post_meta( $post->ID, self::MARKET_HIDDEN_META, true ) === $event['week']
@@ -228,58 +305,32 @@ final class Agent_Requests {
 		if ( Data_Model::ST_SOLD === $post->post_status ) {
 			return new \WP_Error( 'fsbo_agent_status', __( 'This listing is marked sold, so there is nothing to ask an agent about.', 'dos-fsbo-core' ), array( 'status' => 409 ) );
 		}
-		$last = self::last_request_ts( $post->ID );
-		if ( $last && time() - $last < self::LIMIT_DAYS * DAY_IN_SECONDS ) {
-			return new \WP_Error(
-				'fsbo_agent_limit',
-				/* translators: %s: date of the earlier request. */
-				sprintf( __( 'You already asked about this listing on %s.', 'dos-fsbo-core' ), wp_date( get_option( 'date_format', 'F j, Y' ), $last ) ),
-				array( 'status' => 429 )
-			);
+		$limit = self::listing_limit_error( $post );
+		if ( $limit ) {
+			return $limit;
 		}
 
-		$input = self::body( $request );
-		if ( ! isset( $input['consent'] ) || ! in_array( $input['consent'], array( true, 'true', '1', 1 ), true ) ) {
-			return new \WP_Error( 'fsbo_consent', __( 'Tick the box to share your details with an agent.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
-		}
-		$phone = isset( $input['phone'] ) && is_scalar( $input['phone'] ) ? trim( (string) $input['phone'] ) : '';
-		if ( ! preg_match( '/^[0-9 +().\-]{7,20}$/', $phone ) ) {
-			return new \WP_Error( 'fsbo_bad_phone', __( 'Enter a phone number of 7 to 20 characters: digits, spaces and + ( ) - .', 'dos-fsbo-core' ), array( 'status' => 400 ) );
-		}
-		$best = isset( $input['best_time'] ) && is_scalar( $input['best_time'] ) ? (string) $input['best_time'] : '';
-		if ( ! in_array( $best, self::BEST_TIMES, true ) ) {
-			return new \WP_Error( 'fsbo_bad_time', __( 'Choose morning, afternoon or evening.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
-		}
-		$note = isset( $input['note'] ) && is_scalar( $input['note'] ) ? sanitize_textarea_field( (string) $input['note'] ) : '';
-		if ( mb_strlen( $note ) > 1000 ) {
-			return new \WP_Error( 'fsbo_bad_note', __( 'Keep the note to 1,000 characters.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
-		}
-		$trigger = isset( $input['trigger'] ) && in_array( $input['trigger'], self::TRIGGERS, true ) ? $input['trigger'] : self::TRIGGERS[0];
-		if ( ! Security::hit( 'agent_request:' . get_current_user_id(), 10, DAY_IN_SECONDS ) ) {
-			return new \WP_Error( 'fsbo_rate', __( 'Too many requests. Try again tomorrow.', 'dos-fsbo-core' ), array( 'status' => 429 ) );
+		$input  = self::body( $request );
+		$fields = self::fields( $input );
+		if ( is_wp_error( $fields ) ) {
+			return $fields;
 		}
 
-		// Checked again right before recording, so two quick clicks can't both get through.
-		$again = self::last_request_ts( $post->ID );
-		if ( $again && time() - $again < self::LIMIT_DAYS * DAY_IN_SECONDS ) {
-			return new \WP_Error( 'fsbo_agent_limit', sprintf( /* translators: %s: date of the earlier request. */ __( 'You already asked about this listing on %s.', 'dos-fsbo-core' ), wp_date( get_option( 'date_format', 'F j, Y' ), $again ) ), array( 'status' => 429 ) );
+		if ( ! self::lock( 'post', $post->ID ) ) {
+			return self::busy_error();
 		}
-		$entry = array(
-			'id'           => wp_generate_uuid4(),
-			'ts'           => time(),
-			'user_id'      => get_current_user_id(),
-			'phone'        => $phone,
-			'best_time'    => $best,
-			'note'         => $note,
-			'trigger'      => $trigger,
-			'consent'      => true,
-			'consent_text' => self::consent_text(),
-			'to'           => self::recipient(),
-			'webhook'      => '' !== self::webhook(),
-			'email_ok'     => false,
-			'webhook_ok'   => false,
-			'attempts'     => 1,
-		);
+		try {
+			// Read again under the lock: another request may have been recorded since the check above.
+			$limit = self::listing_limit_error( $post );
+			return $limit ? $limit : self::record( $post, $fields );
+		} finally {
+			delete_post_meta( $post->ID, self::LOCK_META );
+		}
+	}
+
+	/** Store one listing request and deliver it. */
+	private static function record( $post, array $fields ) {
+		$entry = self::entry( $fields );
 		// Record first, then deliver: a request is never lost if delivery dies midway.
 		$list   = self::requests( $post->ID );
 		$list[] = $entry;
@@ -300,10 +351,250 @@ final class Agent_Requests {
 	}
 
 	/**
+	 * The 429 for a listing asked about in the last 30 days, or null. When only the seller's request from before
+	 * the listing is recent, the message doesn't say the listing was asked about.
+	 */
+	private static function listing_limit_error( $post ) {
+		$own = self::last_request_ts( $post->ID );
+		if ( self::recent( $own ) ) {
+			return new \WP_Error(
+				'fsbo_agent_limit',
+				/* translators: %s: date of the earlier request. */
+				sprintf( __( 'You already asked about this listing on %s.', 'dos-fsbo-core' ), wp_date( get_option( 'date_format', 'F j, Y' ), $own ) ),
+				array( 'status' => 429 )
+			);
+		}
+		$seller = self::seller_last_ts( $post->post_author );
+		return self::recent( $seller ) ? self::seller_limit_error( $seller ) : null;
+	}
+
+	/**
+	 * Stop a double submit while a request is being recorded and sent. A lock older than a minute was left by a
+	 * request that died. WordPress's "unique" meta is a check and then an insert, so this narrows the window to
+	 * that instant rather than closing it.
+	 *
+	 * @param string $type 'post' or 'user'.
+	 * @param int    $id   Listing or seller ID.
+	 */
+	private static function lock( $type, $id ) {
+		$add = 'user' === $type ? 'add_user_meta' : 'add_post_meta';
+		if ( ! $add( $id, self::LOCK_META, time(), true ) ) {
+			$since = (int) ( 'user' === $type ? get_user_meta( $id, self::LOCK_META, true ) : get_post_meta( $id, self::LOCK_META, true ) );
+			if ( time() - $since < self::LOCK_SECONDS ) {
+				return false;
+			}
+			if ( 'user' === $type ) {
+				delete_user_meta( $id, self::LOCK_META );
+			} else {
+				delete_post_meta( $id, self::LOCK_META );
+			}
+			if ( ! $add( $id, self::LOCK_META, time(), true ) ) {
+				return false;
+			}
+		}
+		// Drop this page load's copy of the meta, so the check under the lock reads the database.
+		wp_cache_delete( $id, $type . '_meta' );
+		return true;
+	}
+
+	private static function busy_error() {
+		return new \WP_Error( 'fsbo_agent_busy', __( 'Your request is already being sent. Wait a minute, then reload the page.', 'dos-fsbo-core' ), array( 'status' => 409 ) );
+	}
+
+	/** The contact fields both request routes take, checked, or the error to send back. Counts toward the daily cap. */
+	private static function fields( array $input ) {
+		if ( ! isset( $input['consent'] ) || ! in_array( $input['consent'], array( true, 'true', '1', 1 ), true ) ) {
+			return new \WP_Error( 'fsbo_consent', __( 'Tick the box to share your details with an agent.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
+		}
+		$phone = isset( $input['phone'] ) && is_scalar( $input['phone'] ) ? trim( (string) $input['phone'] ) : '';
+		if ( ! preg_match( '/^[0-9 +().\-]{7,20}$/', $phone ) ) {
+			return new \WP_Error( 'fsbo_bad_phone', __( 'Enter a phone number of 7 to 20 characters: digits, spaces and + ( ) - .', 'dos-fsbo-core' ), array( 'status' => 400 ) );
+		}
+		$best = isset( $input['best_time'] ) && is_scalar( $input['best_time'] ) ? (string) $input['best_time'] : '';
+		if ( ! in_array( $best, self::BEST_TIMES, true ) ) {
+			return new \WP_Error( 'fsbo_bad_time', __( 'Choose morning, afternoon or evening.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
+		}
+		$note = isset( $input['note'] ) && is_scalar( $input['note'] ) ? sanitize_textarea_field( (string) $input['note'] ) : '';
+		if ( mb_strlen( $note ) > 1000 ) {
+			return new \WP_Error( 'fsbo_bad_note', __( 'Keep the note to 1,000 characters.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
+		}
+		$trigger = isset( $input['trigger'] ) && in_array( $input['trigger'], self::TRIGGERS, true ) ? $input['trigger'] : self::TRIGGERS[0];
+		if ( ! Security::hit( 'agent_request:' . get_current_user_id(), 10, DAY_IN_SECONDS ) ) {
+			return self::rate_error();
+		}
+		return array(
+			'phone'     => $phone,
+			'best_time' => $best,
+			'note'      => $note,
+			'trigger'   => $trigger,
+		);
+	}
+
+	private static function rate_error() {
+		return new \WP_Error( 'fsbo_rate', __( 'Too many requests. Try again tomorrow.', 'dos-fsbo-core' ), array( 'status' => 429 ) );
+	}
+
+	/** A new stored request, not yet delivered. */
+	private static function entry( array $fields ) {
+		return array(
+			'id'           => wp_generate_uuid4(),
+			'ts'           => time(),
+			'user_id'      => get_current_user_id(),
+		) + $fields + array(
+			'consent'      => true,
+			'consent_text' => self::consent_text(),
+			'to'           => self::recipient(),
+			'webhook'      => '' !== self::webhook(),
+			'email_ok'     => false,
+			'webhook_ok'   => false,
+			'attempts'     => 1,
+		);
+	}
+
+	/* ---------- Requests with no listing ---------- */
+
+	/** Optional city, state and ZIP. Nothing else about an address is read, so a street can't be stored. */
+	private static function location( array $input ) {
+		$out = array();
+		foreach ( array( 'city', 'state', 'zip' ) as $key ) {
+			$out[ $key ] = isset( $input[ $key ] ) && is_scalar( $input[ $key ] ) ? trim( sanitize_text_field( (string) $input[ $key ] ) ) : '';
+		}
+		$out['city']  = mb_substr( $out['city'], 0, 80 );
+		$out['state'] = preg_match( '/^[A-Za-z]{2}$/D', $out['state'] ) ? strtoupper( $out['state'] ) : '';
+		if ( '' !== $out['zip'] && ! preg_match( '/^\d{5}$/D', $out['zip'] ) ) {
+			return new \WP_Error( 'fsbo_bad_zip', __( 'Enter a 5-digit ZIP code.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
+		}
+		return $out;
+	}
+
+	private static function seller_limit_error( $ts ) {
+		return new \WP_Error(
+			'fsbo_agent_limit',
+			/* translators: %s: date of the earlier request. */
+			sprintf( __( 'You already asked for an agent on %s.', 'dos-fsbo-core' ), wp_date( get_option( 'date_format', 'F j, Y' ), $ts ) ),
+			array( 'status' => 429 )
+		);
+	}
+
+	/** POST my/agent-request: a seller with no listing to ask about. */
+	public static function rest_seller_request( \WP_REST_Request $request ) {
+		$user_id = get_current_user_id();
+		if ( ! self::enabled() ) {
+			return new \WP_Error( 'fsbo_agent_off', __( 'Listing agent requests are not available right now.', 'dos-fsbo-core' ), array( 'status' => 503 ) );
+		}
+		if ( current_user_can( 'edit_others_fsbo_listings' ) ) {
+			return new \WP_Error( 'fsbo_forbidden', __( 'This is for sellers, not site admins.', 'dos-fsbo-core' ), array( 'status' => 403 ) );
+		}
+		if ( self::has_open_listing( Repository::owner_posts( $user_id ) ) ) {
+			return new \WP_Error( 'fsbo_agent_listing', __( 'You have a listing, so ask about it from My listings.', 'dos-fsbo-core' ), array( 'status' => 409 ) );
+		}
+		$last = self::seller_last_ts( $user_id );
+		if ( self::recent( $last ) ) {
+			return self::seller_limit_error( $last );
+		}
+
+		$input    = self::body( $request );
+		$location = self::location( $input );
+		if ( is_wp_error( $location ) ) {
+			return $location;
+		}
+		$fields = self::fields( $input );
+		if ( is_wp_error( $fields ) ) {
+			return $fields;
+		}
+
+		// The dashboard is the only way here, whatever the request says.
+		$fields['trigger'] = self::TRIGGERS[0];
+		// New accounts are free to make, so each connection has a tighter cap than each seller.
+		if ( ! Security::hit( 'agent_request_ip:' . Security::ip_hash(), 3, DAY_IN_SECONDS ) ) {
+			return self::rate_error();
+		}
+		if ( ! self::lock( 'user', $user_id ) ) {
+			return self::busy_error();
+		}
+		try {
+			// Read again under the lock: another request may have been recorded since the check above.
+			$again = self::seller_last_ts( $user_id );
+			return self::recent( $again ) ? self::seller_limit_error( $again ) : self::record_seller( $user_id, $fields + $location );
+		} finally {
+			delete_user_meta( $user_id, self::LOCK_META );
+		}
+	}
+
+	/** Store one request with no listing and deliver it. */
+	private static function record_seller( $user_id, array $fields ) {
+		$entry = self::entry( $fields );
+		// Record first, then deliver.
+		$list   = self::seller_requests( $user_id );
+		$list[] = $entry;
+		self::save_seller_requests( $user_id, $list );
+
+		$payload = self::seller_payload( $entry );
+		self::queue_seller_lead( $entry, $payload );
+		$entry['email_ok'] = self::send_seller_email( $entry, $payload );
+		if ( $entry['webhook'] ) {
+			$entry['webhook_ok'] = self::send_webhook( $entry, $payload );
+		}
+		$list = self::seller_requests( $user_id );
+		foreach ( $list as $i => $row ) {
+			if ( $row['id'] === $entry['id'] ) {
+				$list[ $i ] = $entry;
+			}
+		}
+		self::save_seller_requests( $user_id, $list );
+
+		if ( ! $entry['email_ok'] || ( $entry['webhook'] && ! $entry['webhook_ok'] ) ) {
+			wp_schedule_single_event( time() + 15 * MINUTE_IN_SECONDS, self::SELLER_RETRY_HOOK, array( $user_id, $entry['id'] ) );
+		}
+		// The same shape as GET my/listings: a sold listing's state changes with this request too.
+		return Rest::list_mine();
+	}
+
+	/**
 	 * Hand the request to DoS Leads, if it is active. The request's own UUID is the event ID, so it can
 	 * only ever be one lead. A failure here never stops the email.
 	 */
 	private static function queue_lead( $post, array $entry, array $payload ) {
+		self::hand_lead(
+			$entry,
+			$payload,
+			// The offers are counted only: no activity notes or message bodies.
+			array(
+				// The listing ID, not its URL: listing slugs are built from the street address.
+				'listing_id'     => (int) $post->ID,
+				'listing_status' => $payload['listing_status'],
+				'trigger'        => $payload['trigger'],
+				'city'           => (string) Repository::get_field( $post->ID, 'city' ),
+				'state'          => (string) Repository::get_field( $post->ID, 'state' ),
+				'price'          => $payload['price'],
+				'status'         => $payload['status'],
+				'days_live'      => $payload['days_live'],
+				'views_7d'       => $payload['views_7d'],
+				'showings'       => $payload['showings'],
+				'offers'         => count( $payload['offers'] ),
+				'best_time'      => $entry['best_time'],
+				'note'           => $entry['note'],
+				'request_id'     => $entry['id'],
+			)
+		);
+	}
+
+	private static function queue_seller_lead( array $entry, array $payload ) {
+		self::hand_lead(
+			$entry,
+			$payload,
+			array(
+				'listing_status' => $payload['listing_status'],
+				'trigger'        => $payload['trigger'],
+			) + array_filter( array_intersect_key( $payload, array( 'city' => 1, 'state' => 1, 'zip' => 1 ) ), 'strlen' ) + array(
+				'best_time'  => $entry['best_time'],
+				'note'       => $entry['note'],
+				'request_id' => $entry['id'],
+			)
+		);
+	}
+
+	private static function hand_lead( array $entry, array $payload, array $context ) {
 		if ( ! function_exists( 'dos_lead' ) ) {
 			return;
 		}
@@ -326,24 +617,7 @@ final class Agent_Requests {
 						'text_version'     => 'fsbo-agent-1',
 					),
 					'intent'   => 'sell',
-					// The offers are counted only: no activity notes or message bodies.
-					'context'  => array(
-						// The listing ID, not its URL: listing slugs are built from the street address.
-						'listing_id'  => (int) $post->ID,
-						'listing_status' => $payload['listing_status'],
-						'trigger'     => $payload['trigger'],
-						'city'        => (string) Repository::get_field( $post->ID, 'city' ),
-						'state'       => (string) Repository::get_field( $post->ID, 'state' ),
-						'price'       => $payload['price'],
-						'status'      => $payload['status'],
-						'days_live'   => $payload['days_live'],
-						'views_7d'    => $payload['views_7d'],
-						'showings'    => $payload['showings'],
-						'offers'      => count( $payload['offers'] ),
-						'best_time'   => $entry['best_time'],
-						'note'        => $entry['note'],
-						'request_id'  => $entry['id'],
-					),
+					'context'  => $context,
 				)
 			);
 			if ( is_wp_error( $result ) ) {
@@ -418,6 +692,25 @@ final class Agent_Requests {
 		);
 	}
 
+	/** The same, for a request with no listing: who asked, how to reach them and where the home is, if they said. */
+	public static function seller_payload( array $entry ) {
+		$user = get_userdata( (int) $entry['user_id'] );
+		return array(
+			'seller_name'    => $user ? html_entity_decode( $user->display_name, ENT_QUOTES ) : '',
+			'seller_email'   => $user ? $user->user_email : '',
+			'phone'          => $entry['phone'],
+			'best_time'      => $entry['best_time'],
+			'note'           => $entry['note'],
+			'listing_status' => 'none',
+			'trigger'        => $entry['trigger'],
+			'city'           => $entry['city'],
+			'state'          => $entry['state'],
+			'zip'            => $entry['zip'],
+			'request_id'     => $entry['id'],
+			'site_url'       => home_url( '/' ),
+		);
+	}
+
 	private static function header_name( $name ) {
 		return trim( preg_replace( '/[\r\n"<>,]+/', ' ', (string) $name ) );
 	}
@@ -449,7 +742,8 @@ final class Agent_Requests {
 			: sprintf( __( 'Status: %s (not live)', 'dos-fsbo-core' ), $payload['status'] );
 	}
 
-	private static function send_email( $post, array $entry, array $payload ) {
+	/** Who asked, how to reach them and how they asked: the top of both emails. */
+	private static function contact_lines( array $payload ) {
 		$lines = array(
 			__( 'A seller asked to talk to a listing agent.', 'dos-fsbo-core' ),
 			'',
@@ -462,6 +756,44 @@ final class Agent_Requests {
 			$lines[] = __( 'Note:', 'dos-fsbo-core' ) . ' ' . $payload['note'];
 		}
 		$lines[] = __( 'How they asked:', 'dos-fsbo-core' ) . ' ' . self::trigger_label( $payload['trigger'] );
+		return $lines;
+	}
+
+	/** Adds the consent line, sets Reply-To to the seller and sends. */
+	private static function deliver( array $entry, array $payload, $subject, array $lines ) {
+		$lines[] = '';
+		/* translators: %s: request ID. */
+		$lines[] = sprintf( __( 'The seller ticked the box to share these details with a licensed agent. Request ID: %s', 'dos-fsbo-core' ), $payload['request_id'] );
+
+		$headers = array();
+		if ( is_email( $payload['seller_email'] ) ) {
+			$name      = self::header_name( $payload['seller_name'] );
+			$headers[] = 'Reply-To: ' . ( '' !== $name ? $name . ' <' . $payload['seller_email'] . '>' : $payload['seller_email'] );
+		}
+		return Mailer::send( $entry['to'], /* translators: %s: address or area. */ sprintf( __( 'Listing agent request: %s', 'dos-fsbo-core' ), $subject ), $lines, $headers );
+	}
+
+	private static function send_seller_email( array $entry, array $payload ) {
+		$lines   = self::contact_lines( $payload );
+		$lines[] = '';
+		$lines[] = __( 'Status: No active listing', 'dos-fsbo-core' );
+		foreach ( array( 'city' => __( 'City:', 'dos-fsbo-core' ), 'state' => __( 'State:', 'dos-fsbo-core' ), 'zip' => __( 'ZIP code:', 'dos-fsbo-core' ) ) as $key => $label ) {
+			if ( '' !== $payload[ $key ] ) {
+				$lines[] = $label . ' ' . $payload[ $key ];
+			}
+		}
+		// The typed city, else the site's market.
+		if ( '' !== $payload['city'] ) {
+			$subject = implode( ', ', array_filter( array( $payload['city'], $payload['state'] ), 'strlen' ) );
+		} else {
+			$area    = Fields::service_area();
+			$subject = '' !== $area['name'] ? $area['name'] : ( '' !== $payload['state'] ? $payload['state'] : wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
+		}
+		return self::deliver( $entry, $payload, $subject, $lines );
+	}
+
+	private static function send_email( $post, array $entry, array $payload ) {
+		$lines = self::contact_lines( $payload );
 		$lines[] = '';
 		if ( '' !== $payload['address'] ) {
 			$lines[] = __( 'Address:', 'dos-fsbo-core' ) . ' ' . $payload['address'];
@@ -486,22 +818,13 @@ final class Agent_Requests {
 		foreach ( $payload['offers'] as $offer ) {
 			$lines[] = '  ' . $offer['date'] . '  $' . number_format_i18n( $offer['price'] ) . '  ' . $offer['financing'] . '  ' . $offer['status'];
 		}
-		$lines[] = '';
-		/* translators: %s: request ID. */
-		$lines[] = sprintf( __( 'The seller ticked the box to share these details with a licensed agent. Request ID: %s', 'dos-fsbo-core' ), $payload['request_id'] );
-
-		$headers = array();
-		if ( is_email( $payload['seller_email'] ) ) {
-			$name      = self::header_name( $payload['seller_name'] );
-			$headers[] = 'Reply-To: ' . ( '' !== $name ? $name . ' <' . $payload['seller_email'] . '>' : $payload['seller_email'] );
-		}
 		$subject = $payload['address'];
 		if ( '' === $subject ) {
 			$title   = isset( $post->post_title ) ? htmlspecialchars_decode( $post->post_title, ENT_QUOTES ) : '';
 			/* translators: %d: listing ID. */
 			$subject = '' !== $title ? $title : sprintf( __( 'listing #%d', 'dos-fsbo-core' ), $post->ID );
 		}
-		return Mailer::send( $entry['to'], /* translators: %s: address. */ sprintf( __( 'Listing agent request: %s', 'dos-fsbo-core' ), $subject ), $lines, $headers );
+		return self::deliver( $entry, $payload, $subject, $lines );
 	}
 
 	private static function send_webhook( array $entry, array $payload ) {
@@ -556,6 +879,30 @@ final class Agent_Requests {
 			}
 			$list[ $i ]['attempts'] = (int) $entry['attempts'] + 1;
 			self::save_requests( $post->ID, $list );
+			return;
+		}
+	}
+
+	/** retry() for a request with no listing. */
+	public static function retry_seller( $user_id, $request_id ) {
+		$list = self::seller_requests( $user_id );
+		foreach ( $list as $i => $entry ) {
+			if ( $entry['id'] !== $request_id ) {
+				continue;
+			}
+			$payload = self::seller_payload( $entry );
+			if ( empty( $entry['email_ok'] ) ) {
+				$list[ $i ]['email_ok'] = self::send_seller_email( $entry, $payload );
+			}
+			if ( ! empty( $entry['webhook'] ) && empty( $entry['webhook_ok'] ) ) {
+				$list[ $i ]['webhook_ok'] = self::send_webhook( $entry, $payload );
+			}
+			$list[ $i ]['attempts'] = (int) $entry['attempts'] + 1;
+			self::save_seller_requests( $user_id, $list );
+			if ( empty( $list[ $i ]['email_ok'] ) ) {
+				// The request ID only: it is on the Review page.
+				error_log( 'FSBO: agent request email failed after retry (' . $request_id . ')' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 			return;
 		}
 	}

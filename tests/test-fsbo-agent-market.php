@@ -65,6 +65,9 @@ namespace {
 	function get_posts() { return $GLOBALS['ids']; }
 	function get_post_meta( $id, $k, $single = false ) { return $GLOBALS['meta'][ $k ] ?? ''; }
 	function update_post_meta( $id, $k, $v ) { $GLOBALS['meta'][ $k ] = $v; return true; }
+	function get_user_meta() { return ''; }
+	function add_post_meta() { return true; }
+	function wp_cache_delete() {}
 	function get_post_time() { return $GLOBALS['post_time']; }
 	function get_userdata() { return (object) array( 'display_name' => 'Pat Seller', 'user_email' => 'pat@example.com' ); }
 	function get_permalink() { return 'https://example.com/homes/one/'; }

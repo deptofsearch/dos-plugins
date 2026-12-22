@@ -1,0 +1,112 @@
+# FSBO agent requests: always available, plus market prompts (FSBO Core 0.40.0)
+
+Status: **approved 2026-12-21 with the recommended choices** (1a: "came off the market"; every status but sold; market prompts on drafts and listings in review, dashboard only).
+
+## What changes for a seller
+
+1. **Always available.** A seller can ask to talk to an agent at any point, not just once the
+   listing is live: while it's a draft, in review, awaiting payment, live, under contract, paused,
+   expired or sent back for changes. Only a **sold** listing doesn't offer it.
+2. **The 30-day prompt stays.** After 30 days live with no open offer, the "Want a second
+   opinion?" card still shows on the overview, as it does today.
+3. **New: market prompts.** When the weekly competition check finds that a home like the seller's
+   has **just come on the market**, or that one has **left the market**, the seller gets a short
+   prompt offering an agent. It shows on the dashboard and in the weekly competition email.
+
+Same rules as today for every request: the seller ticks the consent box, one request per listing
+every 30 days, at most 10 a day per seller, and the email plus the ledger copy (no Follow Up Boss,
+no outside CRM).
+
+## 1. Always available
+
+| Where | Today | 0.40.0 |
+|---|---|---|
+| "Get help from a listing agent" link under each listing in **My listings** | Live and under contract only, and only when the activity panel shows | Every status but sold; shown for every listing row, not inside the activity panel |
+| The same link in **Seller resources** | Live and under contract only | Every status but sold |
+| The server check on the request | Live and under contract only (409 otherwise) | Every status but sold |
+| The 30-day card on the **Overview** | Live, 30+ days, no open offer, not snoozed or dismissed | No change |
+
+**The email to the agent recipient** handles a listing that isn't live:
+
+- The status line says what it is, for example "Status: Draft (not live yet)", instead of a
+  days-live count. (This also fixes the "20808 days live" seen in the test email.)
+- Fields the seller hasn't filled in yet (price, address, headline) are left out, not printed blank.
+- The listing link is only included once the listing has a public page.
+- A new line says **what led to the request**: "Asked from the dashboard", "30-day prompt",
+  "New home like theirs on the market" or "Home like theirs left the market".
+
+**The ledger copy** gets the same two facts in `context`: `listing_status` and `trigger`
+(`link`, `card_30_day`, `market_new`, `market_gone`). That lets you count which prompts bring
+requests. Still no street address and no listing URL in the ledger.
+
+## 2. Market prompts
+
+**Where the events come from.** The weekly competition check already runs for every listing that
+is live or not yet listed (draft, in review, awaiting payment) and has a ZIP. It keeps each home
+for sale in that ZIP and notes:
+
+- **New:** a home first seen this week (not part of the ZIP's first check), and similar to the
+  seller's (same kind of home, beds within one, size within 30%).
+- **Left the market:** a similar home that was for sale last week and isn't this week.
+
+**What the seller sees.**
+
+- **Dashboard card** (overview, above the to-do list), one per listing, replacing the previous
+  week's:
+  - New: "A home like yours just came on the market in 91803: 3 bd · 2 ba · 1,450 sq ft at
+    $899,000. Want an agent's take on your price?" **[Talk to an agent] [Not now]**
+  - Left the market: "A home like yours in 91803 just came off the market. Want an agent's take on
+    where that leaves you?" Same buttons.
+  - If both happened, one card mentions both.
+- **Weekly competition email:** when the week has a new or departed similar home, the email adds
+  one short line and a "Talk to an agent" button that opens the dashboard with the form ready.
+  This only goes to sellers who have that email on (on by default once live, off before, as today).
+
+**Limits, so it doesn't nag.**
+
+- At most one market prompt per listing per week (it rides on the weekly check).
+- "Not now" hides that week's card. "Don't show again" (from the 30-day card) also stops market
+  prompts for that listing.
+- No market prompts within 30 days of a request the seller already sent, or while the listing has
+  an open offer.
+- Facts only, as the competition panel already does: no street address, photo or link for the
+  other home.
+
+## Decisions for you
+
+1. **"Sold" vs "left the market."** The weekly check only sees homes *for sale*, so when one
+   disappears it can't tell sold from pending or withdrawn. Options:
+   - **(a) Recommended for now:** say "came off the market". Uses the data already collected; no
+     n8n change.
+   - (b) Later: extend the weekly n8n workflow to look up each departed home's status and say
+     "sold" or "went pending" when it's known. More lookups each week, and a workflow change.
+2. **Which statuses get the link.** Recommended: every status but sold. Alternative: also hide it
+   for "sent back for changes" (rejected) listings.
+3. **Market prompts before a listing is live.** Recommended: yes for drafts and listings in review,
+   since the competition check already watches them and a hesitant seller is the one most likely
+   to want an agent. Dashboard only, since the weekly email is off before listing unless the seller
+   turned it on.
+
+## Build and test
+
+- **FSBO Core 0.40.0** only. No change to DoS Leads, the n8n intake, the ledger or the weekly
+  competition workflow (with decision 1a).
+- Files: `class-agent-requests.php` (status check, email, trigger), `class-competition.php`
+  (market events per listing, email line), `class-repository.php` (owner view), `assets/dashboard.js`
+  (link placement, market card), CSS for the card.
+- Tests: agent requests from each status (sold refused); email with missing fields; trigger in the
+  email and the ledger copy; market events (new, gone, both, baseline week ignored, not similar
+  ignored); the weekly limit, "Not now", "Don't show again", the 30-day quiet period and open-offer
+  suppression; the email line only when the seller's email is on. The full suite must pass.
+- Release through the usual tag and workflow.
+
+## Rollout on Los Angeles
+
+1. Install 0.40.0. Auto-update is off there, so this needs SSH turned on for a few minutes, or an
+   upload in WP Admin.
+2. Test as a test seller with a **draft** listing: the link shows, the request sends, the email
+   says "Draft (not live yet)" and names the trigger, and the ledger row has `listing_status` and
+   `trigger`. The email goes to the agent recipient, as before.
+3. Test a market prompt with one staged competition week for the test listing's ZIP, then remove
+   the staged rows, the test seller and the test listing, and delete the ledger row.
+4. Turn SSH back off.

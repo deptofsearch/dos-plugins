@@ -453,11 +453,15 @@ final class Agent_Requests {
 
 	/* ---------- Requests with no listing ---------- */
 
-	/** Optional city, state and ZIP. Nothing else about an address is read, so a street can't be stored. */
+	/** Optional street, unit, city, state and ZIP, as typed on step 1 of the listing editor. */
 	private static function location( array $input ) {
 		$out = array();
-		foreach ( array( 'city', 'state', 'zip' ) as $key ) {
+		foreach ( array( 'street', 'unit', 'city', 'state', 'zip' ) as $key ) {
 			$out[ $key ] = isset( $input[ $key ] ) && is_scalar( $input[ $key ] ) ? trim( sanitize_text_field( (string) $input[ $key ] ) ) : '';
+		}
+		foreach ( array( 'street' => 120, 'unit' => 40 ) as $key => $max ) {
+			// These reach the email's subject, so no control characters.
+			$out[ $key ] = trim( mb_substr( (string) preg_replace( '/\p{Cc}+/u', '', $out[ $key ] ), 0, $max ) );
 		}
 		$out['city']  = mb_substr( $out['city'], 0, 80 );
 		$out['state'] = preg_match( '/^[A-Za-z]{2}$/D', $out['state'] ) ? strtoupper( $out['state'] ) : '';
@@ -579,6 +583,7 @@ final class Agent_Requests {
 		);
 	}
 
+	/** City, state and ZIP only: the lead ledger never gets a street, unit or address. */
 	private static function queue_seller_lead( array $entry, array $payload ) {
 		self::hand_lead(
 			$entry,
@@ -695,12 +700,15 @@ final class Agent_Requests {
 	/** The same, for a request with no listing: who asked, how to reach them and where the home is, if they said. */
 	public static function seller_payload( array $entry ) {
 		$user = get_userdata( (int) $entry['user_id'] );
+		// Requests stored before 0.42.1 have no street or unit.
+		$street = (string) ( $entry['street'] ?? '' );
 		return array(
 			'seller_name'    => $user ? html_entity_decode( $user->display_name, ENT_QUOTES ) : '',
 			'seller_email'   => $user ? $user->user_email : '',
 			'phone'          => $entry['phone'],
 			'best_time'      => $entry['best_time'],
 			'note'           => $entry['note'],
+			'address'        => '' !== $street ? Repository::format_address( $street, $entry['unit'] ?? '', $entry['city'], $entry['state'], $entry['zip'] ) : '',
 			'listing_status' => 'none',
 			'trigger'        => $entry['trigger'],
 			'city'           => $entry['city'],
@@ -777,13 +785,19 @@ final class Agent_Requests {
 		$lines   = self::contact_lines( $payload );
 		$lines[] = '';
 		$lines[] = __( 'Status: No active listing', 'dos-fsbo-core' );
-		foreach ( array( 'city' => __( 'City:', 'dos-fsbo-core' ), 'state' => __( 'State:', 'dos-fsbo-core' ), 'zip' => __( 'ZIP code:', 'dos-fsbo-core' ) ) as $key => $label ) {
-			if ( '' !== $payload[ $key ] ) {
-				$lines[] = $label . ' ' . $payload[ $key ];
+		if ( '' !== $payload['address'] ) {
+			$lines[] = __( 'Address:', 'dos-fsbo-core' ) . ' ' . $payload['address'];
+		} else {
+			foreach ( array( 'city' => __( 'City:', 'dos-fsbo-core' ), 'state' => __( 'State:', 'dos-fsbo-core' ), 'zip' => __( 'ZIP code:', 'dos-fsbo-core' ) ) as $key => $label ) {
+				if ( '' !== $payload[ $key ] ) {
+					$lines[] = $label . ' ' . $payload[ $key ];
+				}
 			}
 		}
-		// The typed city, else the site's market.
-		if ( '' !== $payload['city'] ) {
+		// The address, else the typed city, else the site's market.
+		if ( '' !== $payload['address'] ) {
+			$subject = $payload['address'];
+		} elseif ( '' !== $payload['city'] ) {
 			$subject = implode( ', ', array_filter( array( $payload['city'], $payload['state'] ), 'strlen' ) );
 		} else {
 			$area    = Fields::service_area();

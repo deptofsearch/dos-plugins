@@ -202,20 +202,19 @@ final class Repository {
 	}
 
 	public static function address_text( $post_id ) {
-		$parts  = array();
-		$street = trim( self::get_field( $post_id, 'street' ) . ' ' . self::get_field( $post_id, 'unit' ) );
-		if ( '' !== $street ) {
-			$parts[] = $street;
-		}
-		$city = (string) self::get_field( $post_id, 'city' );
-		if ( '' !== $city ) {
-			$parts[] = $city;
-		}
-		$region = trim( self::get_field( $post_id, 'state' ) . ' ' . self::get_field( $post_id, 'zip' ) );
-		if ( '' !== $region ) {
-			$parts[] = $region;
-		}
-		return implode( ', ', $parts );
+		return self::format_address(
+			self::get_field( $post_id, 'street' ),
+			self::get_field( $post_id, 'unit' ),
+			self::get_field( $post_id, 'city' ),
+			self::get_field( $post_id, 'state' ),
+			self::get_field( $post_id, 'zip' )
+		);
+	}
+
+	/** "street unit, city, ST zip" from the parts given, skipping empty ones. */
+	public static function format_address( $street, $unit, $city, $state, $zip ) {
+		$parts = array( trim( $street . ' ' . $unit ), (string) $city, trim( $state . ' ' . $zip ) );
+		return implode( ', ', array_filter( $parts, 'strlen' ) );
 	}
 
 	/* ---------- Transitions ---------- */

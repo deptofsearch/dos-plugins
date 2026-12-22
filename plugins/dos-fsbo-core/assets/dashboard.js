@@ -777,15 +777,21 @@
 		return agentOn() && ! cfg.moderator && ( 'overview' === where || 'empty' === where || 'editor:new' === where ) ? A.sellerSpot( state.seller, state.listings ) : null;
 	}
 
-	/** City, state and ZIP as typed on a new listing's first step; never the street or unit. */
+	/** The address as typed on a new listing's first step. */
 	function sellerLocation() {
 		var typed = state.sellerLocation ? state.sellerLocation() : {};
 		var zip = /^(\d{5})(-\d{4})?$/.exec( String( typed.zip || '' ).trim() );
-		return { city: String( typed.city || '' ).trim(), state: String( typed.state || '' ).trim(), zip: zip ? zip[ 1 ] : '' };
+		return { street: String( typed.street || '' ).trim(), unit: String( typed.unit || '' ).trim(), city: String( typed.city || '' ).trim(), state: String( typed.state || '' ).trim(), zip: zip ? zip[ 1 ] : '' };
+	}
+
+	/** "Address" once a street is typed, else "Location". */
+	function locationLabel( at ) {
+		return at.street ? 'Address' : 'Location';
 	}
 
 	function locationText( at ) {
-		return [ at.city, [ at.state, at.zip ].filter( Boolean ).join( ' ' ) ].filter( Boolean ).join( ', ' );
+		var street = at.street ? [ at.street, at.unit ].filter( Boolean ).join( ' ' ) : '';
+		return [ street, at.city, [ at.state, at.zip ].filter( Boolean ).join( ' ' ) ].filter( Boolean ).join( ', ' );
 	}
 
 	/** `listing` is null for a request with no listing. */
@@ -890,8 +896,9 @@
 		];
 		if ( form.seller ) {
 			// Kept current while the seller types on the step (see renderWizard).
-			var at = locationText( sellerLocation() );
-			facts.push( h( 'div', { id: 'fsbo-agent-location', hidden: ! at }, [ h( 'dt', null, 'Location' ), h( 'dd', null, at ) ] ) );
+			var typed = sellerLocation();
+			var at = locationText( typed );
+			facts.push( h( 'div', { id: 'fsbo-agent-location', hidden: ! at }, [ h( 'dt', null, locationLabel( typed ) ), h( 'dd', null, at ) ] ) );
 		} else {
 			facts.push(
 				h( 'div', null, [ h( 'dt', null, 'Address' ), h( 'dd', null, address( listing ) ) ] ),
@@ -1929,13 +1936,15 @@
 		var agentBar = top;
 		var agentArea = h( 'div', null, agentBar );
 		if ( ! listing.id && controls ) {
-			// Asking before the first save: the form takes city, state and ZIP from the step, and follows them.
+			// Asking before the first save: the form takes the address from the step, and follows it.
 			state.sellerLocation = controls.collect;
 			var showLocation = function () {
 				var row = document.getElementById( 'fsbo-agent-location' );
 				if ( row ) {
-					var at = locationText( sellerLocation() );
+					var typed = sellerLocation();
+					var at = locationText( typed );
 					row.hidden = ! at;
+					row.firstChild.textContent = locationLabel( typed );
 					row.lastChild.textContent = at;
 				}
 			};

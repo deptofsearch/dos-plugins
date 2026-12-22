@@ -5150,3 +5150,22 @@ label.fsbo-paper-title {
 .fsbo-cp-bar { display: block; width: 100%; background: #1f4e79; border-radius: 3px; }
 .fsbo-cp-card .fsbo-rp-table td:last-child { text-align: left; color: #555; }
 .fsbo-cp-email { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+
+/* ---------- "Talk to an agent" in orange (0.41.1) ----------
+   Every agent button (banner, listing row, editor top bar) uses the site orange, the color of the
+   My Listings menu tab, so it never blends into the navy banner. A site can set --fsbo-agent-color. */
+:is(#content, html) .fsbo-dashboard .fsbo-button-primary.fsbo-agent-ask,
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head .fsbo-button-primary.fsbo-agent-ask {
+	border-color: var(--fsbo-agent-color, #c2541f);
+	background: var(--fsbo-agent-color, #c2541f);
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-button-primary.fsbo-agent-ask:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-button-primary.fsbo-agent-ask:focus,
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head .fsbo-button-primary.fsbo-agent-ask:hover,
+:is(#content, html) .fsbo-dashboard .fsbo-dash-head .fsbo-button-primary.fsbo-agent-ask:focus {
+	border-color: var(--fsbo-agent-color-dark, #a8461a);
+	background: var(--fsbo-agent-color-dark, #a8461a);
+	color: #fff;
+}

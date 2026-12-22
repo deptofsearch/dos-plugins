@@ -2,6 +2,12 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.41.1
+
+- **"Talk to an agent" is orange everywhere**: in the banners, on listing rows and at the top of the
+  listing editor. It uses the site orange (the My Listings menu tab), so it no longer blends into
+  the navy banner. A site can change it with `--fsbo-agent-color`.
+
 ## 0.41.0
 
 - **"Talk to an agent" is now a button, and it follows the seller around the dashboard.** It sits to

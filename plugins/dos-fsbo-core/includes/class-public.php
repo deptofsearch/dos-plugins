@@ -678,7 +678,6 @@ final class Public_Pages {
 		$session  = esc_url( admin_url( 'admin-ajax.php?action=fsbo_session' ) );
 		if ( $held ) {
 			$html  = '<div class="fsbo-reach-card fsbo-contact" id="fsbo-contact"><h3>' . esc_html__( 'Leave a message here too', 'dos-fsbo-core' ) . '</h3>';
-			$html .= '<p class="fsbo-held-note"><strong>' . esc_html__( "The owner won't get this message now.", 'dos-fsbo-core' ) . '</strong> ' . esc_html__( "They listed on Zillow and haven't joined this site. If they list the home here, we'll pass your message to them and email you.", 'dos-fsbo-core' ) . '</p>';
 			/* translators: %d: number of days. */
 			$html .= '<p class="fsbo-hint">' . esc_html( sprintf( __( 'The owner would see your name and message, never your email. We delete messages nobody has claimed after %d days, or sooner if the home leaves this site.', 'dos-fsbo-core' ), Held_Messages::KEEP_DAYS ) ) . '</p>';
 			$html .= '<p class="fsbo-hint fsbo-guest-hint">' . esc_html__( 'The first time, we email you a 6-digit code to confirm it is you. No password.', 'dos-fsbo-core' ) . '</p>';
@@ -695,7 +694,10 @@ final class Public_Pages {
 		$html .= '</div>';
 		$html .= '<div class="fsbo-message-fields">';
 		$html .= $held ? '' : '<p><label for="fsbo-inq-phone">' . esc_html__( 'Phone (optional)', 'dos-fsbo-core' ) . '</label><input id="fsbo-inq-phone" type="tel" name="phone" maxlength="30" autocomplete="tel"></p>';
-		$html .= '<p><label for="fsbo-inq-message">' . esc_html__( 'Message', 'dos-fsbo-core' ) . '</label><textarea id="fsbo-inq-message" name="message" rows="5" minlength="10" maxlength="2000" required></textarea></p>';
+		$html .= '<p><label for="fsbo-inq-message">' . esc_html__( 'Message', 'dos-fsbo-core' ) . '</label><textarea id="fsbo-inq-message" name="message" rows="5" minlength="10" maxlength="2000"' . ( $held ? ' aria-describedby="fsbo-held-note"' : '' ) . ' required></textarea></p>';
+		if ( $held ) {
+			$html .= '<p class="fsbo-held-note" id="fsbo-held-note"><strong>' . esc_html__( "The owner won't get this message now.", 'dos-fsbo-core' ) . '</strong> ' . esc_html__( "They listed on Zillow and haven't joined this site. If they list the home here, we'll pass your message to them and email you.", 'dos-fsbo-core' ) . '</p>';
+		}
 		$html .= Security::turnstile_widget();
 		$html .= '<p><button type="submit" class="fsbo-button fsbo-button-primary">' . esc_html( $held ? __( 'Save my message', 'dos-fsbo-core' ) : __( 'Send message', 'dos-fsbo-core' ) ) . '</button></p>';
 		$html .= '</div>';

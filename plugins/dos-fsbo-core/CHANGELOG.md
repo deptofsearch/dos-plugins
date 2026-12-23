@@ -2,6 +2,11 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.48.1
+
+- On Zillow homes, the note that the owner won't get the message now sits directly under the message box, above the
+  save button.
+
 ## 0.48.0
 
 - **"Interested in this home?" on Zillow homes.** A button near the top leads to a section that shows buyers how to

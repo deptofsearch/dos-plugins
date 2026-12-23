@@ -2,6 +2,14 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.50.0
+
+- **Go from one home to the next.** Every home page now has Previous and Next buttons at the top, with "Home 3 of 58"
+  and a link back to the list, and a card for the next home at the bottom. The order follows the list the visitor
+  came from: the home page, a city page, or either one with the price slider set. Visitors who arrive another way
+  go through every home on the site.
+- Homes added at the same moment now keep one fixed order in the grid.
+
 ## 0.49.1
 
 - "Recent sales nearby" now sits on a pale blue panel with white cards, so it reads apart from the market numbers

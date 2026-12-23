@@ -178,7 +178,7 @@ final class Public_Pages {
 	 * @param array $base_args WP_Query args of the grid without paging or price bounds.
 	 * @param string $slug     City slug or ''.
 	 */
-	private static function stops_for( array $base_args, $slug ) {
+	public static function stops_for( array $base_args, $slug ) {
 		$key    = 'fsbo_pstops_' . md5( (int) get_option( 'fsbo_price_stops_gen', 0 ) . '|' . $slug . '|' . (int) Zillow::enabled() . '|' . wp_json_encode( apply_filters( 'fsbo_price_filter_stops', self::PRICE_LADDER ) ) );
 		$cached = get_transient( $key );
 		if ( is_array( $cached ) ) {
@@ -208,16 +208,11 @@ final class Public_Pages {
 		return $stops;
 	}
 
-	/** The bounds in the URL that are valid for these stops: array( min|null, max|null ). */
-	private static function price_bounds( array $stops ) {
-		$bounds = array( null, null );
+	/** The asked-for bounds that are valid for these stops: array( min|null, max|null ). 0 means none asked for. */
+	public static function price_bounds( array $stops, $min, $max ) {
 		if ( ! $stops ) {
-			return $bounds;
+			return array( null, null );
 		}
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended
-		$min = isset( $_GET['fsbo_min'] ) ? absint( $_GET['fsbo_min'] ) : 0;
-		$max = isset( $_GET['fsbo_max'] ) ? absint( $_GET['fsbo_max'] ) : 0;
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		// The lowest step means "no minimum" and the highest "no maximum", so neither is a real bound.
 		$last = count( $stops ) - 1;
 		$min  = $min && in_array( $min, array_slice( $stops, 1 ), true ) ? $min : null;
@@ -284,6 +279,57 @@ final class Public_Pages {
 		return $html . '</div>';
 	}
 
+	/**
+	 * WP_Query args for a grid's homes, in the order the grid shows them, without paging or price bounds.
+	 * The previous and next links on a home's page (Browse) use the same args, so both always agree.
+	 *
+	 * @param string $slug City slug, or '' for the whole site.
+	 */
+	public static function grid_args( $slug ) {
+		$args = array(
+			'post_type'   => Data_Model::POST_TYPE,
+			'post_status' => Data_Model::live_statuses(),
+			// Owner listings first, then Zillow homes (left out here when the switch is off); each group newest first.
+			'meta_query'  => Zillow::grid_meta_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			'orderby'     => array(
+				'src'  => 'ASC',
+				'date' => 'DESC',
+				// Imported homes can share a date; without a tie-breaker their order could change between pages.
+				'ID'   => 'DESC',
+			),
+		);
+		// Zillow homes that are switched off, or whose city has enough owner listings, stay out of the query so paging stays right.
+		$hidden = Zillow::enabled() ? Zillow::hidden_ids() : array();
+		if ( $hidden ) {
+			$args['post__not_in'] = $hidden; // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in
+		}
+		if ( '' !== $slug ) {
+			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+				array(
+					'taxonomy' => Data_Model::TAXONOMY,
+					'field'    => 'slug',
+					'terms'    => $slug,
+				),
+			);
+		}
+		return $args;
+	}
+
+	/** Grid args narrowed to a price range (null = no bound). */
+	public static function with_price( array $args, $min, $max ) {
+		if ( null === $min && null === $max ) {
+			return $args;
+		}
+		$args['meta_query']['relation'] = 'AND';
+		if ( null !== $min ) {
+			$args['meta_query']['pmin'] = array( 'key' => Fields::meta_key( 'price' ), 'value' => $min, 'type' => 'NUMERIC', 'compare' => '>=' );
+		}
+		if ( null !== $max ) {
+			$args['meta_query']['pmax'] = array( 'key' => Fields::meta_key( 'price' ), 'value' => $max, 'type' => 'NUMERIC', 'compare' => '<=' );
+		}
+		return $args;
+	}
+
 	public static function render_grid( $atts ) {
 		static $grid_index = -1;
 		++$grid_index;
@@ -300,27 +346,10 @@ final class Public_Pages {
 			'fsbo_listings'
 		);
 		wp_enqueue_style( 'fsbo-listings' );
+		wp_enqueue_script( 'fsbo-browse' );
 
 		$per_page = max( 1, min( 48, (int) $atts['per_page'] ) );
 		$paged    = isset( $_GET['fsbo_page'] ) ? max( 1, absint( $_GET['fsbo_page'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-
-		$args = array(
-			'post_type'      => Data_Model::POST_TYPE,
-			'post_status'    => Data_Model::live_statuses(),
-			'posts_per_page' => $per_page,
-			'paged'          => $paged,
-			// Owner listings first, then Zillow homes (left out here when the switch is off); each group newest first.
-			'meta_query'     => Zillow::grid_meta_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-			'orderby'        => array(
-				'src'  => 'ASC',
-				'date' => 'DESC',
-			),
-		);
-		// Zillow homes that are switched off, or whose city has enough owner listings, stay out of the query so paging stays right.
-		$hidden = Zillow::enabled() ? Zillow::hidden_ids() : array();
-		if ( $hidden ) {
-			$args['post__not_in'] = $hidden; // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in
-		}
 
 		$slug = sanitize_title( (string) $atts['city'] );
 		if ( '' === $slug && is_singular() ) {
@@ -329,15 +358,13 @@ final class Public_Pages {
 				$slug = $terms[0]->slug;
 			}
 		}
-		if ( '' !== $slug ) {
-			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
-				array(
-					'taxonomy' => Data_Model::TAXONOMY,
-					'field'    => 'slug',
-					'terms'    => $slug,
-				),
-			);
-		}
+		$args = array_merge(
+			self::grid_args( $slug ),
+			array(
+				'posts_per_page' => $per_page,
+				'paged'          => $paged,
+			)
+		);
 
 		// The price slider: steps from every live, visible listing in this context; the bounds in the URL filter the query.
 		$stops = array();
@@ -345,23 +372,19 @@ final class Public_Pages {
 		$max   = null;
 		if ( '0' !== (string) $atts['price_filter'] ) {
 			$stops = self::stops_for( $args, $slug );
-			list( $min, $max ) = self::price_bounds( $stops );
-			$meta = $args['meta_query'];
-			if ( null !== $min || null !== $max ) {
-				$meta['relation'] = 'AND';
-				if ( null !== $min ) {
-					$meta['pmin'] = array( 'key' => Fields::meta_key( 'price' ), 'value' => $min, 'type' => 'NUMERIC', 'compare' => '>=' );
-				}
-				if ( null !== $max ) {
-					$meta['pmax'] = array( 'key' => Fields::meta_key( 'price' ), 'value' => $max, 'type' => 'NUMERIC', 'compare' => '<=' );
-				}
-				$args['meta_query'] = $meta; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-			}
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended
+			list( $min, $max ) = self::price_bounds(
+				$stops,
+				isset( $_GET['fsbo_min'] ) ? absint( $_GET['fsbo_min'] ) : 0,
+				isset( $_GET['fsbo_max'] ) ? absint( $_GET['fsbo_max'] ) : 0
+			);
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
+			$args = self::with_price( $args, $min, $max );
 		}
 		$filtered = null !== $min || null !== $max;
 
 		$query = new \WP_Query( $args );
-		$html  = '<div class="fsbo-listings" data-fsbo-grid="' . (int) $grid_index . '">';
+		$html  = '<div class="fsbo-listings" data-fsbo-grid="' . (int) $grid_index . '" data-fsbo-city="' . esc_attr( $slug ) . '">';
 		$city  = '' !== $slug ? get_term_by( 'slug', $slug, Data_Model::TAXONOMY ) : false;
 		if ( $stops ) {
 			wp_enqueue_script( 'fsbo-price-filter' );
@@ -455,7 +478,7 @@ final class Public_Pages {
 		return $html . '</div>';
 	}
 
-	private static function card( $post ) {
+	public static function card( $post ) {
 		$photos = Repository::photo_ids( $post->ID );
 		$addr   = Repository::address_text( $post->ID );
 		$street = trim( Repository::get_field( $post->ID, 'street' ) . ' ' . Repository::get_field( $post->ID, 'unit' ) );
@@ -498,10 +521,7 @@ final class Public_Pages {
 		wp_enqueue_script( 'fsbo-listings' );
 		// Page views are counted by a beacon from the browser, since cached pages never reach PHP.
 		wp_add_inline_script( 'fsbo-listings', 'window.fsboView = ' . wp_json_encode( array( 'id' => (int) $post->ID, 'url' => esc_url_raw( rest_url( Rest::NAMESPACE_V1 . '/listings/' . (int) $post->ID . '/view' ) ) ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
-		if ( Zillow::is_zillow( $post ) ) {
-			return Zillow::single_html( $post );
-		}
-		return self::single_html( $post );
+		return Browse::wrap( $post, Zillow::is_zillow( $post ) ? Zillow::single_html( $post ) : self::single_html( $post ) );
 	}
 
 	private static function single_html( $post ) {

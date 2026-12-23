@@ -16,7 +16,7 @@ Use only facts from the post, and look at every image before it goes on a site.
 
 ## The trimmed area
 
-The site's theme trims a post's hero image to 978x400, so it cuts 123px off the top and bottom of a 1600x900 image. Anything that must be read stays between y 125 and y 775. The full image still goes to social shares.
+The site's theme trims a post's hero image to 978x400, so it cuts 123px off the top and bottom of a 1600x900 image. The category page trims it to 340x250, which cuts 188px off each side. Anything that must be read stays between y 125 and y 775, and between x 190 and x 1410. The full image still goes to social shares.
 
 ## Run
 

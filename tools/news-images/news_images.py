@@ -122,16 +122,18 @@ h1{{font:900 {d.get('headlineSize', 72)}px/1 SSerif;letter-spacing:-1.5px;margin
 <g transform="rotate(-38) translate(0 40)"><path d="M-52 40L0 -6L52 40V104H-52Z" fill="#c2541f"/><circle cy="18" r="8" fill="#1f4e79"/><rect x="-13" y="62" width="26" height="42" fill="#f6f0e2"/></g></g></svg>'''
 
 def news_desk(d):
-    # Oswald capitals run about 0.5em wide; the column is 680px.
-    size = min(168, int(680 / (.5 * max(map(len, d['headlineLines'])))), 290 // len(d['headlineLines']))
-    icon='690 255 780 466' if d['scene'] != 'condo' else '640 190 880 590'
+    # Oswald capitals run about 0.5em wide; the column is 540px.
+    size = min(168, int(540 / (.5 * max(map(len, d['headlineLines'])))), 290 // len(d['headlineLines']))
+    # Center the headline between the tag (ends at 218) and the strip (starts at 596).
+    top = 407 - int(size * 1.12 * len(d['headlineLines']) / 2)
+    icon='690 235 780 538' if d['scene'] != 'condo' else '640 190 880 590'
     return f'''<style>body{{background:#10304f}}
 .bg svg{{position:absolute;inset:0;width:1600px;height:900px}}
-.tag{{position:absolute;left:80px;top:142px;display:flex;font:600 44px/76px Oswald;letter-spacing:3px;color:#fff}}.tag b{{background:#c2541f;padding:0 28px;font-weight:600}}.tag span{{background:#fff;color:#1f4e79;padding:0 28px}}
-.pic{{position:absolute;right:80px;top:142px;width:690px;height:420px;border:10px solid #fff;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}}.pic svg{{width:100%;height:100%}}
-.big{{position:absolute;left:76px;top:236px;width:700px;font:600 {size}px/1.12 Oswald;color:#fff;letter-spacing:-1px;white-space:nowrap}}
-.l{{position:absolute;left:0;top:596px;width:1600px;height:100px;background:#fff;display:flex;align-items:center;padding-left:80px;font:600 60px Oswald;color:#1f3a5f}}.l:before{{content:"";position:absolute;left:0;top:0;width:44px;height:100px;background:#c2541f}}
-.t{{position:absolute;left:0;top:696px;width:1600px;height:204px;background:#1f4e79;color:#fff;font:400 36px/82px Oswald;padding-left:80px;letter-spacing:2px;white-space:nowrap}}.t i{{font-style:normal;color:#f2a65a;padding:0 24px}}</style>
+.tag{{position:absolute;left:200px;top:142px;display:flex;font:600 44px/76px Oswald;letter-spacing:3px;color:#fff}}.tag b{{background:#c2541f;padding:0 28px;font-weight:600}}.tag span{{background:#fff;color:#1f4e79;padding:0 28px}}
+.pic{{position:absolute;right:200px;top:142px;width:600px;height:420px;border:10px solid #fff;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}}.pic svg{{width:100%;height:100%}}
+.big{{position:absolute;left:196px;top:{top}px;width:600px;font:600 {size}px/1.12 Oswald;color:#fff;letter-spacing:-1px;white-space:nowrap}}
+.l{{position:absolute;left:0;top:596px;width:1600px;height:100px;background:#fff;display:flex;align-items:center;padding-left:200px;font:600 60px Oswald;color:#1f3a5f}}.l:before{{content:"";position:absolute;left:0;top:0;width:44px;height:100px;background:#c2541f}}
+.t{{position:absolute;left:0;top:696px;width:1600px;height:204px;background:#1f4e79;color:#fff;font:400 36px/82px Oswald;padding-left:200px;letter-spacing:2px;white-space:nowrap}}.t i{{font-style:normal;color:#f2a65a;padding:0 24px}}</style>
 <div class="bg">{svg('<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b679c"/><stop offset="1" stop-color="#0d2741"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/><g fill="none" stroke="#fff" opacity=".10" stroke-width="3"><circle cx="330" cy="420" r="430"/><ellipse cx="330" cy="420" rx="250" ry="430"/><ellipse cx="330" cy="420" rx="85" ry="430"/><path d="M-100 420H760M-60 230H720M-60 610H720M60 80H600"/></g><path d="M900 0H1130L830 900H600Z" fill="#fff" opacity=".05"/>')}</div>
 <div class="tag"><b>NEWS</b><span>{d['scope'].upper()}</span></div><div class="big">{'<br>'.join(d['headlineLines'])}</div>
 <div class="pic">{svg(scene(d),icon)}</div><div class="l">{d['strip']}</div><div class="t">REAL ESTATE NEWS<i>&#9632;</i>FOR SALE BY OWNER<i>&#9632;</i>{d['date'].upper()}</div>'''

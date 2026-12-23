@@ -227,6 +227,48 @@
 		show( 0, false );
 	}
 
+	/* The quizzes page: its cards link to #quiz-<name>, so the back button and shared links work. */
+	function picker( box ) {
+		var menu = box.querySelector( '[data-quizzes="menu"]' );
+		var open = box.querySelector( '[data-quizzes="open"]' );
+
+		function go( first ) {
+			var name = root.location.hash;
+			var found = Array.prototype.filter.call( box.querySelectorAll( 'template' ), function ( template ) {
+				return '#quiz-' + template.getAttribute( 'data-quiz-name' ) === name;
+			} )[ 0 ];
+			if ( ! found && ( first || ( '' !== name && '#all-quizzes' !== name ) ) ) {
+				return; // Someone else's link, such as the theme's skip link.
+			}
+			var widget = open.querySelector( '.cf-turnstile' );
+			if ( widget && root.turnstile ) {
+				try {
+					root.turnstile.remove( widget );
+				} catch ( e ) {}
+			}
+			open.textContent = '';
+			menu.hidden = !! found;
+			open.hidden = ! found;
+			if ( ! found ) {
+				menu.focus( { preventScroll: true } );
+				box.scrollIntoView( { block: 'start' } );
+				return;
+			}
+			open.appendChild( document.importNode( found.content, true ) );
+			init( open.querySelector( '[data-fsbo-quiz]' ) );
+			// Cloudflare's script finds widgets by itself only once, when it loads.
+			widget = open.querySelector( '.cf-turnstile' );
+			if ( widget && root.turnstile ) {
+				root.turnstile.render( widget );
+			}
+			open.querySelector( 'h2' ).focus( { preventScroll: true } );
+			box.scrollIntoView( { block: 'start' } );
+		}
+
+		root.addEventListener( 'hashchange', function () { go( false ); } );
+		go( true );
+	}
+
 	root.FSBOQuiz = { score: score };
 
 	if ( 'undefined' === typeof document ) {
@@ -234,6 +276,7 @@
 	}
 	function start() {
 		each( document.querySelectorAll( '[data-fsbo-quiz]' ), init );
+		each( document.querySelectorAll( '[data-fsbo-quizzes]' ), picker );
 	}
 	if ( 'loading' === document.readyState ) {
 		document.addEventListener( 'DOMContentLoaded', start );

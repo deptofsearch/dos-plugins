@@ -494,6 +494,16 @@ final class Admin {
 		);
 		register_setting(
 			self::OPTION_GROUP,
+			Quiz::SHOWN_OPTION,
+			array(
+				'type'              => 'array',
+				'default'           => Quiz::default_shown(),
+				'sanitize_callback' => array( Quiz::class, 'sanitize_shown' ),
+				'show_in_rest'      => array( 'schema' => array( 'items' => array( 'type' => 'string' ) ) ),
+			)
+		);
+		register_setting(
+			self::OPTION_GROUP,
 			'fsbo_service_area_name',
 			array(
 				'type'              => 'string',
@@ -781,6 +791,15 @@ final class Admin {
 		);
 		echo '</tbody></table>';
 		echo '<h2>' . esc_html__( 'Seller quizzes', 'dos-fsbo-core' ) . '</h2>';
+		// The empty field makes "none ticked" a saved choice.
+		$boxes = '<input type="hidden" name="' . esc_attr( Quiz::SHOWN_OPTION ) . '[]" value="">';
+		$shown = Quiz::shown();
+		foreach ( Quiz::available() as $key => $quiz ) {
+			$boxes .= '<label><input type="checkbox" name="' . esc_attr( Quiz::SHOWN_OPTION ) . '[]" value="' . esc_attr( $key ) . '"' . checked( isset( $shown[ $key ] ), true, false ) . '> ' . esc_html( $quiz['title'] ) . ( empty( $quiz['review'] ) ? '' : ' <em>' . esc_html__( '(have an attorney review this one first)', 'dos-fsbo-core' ) . '</em>' ) . '</label><br>';
+		}
+		echo '<table class="form-table" role="presentation"><tbody>';
+		echo '<tr><th scope="row">' . esc_html__( 'Quizzes to offer', 'dos-fsbo-core' ) . '</th><td>' . $boxes . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '</tbody></table>';
 		echo '<p class="description">' . esc_html__( 'Pages the quiz results link to. Leave one blank to use the page at its usual address under Seller resources; with no such page, the words show without a link.', 'dos-fsbo-core' ) . '</p>';
 		echo '<table class="form-table" role="presentation"><tbody>';
 		$quiz_links = get_option( Quiz::LINKS_OPTION, array() );
@@ -806,8 +825,8 @@ final class Admin {
 			'home_value' => __( 'Home value page', 'dos-fsbo-core' ),
 			'terms'     => __( 'Terms of use page', 'dos-fsbo-core' ),
 		) + array_map( static function ( $page ) {
-			/* translators: %s: quiz title. */
-			return sprintf( __( 'Quiz page: %s', 'dos-fsbo-core' ), $page[0] );
+			/* translators: %s: page title. */
+			return sprintf( __( '%s page', 'dos-fsbo-core' ), $page[0] );
 		}, Quiz::pages() ) as $key => $label ) {
 			self::row(
 				'fsbo_page_' . $key,

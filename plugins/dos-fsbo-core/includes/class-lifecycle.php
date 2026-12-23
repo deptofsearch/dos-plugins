@@ -134,8 +134,13 @@ final class Lifecycle {
 		}
 		Roles::install();
 		self::stamp_owner_source();
-		// 0.17.0: the home value page, 0.44.0: the first seller quiz, 0.45.0: the rest (only creates pages that don't exist yet).
+		// 0.46.0: one page for all the quizzes, public if any page it replaces was.
+		$public = Quiz::retire_pages();
+		// 0.17.0: the home value page, 0.46.0: the quizzes page (only creates pages that don't exist yet).
 		self::create_pages();
+		if ( $public ) {
+			wp_update_post( array( 'ID' => (int) get_option( 'fsbo_page_quizzes' ), 'post_status' => 'publish' ) );
+		}
 		// 0.18.0: listings already live are not "new" to the first digest.
 		Alerts::baseline();
 		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {

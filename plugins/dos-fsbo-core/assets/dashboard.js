@@ -9,7 +9,7 @@
 		return;
 	}
 
-	var VIEWS = [ 'overview', 'listings', 'inbox', 'resources', 'paperwork', 'services', 'news' ];
+	var VIEWS = [ 'overview', 'listings', 'inbox', 'resources', 'quizzes', 'paperwork', 'services', 'news' ];
 
 	function hashView() {
 		var name = window.location.hash.replace( /^#/, '' );
@@ -139,6 +139,7 @@
 		{ view: 'inbox', label: 'Inbox', icon: '✉' },
 		{ group: 'Learn' },
 		{ view: 'resources', label: 'Seller resources', icon: '✎' },
+		{ view: 'quizzes', label: 'Quizzes', icon: '?', when: hasQuizzes },
 		{ view: 'paperwork', label: 'Paperwork', icon: '☑', when: hasPaperwork },
 		{ view: 'services', label: 'Pros to line up', icon: '⚒', when: hasServices },
 		{ view: 'news', label: 'Real estate news', icon: '◉' }
@@ -198,6 +199,8 @@
 			body = renderOverview();
 		} else if ( 'resources' === state.view ) {
 			body = renderResources();
+		} else if ( 'quizzes' === state.view && hasQuizzes() ) {
+			body = renderQuizzes();
 		} else if ( 'paperwork' === state.view ) {
 			body = renderChecklist( 'paperwork' );
 		} else if ( 'services' === state.view ) {
@@ -2775,6 +2778,34 @@
 		] );
 	}
 
+	/* ---------- Seller quizzes: each opens on the public quizzes page ---------- */
+
+	function hasQuizzes() {
+		return !! ( cfg.quizzes && cfg.quizzes.length );
+	}
+
+	function quizCard() {
+		return h( 'div', { class: 'fsbo-card fsbo-quiz-promo' }, [
+			h( 'h3', { class: 'fsbo-card-title' }, 'Are you ready to sell?' ),
+			h( 'p', null, 'Take a quick quiz on your price, your timing, your home or a buyer. You see your result right away.' ),
+			h( 'p', { class: 'fsbo-card-more' }, h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-secondary', onclick: function () { go( 'quizzes' ); } }, 'Pick a quiz' ) )
+		] );
+	}
+
+	function renderQuizzes() {
+		var wrap = h( 'div', { class: 'fsbo-dash-body' } );
+		dashHead( wrap, 'quizzes', 'Seller quizzes', 'Pick the question on your mind. Each quiz takes a few minutes, and you see your result right away.' );
+		wrap.appendChild( h( 'div', { class: 'fsbo-guides fsbo-guides-grid' }, cfg.quizzes.map( function ( quiz ) {
+			return h( 'a', { class: 'fsbo-guide fsbo-card', href: quiz.url }, [
+				h( 'span', { class: 'fsbo-guide-k' }, quiz.part ),
+				h( 'span', { class: 'fsbo-guide-h' }, quiz.title ),
+				h( 'span', { class: 'fsbo-guide-p' }, quiz.blurb ),
+				h( 'span', { class: 'fsbo-guide-meta' }, quiz.questions + ' questions' )
+			] );
+		} ) ) );
+		return wrap;
+	}
+
 	function newsCard() {
 		if ( ! cfg.news || ! cfg.news.length ) {
 			return null;
@@ -2818,6 +2849,9 @@
 		agentCards().forEach( function ( card ) {
 			wrap.appendChild( card );
 		} );
+		if ( hasQuizzes() ) {
+			wrap.appendChild( quizCard() );
+		}
 		var resources = resourcesCard( listing );
 		var news = newsCard();
 		if ( resources && news ) {

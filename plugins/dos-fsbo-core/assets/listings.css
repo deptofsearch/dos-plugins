@@ -2909,6 +2909,11 @@ body.fsbo-full-width #content {
 	background: var(--fsbo-d-red);
 }
 
+/* The quizzes card on the Overview */
+.fsbo-dashboard .fsbo-quiz-promo {
+	margin: 0 0 1.1em;
+}
+
 /* Guides */
 .fsbo-dashboard .fsbo-for-you {
 	background: var(--fsbo-d-soft);

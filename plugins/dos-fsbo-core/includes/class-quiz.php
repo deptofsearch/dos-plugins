@@ -6,8 +6,9 @@
  * The questions, results and tips are in class-quiz-library.php; this file shows them, scores them and emails
  * the list. The page is public: no account, and nothing from it depends on the dashboard.
  *
- * The result shows in the browser as soon as the last question is answered; nothing is sent or stored for it.
- * Only when the visitor asks for the list by email does anything reach the site: the email address, the
+ * The result shows in the browser as soon as the last question is answered. The site gets anonymous counts of how
+ * far people got and which result came up (class-quiz-stats.php), never the answers. Only when the visitor asks for
+ * the list by email does anything about them reach the site: the email address, the
  * answers, and which ticked boxes have a tip. A ticked box without a tip is sent only as "a warning applies" or
  * "already has a buyer". What is kept: the result, and for a point-scored quiz its answers.
  *
@@ -40,6 +41,18 @@ final class Quiz {
 		'attorney'  => 'seller-resources/agent-or-attorney',
 		'options'   => 'seller-resources/agent-or-attorney',
 		'buyer'     => '',
+	);
+
+	/** Card icons by quiz: 24 by 24 line drawings. */
+	const ICONS = array(
+		'myself'      => 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M4.5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M17 11l2 2 4-4',
+		'timing'      => 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18',
+		'price'       => 'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8zM7 7h.01',
+		'ready'       => 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10',
+		'buyer'       => 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+		'offer'       => 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8',
+		'disclosures' => 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM9 14l2 2 4-4',
+		'closing'     => 'M2 15.5a5.5 5.5 0 1 0 11 0 5.5 5.5 0 1 0-11 0M11.4 11.6L21 2M15.5 7.5l3 3L22 7l-3-3',
 	);
 
 	/** Copies on one page need their own field ids. */
@@ -108,9 +121,30 @@ final class Quiz {
 			'quizzes' => array(
 				__( 'Seller Quizzes', 'dos-fsbo-core' ),
 				'seller-quizzes',
-				'<p>' . __( 'Pick the question on your mind. Each quiz takes a few minutes, you see your result right away and you do not need an account.', 'dos-fsbo-core' ) . "</p>\n\n[fsbo_quizzes]",
+				'[fsbo_quizzes]',
 			),
 		);
+	}
+
+	private static function page_intro() {
+		return __( 'Pick the question on your mind. Each quiz takes a few minutes, you see your result right away and you do not need an account.', 'dos-fsbo-core' );
+	}
+
+	/** 0.46.0 wrote the opening line into the page. Where nobody has edited it, leave only the shortcode, which now has it. */
+	public static function refresh_page() {
+		$post = get_post( (int) get_option( 'fsbo_page_quizzes' ) );
+		if ( $post && trim( $post->post_content ) === '<p>' . self::page_intro() . "</p>\n\n[fsbo_quizzes]" ) {
+			wp_update_post( array( 'ID' => $post->ID, 'post_content' => '[fsbo_quizzes]' ) );
+		}
+	}
+
+	/** Questions a visitor steps through, the "check all that fit" one included. */
+	public static function question_count( array $quiz ) {
+		return count( $quiz['questions'] ) + ( isset( $quiz['boxes'] ) ? 1 : 0 );
+	}
+
+	private static function icon( $key ) {
+		return '<span class="fsbo-quiz-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="' . esc_attr( self::ICONS[ $key ] ?? self::ICONS['myself'] ) . '"/></svg></span>';
 	}
 
 	/**
@@ -186,11 +220,10 @@ final class Quiz {
 		}
 		$out['value']   = Value::enabled() ? Lifecycle::page_url( 'home_value' ) : '';
 		$out['account'] = Lifecycle::page_url( 'account' );
-		$id   = (int) get_option( 'fsbo_page_quizzes' );
-		$page = $here ? '' : ( $id && 'publish' === get_post_status( $id ) ? (string) get_permalink( $id ) : null );
+		$page = self::page_link();
 		$on   = self::shown();
 		foreach ( array_keys( self::available() ) as $key ) {
-			$out[ 'quiz_' . $key ] = null !== $page && isset( $on[ $key ] ) ? $page . '#quiz-' . $key : '';
+			$out[ 'quiz_' . $key ] = ( $here || '' !== $page ) && isset( $on[ $key ] ) ? ( $here ? '' : $page ) . '#quiz-' . $key : '';
 		}
 		return $out;
 	}
@@ -397,30 +430,76 @@ final class Quiz {
 		if ( ! $all ) {
 			return current_user_can( 'edit_posts' ) ? '<p class="fsbo-notice fsbo-notice-error">' . esc_html__( 'Only editors see this: no quiz is ticked under Settings, FSBO, Seller quizzes.', 'dos-fsbo-core' ) . '</p>' : '';
 		}
-		$parts = array(
+		$forms = '';
+		foreach ( $all as $key => $quiz ) {
+			$forms .= '<template data-quiz-name="' . esc_attr( $key ) . '"><p class="fsbo-quiz-all"><a href="#all-quizzes">&larr; ' . esc_html__( 'All quizzes', 'dos-fsbo-core' ) . '</a></p><div class="fsbo-quiz-head fsbo-quiz-part-' . esc_attr( $quiz['part'] ) . '">' . self::icon( $key ) . '<div><h2 tabindex="-1">' . esc_html( $quiz['title'] ) . '</h2><p>' . esc_html( $quiz['intro'] ) . '</p></div></div>' . self::show( $key, true ) . '</template>';
+		}
+		return '<div class="fsbo-quizzes" data-fsbo-quizzes><noscript><p class="fsbo-notice fsbo-notice-error">' . esc_html__( 'Turn on JavaScript to take a quiz.', 'dos-fsbo-core' ) . '</p></noscript>'
+			. '<div id="all-quizzes" class="fsbo-quiz-menu" tabindex="-1" data-quizzes="menu"><p class="fsbo-quiz-lead">' . esc_html( self::page_intro() ) . '</p>' . self::cards_html( '', 'h2' ) . '</div><div class="fsbo-quiz-open" data-quizzes="open" hidden></div>' . $forms . '</div>';
+	}
+
+	/** Headings for the stages of a sale, in order. */
+	private static function parts() {
+		return array(
 			'list'  => __( 'Before you list', 'dos-fsbo-core' ),
 			'offer' => __( 'When buyers show up', 'dos-fsbo-core' ),
 			'close' => __( 'After you accept an offer', 'dos-fsbo-core' ),
 		);
-		$menu  = '';
-		$forms = '';
-		foreach ( $parts as $part => $heading ) {
+	}
+
+	/**
+	 * A card for each quiz offered, under its stage of the sale.
+	 *
+	 * @param string $page The quizzes page's address, '' on that page itself.
+	 * @param string $tag  The stage headings' tag.
+	 */
+	private static function cards_html( $page, $tag ) {
+		$html = '';
+		foreach ( self::parts() as $part => $heading ) {
 			$cards = '';
-			foreach ( $all as $key => $quiz ) {
-				if ( $quiz['part'] !== $part ) {
-					continue;
+			foreach ( self::shown() as $key => $quiz ) {
+				if ( $quiz['part'] === $part ) {
+					/* translators: %d: number of questions. */
+					$cards .= '<li><a class="fsbo-quiz-card" href="' . esc_url( $page . '#quiz-' . $key ) . '">' . self::icon( $key ) . '<strong>' . esc_html( $quiz['title'] ) . '</strong><span>' . esc_html( $quiz['blurb'] ) . '</span><small>' . esc_html( sprintf( __( '%d questions', 'dos-fsbo-core' ), self::question_count( $quiz ) ) ) . '<b aria-hidden="true">' . esc_html__( 'Start', 'dos-fsbo-core' ) . ' &rarr;</b></small></a></li>';
 				}
-				$count = count( $quiz['questions'] ) + ( isset( $quiz['boxes'] ) ? 1 : 0 );
-				/* translators: %d: number of questions. */
-				$cards .= '<li><a class="fsbo-quiz-card" href="#quiz-' . esc_attr( $key ) . '"><strong>' . esc_html( $quiz['title'] ) . '</strong><span>' . esc_html( $quiz['blurb'] ) . '</span><small>' . esc_html( sprintf( __( '%d questions', 'dos-fsbo-core' ), $count ) ) . '</small></a></li>';
-				$forms .= '<template data-quiz-name="' . esc_attr( $key ) . '"><p class="fsbo-quiz-all"><a href="#all-quizzes">&larr; ' . esc_html__( 'All quizzes', 'dos-fsbo-core' ) . '</a></p><h2 tabindex="-1">' . esc_html( $quiz['title'] ) . '</h2><p>' . esc_html( $quiz['intro'] ) . '</p>' . self::show( $key, true ) . '</template>';
 			}
 			if ( '' !== $cards ) {
-				$menu .= '<h2>' . esc_html( $heading ) . '</h2><ul class="fsbo-quiz-cards">' . $cards . '</ul>';
+				$html .= '<section class="fsbo-quiz-part-' . $part . '"><' . $tag . '>' . esc_html( $heading ) . '</' . $tag . '><ul class="fsbo-quiz-cards">' . $cards . '</ul></section>';
 			}
 		}
-		return '<div class="fsbo-quizzes" data-fsbo-quizzes><noscript><p class="fsbo-notice fsbo-notice-error">' . esc_html__( 'Turn on JavaScript to take a quiz.', 'dos-fsbo-core' ) . '</p></noscript>'
-			. '<div id="all-quizzes" class="fsbo-quiz-menu" tabindex="-1" data-quizzes="menu">' . $menu . '</div><div class="fsbo-quiz-open" data-quizzes="open" hidden></div>' . $forms . '</div>';
+		return $html;
+	}
+
+	/** The quizzes page's address, '' when it isn't published. */
+	private static function page_link() {
+		$id = (int) get_option( 'fsbo_page_quizzes' );
+		return $id && 'publish' === get_post_status( $id ) ? (string) get_permalink( $id ) : '';
+	}
+
+	/** My Listings for someone not signed in: the same cards, leading to the quizzes page. '' when there is nothing to offer. */
+	public static function teaser_html() {
+		$page = self::page_link();
+		if ( '' === $page || ! self::shown() ) {
+			return '';
+		}
+		wp_enqueue_style( 'fsbo-quiz' );
+		return '<div id="quizzes" class="fsbo-quizzes fsbo-quiz-menu fsbo-quiz-teaser"><h2>' . esc_html__( 'Are You Ready to Sell?', 'dos-fsbo-core' ) . '</h2><p class="fsbo-quiz-lead">' . esc_html( self::page_intro() ) . '</p>' . self::cards_html( $page, 'h3' ) . '</div>';
+	}
+
+	/** @return array The quizzes for the seller dashboard's script, [] when their page isn't published. */
+	public static function for_dashboard() {
+		$page = self::page_link();
+		$out  = array();
+		foreach ( '' !== $page ? self::shown() : array() as $key => $quiz ) {
+			$out[] = array(
+				'title'     => $quiz['title'],
+				'blurb'     => $quiz['blurb'],
+				'part'      => self::parts()[ $quiz['part'] ],
+				'questions' => self::question_count( $quiz ),
+				'url'       => $page . '#quiz-' . $key,
+			);
+		}
+		return $out;
 	}
 
 	/** One <li>, hidden until quiz.js shows it. */
@@ -439,12 +518,16 @@ final class Quiz {
 		wp_enqueue_script( 'fsbo-quiz' );
 		$id = 'fsbo-quiz-' . ( ++self::$count );
 		if ( 1 === self::$count ) {
-			$config = array( 'url' => esc_url_raw( rest_url( Rest::NAMESPACE_V1 . '/quiz/email' ) ) );
+			$config = array(
+				'url'   => esc_url_raw( rest_url( Rest::NAMESPACE_V1 . '/quiz/email' ) ),
+				'count' => esc_url_raw( rest_url( Rest::NAMESPACE_V1 . '/quiz/count' ) ),
+				'in'    => Nav::COOKIE,
+			);
 			wp_add_inline_script( 'fsbo-quiz', 'window.fsboQuiz = ' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 		}
 		$links = self::links( $here );
 		$boxes = isset( $quiz['boxes'] ) ? $quiz['boxes'] : null;
-		$total = count( $quiz['questions'] ) + ( $boxes ? 1 : 0 );
+		$total = self::question_count( $quiz );
 
 		$html  = '<div class="fsbo-quiz" id="' . $id . '" data-fsbo-quiz="' . esc_attr( $key ) . '" data-rules="' . esc_attr( wp_json_encode( self::rules( $quiz ) ) ) . '">';
 		$html .= '<noscript><p class="fsbo-notice fsbo-notice-error">' . esc_html__( 'Turn on JavaScript to take the quiz.', 'dos-fsbo-core' ) . '</p></noscript>';
@@ -503,6 +586,13 @@ final class Quiz {
 				}
 			}
 			$html .= '</ul></div>';
+		}
+
+		if ( Nav::ready() ) {
+			// The page is cached for everyone, so quiz.js picks one of these by the signed-in cookie.
+			$html .= '<div class="fsbo-quiz-join" data-quiz="join" hidden><h3>' . esc_html__( 'Ready for the next step?', 'dos-fsbo-core' ) . '</h3><p>' . esc_html__( 'Create a free seller account to build your listing a step at a time. Buyers message you through the site, so your email address and phone number stay private.', 'dos-fsbo-core' ) . '</p>'
+				. '<p class="fsbo-quiz-actions"><a class="fsbo-button fsbo-button-primary" href="' . esc_url( $links['account'] ) . '" data-quiz="join-link">' . esc_html__( 'Create My Free Account', 'dos-fsbo-core' ) . '</a><a class="fsbo-quiz-more" href="' . esc_url( add_query_arg( 'fsbo_tab', 'login', $links['account'] ) ) . '">' . esc_html__( 'I already have one', 'dos-fsbo-core' ) . '</a></p></div>';
+			$html .= '<p data-quiz="dashboard" hidden><a href="' . esc_url( Lifecycle::page_url( 'dashboard' ) ) . '">' . esc_html__( 'Back to My Listings', 'dos-fsbo-core' ) . '</a></p>';
 		}
 
 		$html .= '<form class="fsbo-quiz-email" data-quiz="email" novalidate>' . Security::honeypot_field();
@@ -593,6 +683,7 @@ final class Quiz {
 		if ( ! Mailer::send_html( $email, $mail['subject'], $mail['html'], $mail['text'], '' !== $off ? Competition::off_headers( $off ) : array() ) ) {
 			return self::error( 'fsbo_mail', __( 'The email could not be sent. Please try again in a little while.', 'dos-fsbo-core' ), 502 );
 		}
+		Quiz_Stats::mailed( $key );
 		return self::sent_answer();
 	}
 

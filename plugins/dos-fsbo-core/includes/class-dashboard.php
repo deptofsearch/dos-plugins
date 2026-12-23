@@ -50,7 +50,7 @@ final class Dashboard {
 				/* translators: %s: link to the account page. */
 				esc_html__( 'New here? %s.', 'dos-fsbo-core' ),
 				'<a href="' . esc_url( Lifecycle::page_url( 'account' ) ) . '">' . esc_html__( 'Create a free seller account', 'dos-fsbo-core' ) . '</a>'
-			) . '</p></div>';
+			) . '</p></div>' . Quiz::teaser_html();
 		}
 		if ( ! current_user_can( 'edit_fsbo_listings' ) ) {
 			return '<div class="fsbo-box"><p>' . esc_html__( 'This account cannot manage listings.', 'dos-fsbo-core' ) . '</p></div>';
@@ -101,6 +101,7 @@ final class Dashboard {
 			'today'       => wp_date( 'Y-m-d' ),
 			'resources'   => self::resources(),
 			'resourcesUrl' => self::resources_url(),
+			'quizzes'     => Quiz::for_dashboard(),
 			'proceeds'    => Proceeds::config( true ),
 			'agentConfig' => Agent_Requests::config(),
 			'placeholderUrl' => Photos::placeholder_url(),

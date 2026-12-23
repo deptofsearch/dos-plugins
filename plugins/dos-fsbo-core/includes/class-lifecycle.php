@@ -141,6 +141,8 @@ final class Lifecycle {
 		if ( $public ) {
 			wp_update_post( array( 'ID' => (int) get_option( 'fsbo_page_quizzes' ), 'post_status' => 'publish' ) );
 		}
+		// 0.47.0: the page's opening line moved into its shortcode.
+		Quiz::refresh_page();
 		// 0.18.0: listings already live are not "new" to the first digest.
 		Alerts::baseline();
 		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {

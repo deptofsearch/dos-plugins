@@ -16,7 +16,7 @@ Every DoS plugin's source is in one of two repositories. Nothing is released fro
 | DoS Market News | 0.2.0 | `plugins/dos-market-news` | Real Estate Values Near Me |
 | DoS Noindex | 1.1.0 | `plugins/dos-noindex` | Real Estate Values Near Me |
 | DoS REVNM Styles | 0.3.1 | `plugins/dos-revnm-styles` | Real Estate Values Near Me |
-| DoS For Sale By Owner Core | 0.49.0 | `plugins/dos-fsbo-core` (moved here 2026-12-09) | For Sale By Owner In markets |
+| DoS For Sale By Owner Core | 0.49.1 | `plugins/dos-fsbo-core` (moved here 2026-12-09) | For Sale By Owner In markets |
 | DoS Agents | 0.4.1 | `plugins/dos-agents` | Best Real Estate Agents Near Me |
 | DoS Best Lenders | 0.8.2 | `plugins/dos-best-lenders` | Best Lenders Near Me |
 | DoS Outdoor Seating | 0.6.21 | `plugins/dos-outdoor-seating` | Outdoor Seating Near Me |

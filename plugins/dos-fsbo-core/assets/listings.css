@@ -5557,7 +5557,7 @@ label.fsbo-paper-title {
 	width: auto;
 	min-height: 44px;
 	margin: 0;
-	padding: 0.4em 0.7em;
+	padding: 0.4em 1em 0.4em 0.7em;
 	border: 1px solid rgba(0, 0, 0, 0.3);
 	border-radius: 8px;
 	background-color: #fff;
@@ -5592,7 +5592,7 @@ label.fsbo-paper-title {
 
 /* The button to that page, for the home page. */
 .fsbo-speedcta {
-	margin: 0 0 1.25em;
+	margin: 0.8em 0 1.25em;
 }
 
 :is(#content, html) .fsbo-speedcta a {

@@ -264,10 +264,10 @@ final class Market_Speed {
 
 	private static function bar_html( $url, array $query, $speed, $sort ) {
 		$said  = array(
-			''         => __( 'Each home is labeled by how fast homes like it are selling nearby.', 'dos-fsbo-core' ),
-			'fast'     => __( 'Homes like these are selling quickly for how many are on the market.', 'dos-fsbo-core' ),
-			'balanced' => __( 'Homes like these are selling at a steady pace, neither rushed nor stalled.', 'dos-fsbo-core' ),
-			'slow'     => __( 'Homes like these have a lot of competition for buyers, so they tend to take longer to sell.', 'dos-fsbo-core' ),
+			''         => __( 'Months of supply is how long it would take to sell every similar home now for sale nearby. Fewer months means a faster market.', 'dos-fsbo-core' ),
+			'fast'     => __( 'Under 3 months of supply. Homes like these are selling quickly for how many are on the market.', 'dos-fsbo-core' ),
+			'balanced' => __( '3 to 6 months of supply. Homes like these are selling at a steady pace, neither rushed nor stalled.', 'dos-fsbo-core' ),
+			'slow'     => __( 'Over 6 months of supply. Homes like these have a lot of competition for buyers, so they tend to take longer to sell.', 'dos-fsbo-core' ),
 		);
 		$names = array(
 			'fast' => __( 'Fastest markets first', 'dos-fsbo-core' ),
@@ -323,7 +323,7 @@ final class Market_Speed {
 
 		$area = trim( (string) get_option( 'fsbo_service_area_name', '' ) );
 		$html = Heroes::band(
-			'blog',
+			'account',
 			'h1',
 			/* translators: %s: the site's area, e.g. "Orange County". */
 			'' !== $area ? sprintf( __( '%s Homes for Sale by Owner, by Market Speed', 'dos-fsbo-core' ), $area ) : __( 'Homes for Sale by Owner, by Market Speed', 'dos-fsbo-core' ),

@@ -31,7 +31,9 @@ namespace {
 	class Fake_DB {
 		public $prefix = 'wp_';
 		public $rows   = array();
+		public $counts = array();
 		public function prepare( $sql, ...$values ) { return $values; }
+		public function query( $values ) { $this->counts[] = $values[1] . ' ' . $values[2]; }
 		public function get_row( $values ) {
 			foreach ( $this->rows as $row ) {
 				if ( array( $row['email'], $row['quiz'] ) === $values ) { return (object) $row; }
@@ -67,6 +69,13 @@ namespace {
 	function wp_salt() { return 'salt'; }
 	function add_query_arg( $args, $url ) { return $url . '?' . http_build_query( $args ); }
 	function rest_ensure_response( $r ) { return $r; }
+	function sanitize_text_field( $s ) { return $s; }
+	function wp_unslash( $s ) { return $s; }
+	function wp_date( $f ) { return gmdate( $f ); }
+	function get_current_user_id() { return 0; }
+	function wp_validate_logged_in_cookie() { return $GLOBALS['cookie_user']; }
+	function user_can( $user, $cap ) { return 1 === $user && 'edit_posts' === $cap; }
+	function wp_update_post( $post ) { $GLOBALS['posts'][ $post['ID'] ]->post_content = $post['post_content']; }
 }
 
 namespace FSBO {
@@ -96,9 +105,11 @@ namespace FSBO {
 namespace {
 	use FSBO\Quiz;
 	use FSBO\Quiz_Library;
+	use FSBO\Quiz_Stats;
 
 	require dirname( __DIR__ ) . '/plugins/dos-fsbo-core/includes/class-quiz-library.php';
 	require dirname( __DIR__ ) . '/plugins/dos-fsbo-core/includes/class-quiz.php';
+	require dirname( __DIR__ ) . '/plugins/dos-fsbo-core/includes/class-quiz-stats.php';
 
 	$GLOBALS['options'] = array();
 	$GLOBALS['status']  = array();
@@ -108,6 +119,8 @@ namespace {
 	$GLOBALS['sent']    = array();
 	$GLOBALS['hits']    = array();
 	$GLOBALS['state']   = 'CA';
+	$GLOBALS['cookie_user']     = 0;
+	$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0';
 	$library            = Quiz_Library::all();
 
 	echo "Definitions\n";
@@ -315,6 +328,50 @@ namespace {
 		if ( preg_match( '/\{[a-z]+\}/', $mail['text'] . strip_tags( $mail['html'] ) ) ) { $left[] = $key; }
 	}
 	check( 'no unfilled {link} in any message', ! $left );
+
+	echo "Dashboard\n";
+	$GLOBALS['options']['fsbo_page_quizzes'] = 901;
+	$GLOBALS['status'][901]                  = 'draft';
+	check( 'no quizzes while their page is a draft', array() === Quiz::for_dashboard() );
+	$GLOBALS['status'][901] = 'publish';
+	$mine                   = Quiz::for_dashboard();
+	check( 'the offered ones once it is public, each with its link', array_keys( Quiz::shown() ) === array_map( static function ( $quiz ) { return explode( '#quiz-', $quiz['url'] )[1]; }, $mine ) && 'https://example.com/page-901/#quiz-myself' === $mine[0]['url'] && 11 === $mine[0]['questions'] );
+
+	echo "Counting\n";
+	check( 'every card has its own icon', array_keys( Quiz::ICONS ) === array_keys( $library ) );
+	check( 'an emailed list was counted, a failed send was not', 1 === count( array_keys( $wpdb->counts, 'buyer mail', true ) ) && 3 === count( array_keys( $wpdb->counts, 'myself mail', true ) ) );
+	$count = static function ( $quiz, $step ) use ( $wpdb ) {
+		$wpdb->counts    = array();
+		$GLOBALS['hits'] = array();
+		Quiz_Stats::route_count( new WP_REST_Request( array( 'quiz' => $quiz, 'step' => $step ) ) );
+		return $wpdb->counts;
+	};
+	check( 'the page, an opening, a question and a result count', array( 'page view' ) === $count( 'page', 'view' ) && array( 'buyer open' ) === $count( 'buyer', 'open' ) && array( 'buyer q9' ) === $count( 'buyer', 'q9' ) && array( 'buyer d' ) === $count( 'buyer', 'd' ) && array( 'buyer join' ) === $count( 'buyer', 'join' ) );
+	check( 'an unknown quiz, question, result or step does not', ! array_merge( $count( 'nope', 'open' ), $count( 'buyer', 'q10' ), $count( 'buyer', 'q0' ), $count( 'ready', 'd' ), $count( 'page', 'open' ), $count( 'buyer', 'view' ), $count( array(), 'open' ), $count( 'buyer', 1 ) ) );
+	check( 'the page cannot claim an email was sent', ! $count( 'buyer', 'mail' ) );
+	$GLOBALS['origin'] = false;
+	check( 'another site cannot count', ! $count( 'buyer', 'open' ) );
+	$GLOBALS['origin']      = true;
+	$GLOBALS['cookie_user'] = 1;
+	check( 'someone who edits the site is not counted', ! $count( 'buyer', 'open' ) );
+	$GLOBALS['cookie_user'] = 2;
+	check( 'a signed-in seller is', array( 'buyer open' ) === $count( 'buyer', 'open' ) );
+	$_SERVER['HTTP_USER_AGENT'] = 'Googlebot/2.1';
+	check( 'a bot is not', ! $count( 'buyer', 'open' ) );
+	$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0';
+	$s = Quiz_Stats::summary( $library['buyer'], array( 'open' => 20, 'q1' => 15, 'q2' => 14, 'q3' => 9, 'q4' => 9, 'q5' => 8, 'q6' => 8, 'q7' => 8, 'q8' => 8, 'q9' => 7, 'a' => 4, 'd' => 3, 'mail' => 2 ) );
+	check( 'the summary adds up', array( 20, 15, 7, 2 ) === array( $s['opened'], $s['started'], $s['finished'], $s['mailed'] ) && 9 === count( $s['answered'] ) );
+	check( 'most people stop where the numbers drop most', array( 3, 5 ) === $s['stop'] );
+	check( 'with no visits there is no such question', null === Quiz_Stats::summary( $library['buyer'], array() )['stop'] );
+
+	$old = "<p>Pick the question on your mind. Each quiz takes a few minutes, you see your result right away and you do not need an account.</p>\n\n[fsbo_quizzes]";
+	$GLOBALS['options']['fsbo_page_quizzes'] = 900;
+	$GLOBALS['posts'][900] = (object) array( 'ID' => 900, 'post_content' => $old );
+	Quiz::refresh_page();
+	check( 'an untouched quizzes page keeps only the shortcode', '[fsbo_quizzes]' === $GLOBALS['posts'][900]->post_content );
+	$GLOBALS['posts'][900]->post_content = $old . ' More.';
+	Quiz::refresh_page();
+	check( 'an edited one is left alone', $old . ' More.' === $GLOBALS['posts'][900]->post_content );
 
 	echo "\n{$GLOBALS['pass']} passed, {$GLOBALS['fail']} failed\n";
 	exit( $GLOBALS['fail'] ? 1 : 0 );

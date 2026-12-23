@@ -2,6 +2,21 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.47.0
+
+- **Quiz stats.** Listings, Quiz stats shows how many visits opened, started and finished each quiz, the share
+  that finished, where most people stop, how many reached each question and which results came up, for the last
+  7, 30 or 90 days or all time. Only daily totals are kept: no answers, addresses or cookies. Visits by people
+  who can edit the site, and bots, are not counted. Database version 11.
+- **A better looking Seller Quizzes page.** Icons, a color for each stage of the sale, a banner on each open
+  quiz and a clearer result. The page's opening line moved into `[fsbo_quizzes]`; a page nobody has edited is
+  updated to match.
+
+- **Quizzes on My Listings.** Someone not signed in sees the quiz cards under the login line. A seller gets a
+  Quizzes tab and a card on the Overview. `#quizzes` on that page's address opens either one.
+- **An invitation to create a free seller account** under every quiz result, for visitors who are not signed in.
+  Signed-in sellers get a link back to My Listings. Quiz stats counts how many press the button.
+
 ## 0.46.0
 
 - **One page for all the quizzes.** `[fsbo_quizzes]` shows a card for each quiz, and the one a visitor picks

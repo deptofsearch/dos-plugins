@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       DoS For Sale By Owner Core
  * Description:       For-sale-by-owner listings: seller accounts and dashboard, photo uploads, moderation, public listing pages and city grids, and a showings and offers log, optional listing-agent requests, and buyer-to-seller messaging through the site. Market-agnostic: no market names, cities, or brand strings live in this code.
- * Version:           0.46.0
+ * Version:           0.47.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Department of Search
@@ -18,7 +18,7 @@ namespace FSBO;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '0.46.0';
+const VERSION     = '0.47.0';
 const PLUGIN_FILE = __FILE__;
 
 require_once __DIR__ . '/includes/class-fields.php';
@@ -55,6 +55,7 @@ require_once __DIR__ . '/includes/class-zillow.php';
 require_once __DIR__ . '/includes/class-zillow-import.php';
 require_once __DIR__ . '/includes/class-quiz-library.php';
 require_once __DIR__ . '/includes/class-quiz.php';
+require_once __DIR__ . '/includes/class-quiz-stats.php';
 require_once __DIR__ . '/includes/class-nav.php';
 
 Data_Model::hooks();
@@ -86,6 +87,7 @@ Popular::hooks();
 Watch::hooks();
 Competition::hooks();
 Quiz::hooks();
+Quiz_Stats::hooks();
 Nav::hooks();
 
 // Not behind is_admin(): WP-Cron and the REST API run the update check too.

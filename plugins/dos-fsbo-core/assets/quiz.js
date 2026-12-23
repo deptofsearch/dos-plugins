@@ -44,10 +44,24 @@
 		Array.prototype.forEach.call( list, fn );
 	}
 
+	/* Tell the site a step was reached, once per page visit: only the quiz and the step, nothing about the visitor. */
+	var counted = {};
+	function count( quiz, step ) {
+		var url = root.fsboQuiz && root.fsboQuiz.count;
+		if ( ! url || counted[ quiz + ' ' + step ] ) {
+			return;
+		}
+		counted[ quiz + ' ' + step ] = true;
+		try {
+			fetch( url, { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( { quiz: quiz, step: step } ) } ).catch( function () {} );
+		} catch ( e ) {}
+	}
+
 	function init( box ) {
 		function part( name ) {
 			return box.querySelector( '[data-quiz="' + name + '"]' );
 		}
+		var name = box.getAttribute( 'data-fsbo-quiz' );
 		var form = part( 'form' );
 		var steps = box.querySelectorAll( '[data-quiz="step"]' );
 		var next = part( 'next' );
@@ -84,9 +98,10 @@
 			var extra = Array.prototype.filter.call( boxes, function ( input ) {
 				return input.checked && input.hasAttribute( 'data-box' );
 			} ).map( function ( input ) { return Number( input.getAttribute( 'data-box' ) ); } );
-			answers = { quiz: box.getAttribute( 'data-fsbo-quiz' ), answers: chosen, boxes: extra, flag: ticked( 'flag' ), buyer: ticked( 'buyer' ) };
+			answers = { quiz: name, answers: chosen, boxes: extra, flag: ticked( 'flag' ), buyer: ticked( 'buyer' ) };
 			var out = score( rules, chosen, answers.flag, ticked( 'cap' ) );
 			var title;
+			count( name, out.result );
 			each( box.querySelectorAll( '[data-result]' ), function ( section ) {
 				section.hidden = section.getAttribute( 'data-result' ) !== out.result;
 				if ( ! section.hidden ) {
@@ -94,8 +109,8 @@
 				}
 			} );
 			each( box.querySelectorAll( '[data-group]' ), function ( group ) {
-				var name = group.getAttribute( 'data-group' );
-				var ids = ( out.groups[ name ] || [] ).concat( 'list' === name ? extra.map( function ( i ) { return 'box' + i; } ) : [] ).map( String );
+				var key = group.getAttribute( 'data-group' );
+				var ids = ( out.groups[ key ] || [] ).concat( 'list' === key ? extra.map( function ( i ) { return 'box' + i; } ) : [] ).map( String );
 				each( group.querySelectorAll( '[data-item]' ), function ( item ) {
 					item.hidden = ids.indexOf( item.getAttribute( 'data-item' ) ) < 0;
 				} );
@@ -103,6 +118,11 @@
 			} );
 			if ( part( 'buyer' ) ) {
 				part( 'buyer' ).hidden = ! answers.buyer;
+			}
+			if ( part( 'join' ) ) {
+				var signedIn = ( '; ' + document.cookie + ';' ).indexOf( '; ' + root.fsboQuiz[ 'in' ] + '=1;' ) >= 0;
+				part( 'join' ).hidden = signedIn;
+				part( 'dashboard' ).hidden = ! signedIn;
 			}
 			form.hidden = true;
 			part( 'result' ).hidden = false;
@@ -115,6 +135,7 @@
 				error.textContent = boxes.length && at === steps.length - 1 ? 'Check at least one box. If nothing fits, check "None of these."' : 'Choose an answer to go on.';
 				return;
 			}
+			count( name, 'q' + ( at + 1 ) );
 			if ( at === steps.length - 1 ) {
 				finish();
 			} else {
@@ -167,6 +188,10 @@
 			show( 0, true );
 			box.scrollIntoView( { block: 'start' } );
 		} );
+
+		if ( part( 'join-link' ) ) {
+			part( 'join-link' ).addEventListener( 'click', function () { count( name, 'join' ); } );
+		}
 
 		each( box.querySelectorAll( '[data-quiz="to-email"]' ), function ( button ) {
 			button.addEventListener( 'click', function () {
@@ -225,6 +250,7 @@
 		form.reset();
 		form.hidden = false;
 		show( 0, false );
+		count( name, 'open' );
 	}
 
 	/* The quizzes page: its cards link to #quiz-<name>, so the back button and shared links work. */
@@ -267,6 +293,7 @@
 
 		root.addEventListener( 'hashchange', function () { go( false ); } );
 		go( true );
+		count( 'page', 'view' );
 	}
 
 	root.FSBOQuiz = { score: score };

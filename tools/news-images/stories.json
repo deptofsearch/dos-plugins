@@ -1,0 +1,64 @@
+[
+  {
+    "slug": "home-sales-16-year-low-mortgage-rates-december-2026",
+    "look": "front-page",
+    "scene": "house",
+    "scope": "National",
+    "date": "December 2026",
+    "headline": "Home Sales Hit a 16-Year Low",
+    "body": "Home sales across the country fell 6.2% in November to a yearly pace of 3.49 million, the National Association of Realtors reported on December 9. That is the slowest pace since July 2010, and 14.7% below a year earlier. Prices barely moved. The national median was $409,400, down 0.1% from November 2025. Homes took a median of 39 days to sell, up from 36 a year earlier. The average 30-year mortgage rate was 7.15% on December 17, according to Freddie Mac. ",
+    "alt": "Newspaper front page with the headline Home Sales Hit a 16-Year Low and a picture of a house with a for sale by owner sign"
+  },
+  {
+    "slug": "california-hoa-laws-windows-air-conditioning-2027",
+    "look": "news-rack",
+    "scene": "condo",
+    "scope": "California",
+    "date": "December 2026",
+    "headlineLines": [
+      "NEW LAWS",
+      "LIMIT HOA RULES"
+    ],
+    "alt": "Sidewalk news rack with the headline New Laws Limit HOA Rules, next to a condo building with window air conditioners"
+  },
+  {
+    "slug": "la-county-home-sales-prices-november-2026",
+    "look": "news-desk",
+    "scene": "street",
+    "scope": "LA County",
+    "date": "December 2026",
+    "headlineLines": [
+      "HOME SALES",
+      "DOWN 16.5%"
+    ],
+    "strip": "Homes still sell in about a month",
+    "alt": "News graphic reading Home Sales Down 16.5%, LA County, with a row of houses in front of a city skyline"
+  },
+  {
+    "slug": "la-county-property-tax-second-installment-2027-selling",
+    "look": "news-rack",
+    "scene": "billboard",
+    "sceneText": [
+      "PROPERTY TAX",
+      "DUE FEB 1"
+    ],
+    "scope": "LA County",
+    "date": "December 2026",
+    "headlineLines": [
+      "TAX PAYMENT",
+      "DUE FEBRUARY 1"
+    ],
+    "alt": "Sidewalk news rack with the headline Tax Payment Due February 1, next to a house and a billboard reading Property Tax Due Feb 1"
+  },
+  {
+    "slug": "palisades-fire-measure-ula-exemption-proposition-te",
+    "look": "front-page",
+    "scene": "coast",
+    "scope": "Los Angeles",
+    "date": "December 2026",
+    "headline": "Voters Approve Tax Exemption",
+    "headlineSize": 68,
+    "body": "Los Angeles voters approved Proposition TE in November, with about 61% voting yes in the city’s official results. It exempts some Palisades Fire homes from Measure ULA, the city’s extra tax on high-priced sales. The property is residential and was damaged or destroyed in the January 2025 Palisades Fire. You owned the property on January 7, 2025, and you are the one selling it. It covers sales from January 7, 2025 through January 6, 2030. ",
+    "alt": "Newspaper front page with the headline Voters Approve Tax Exemption and a picture of a coastal house being rebuilt"
+  }
+]

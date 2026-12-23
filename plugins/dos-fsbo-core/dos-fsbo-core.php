@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       DoS For Sale By Owner Core
  * Description:       For-sale-by-owner listings: seller accounts and dashboard, photo uploads, moderation, public listing pages and city grids, and a showings and offers log, optional listing-agent requests, and buyer-to-seller messaging through the site. Market-agnostic: no market names, cities, or brand strings live in this code.
- * Version:           0.50.0
+ * Version:           0.51.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Department of Search
@@ -18,7 +18,7 @@ namespace FSBO;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '0.50.0';
+const VERSION     = '0.51.0';
 const PLUGIN_FILE = __FILE__;
 
 require_once __DIR__ . '/includes/class-fields.php';
@@ -42,6 +42,7 @@ require_once __DIR__ . '/includes/class-paperwork.php';
 require_once __DIR__ . '/includes/class-rest.php';
 require_once __DIR__ . '/includes/class-public.php';
 require_once __DIR__ . '/includes/class-browse.php';
+require_once __DIR__ . '/includes/class-market-speed.php';
 require_once __DIR__ . '/includes/class-admin.php';
 require_once __DIR__ . '/includes/class-review-page.php';
 require_once __DIR__ . '/includes/class-lifecycle.php';
@@ -78,6 +79,7 @@ Paperwork::hooks();
 Rest::hooks();
 Public_Pages::hooks();
 Browse::hooks();
+Market_Speed::hooks();
 Admin::hooks();
 Review_Page::hooks();
 Lifecycle::hooks();

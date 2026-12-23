@@ -100,7 +100,7 @@ final class Lifecycle {
 			'account'   => array( __( 'Seller Account', 'dos-fsbo-core' ), 'seller-account', '[fsbo_account]' ),
 			'thread'    => array( __( 'Message', 'dos-fsbo-core' ), 'message', '[fsbo_thread]' ),
 			'home_value' => array( __( "What's My Home Worth?", 'dos-fsbo-core' ), 'home-value', '[fsbo_home_value]' ),
-		) + Quiz::pages();
+		) + Market_Speed::pages() + Quiz::pages();
 	}
 
 	public static function activate() {

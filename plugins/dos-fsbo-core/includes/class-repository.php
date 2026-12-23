@@ -494,7 +494,7 @@ final class Repository {
 		);
 	}
 
-	/** Purge the listing's city page and the front page from the page cache. */
+	/** Purge the listing's city page, the front page and the market speed page from the page cache. */
 	public static function purge_listing_pages( $post ) {
 		$page_id = Public_Pages::city_page_id( $post );
 		if ( $page_id ) {
@@ -505,6 +505,10 @@ final class Repository {
 			do_action( 'litespeed_purge_post', $front );
 		}
 		do_action( 'litespeed_purge_url', home_url( '/' ) );
+		$speed = (int) get_option( 'fsbo_page_' . Market_Speed::PAGE );
+		if ( $speed ) {
+			do_action( 'litespeed_purge_post', $speed );
+		}
 	}
 
 	/**

@@ -226,7 +226,7 @@ final class Public_Pages {
 	/** Search engines index the clean grid, not every slider position. */
 	public static function noindex_filtered() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( isset( $_GET['fsbo_min'] ) || isset( $_GET['fsbo_max'] ) ) {
+		if ( isset( $_GET['fsbo_min'] ) || isset( $_GET['fsbo_max'] ) || isset( $_GET['fsbo_speed'] ) || isset( $_GET['fsbo_sort'] ) ) {
 			add_filter(
 				'wp_robots',
 				static function ( $robots ) {
@@ -247,7 +247,7 @@ final class Public_Pages {
 	 * grid from the server when a handle is released (the grid is paged on the server, so filtering can't happen in
 	 * the browser). The lowest step means "no minimum" and the highest "no maximum".
 	 */
-	private static function price_filter_html( array $stops, $min, $max, $found ) {
+	public static function price_filter_html( array $stops, $min, $max, $found ) {
 		$last = count( $stops ) - 1;
 		$lo   = null === $min ? 0 : (int) array_search( $min, $stops, true );
 		$hi   = null === $max ? $last : (int) array_search( $max, $stops, true );
@@ -415,25 +415,9 @@ final class Public_Pages {
 		}
 		$html .= '</ul>';
 
-		if ( $query->max_num_pages > 1 ) {
-			$url  = is_singular() ? get_permalink() : home_url( '/' );
-			$base = remove_query_arg( 'fsbo_page', $url );
-			// The slider's bounds travel with every page link.
-			$base = add_query_arg( array_filter( array( 'fsbo_min' => $min, 'fsbo_max' => $max ), 'is_int' ), $base );
-			$base .= ( false === strpos( $base, '?' ) ? '?' : '&' ) . 'fsbo_page=%#%';
-			$links = paginate_links(
-				array(
-					'base'      => $base,
-					'format'    => '',
-					'current'   => $paged,
-					'total'     => (int) $query->max_num_pages,
-					'type'      => 'plain',
-					'prev_text' => esc_html__( 'Previous', 'dos-fsbo-core' ),
-					'next_text' => esc_html__( 'Next', 'dos-fsbo-core' ),
-				)
-			);
-			$html .= '<nav class="fsbo-pager" aria-label="' . esc_attr__( 'Listings pages', 'dos-fsbo-core' ) . '">' . $links . '</nav>';
-		}
+		$url = remove_query_arg( 'fsbo_page', is_singular() ? get_permalink() : home_url( '/' ) );
+		// The slider's bounds travel with every page link.
+		$html .= self::pager_html( add_query_arg( array_filter( array( 'fsbo_min' => $min, 'fsbo_max' => $max ), 'is_int' ), $url ), $paged, (int) $query->max_num_pages );
 		$html .= '</div>';
 		// A city page with no owner listings yet (only Zillow homes) gets the same nudge as an empty one.
 		// Decided by the city's live owner listings, not by which cards sit on this page of the grid.
@@ -446,6 +430,25 @@ final class Public_Pages {
 			$html .= Alerts::city_page_form( $city );
 		}
 		return $html . '</div>';
+	}
+
+	/** Numbered page links under a grid, or '' for a single page. $base is the grid's address with its filters. */
+	public static function pager_html( $base, $paged, $pages ) {
+		if ( $pages < 2 ) {
+			return '';
+		}
+		$links = paginate_links(
+			array(
+				'base'      => $base . ( false === strpos( $base, '?' ) ? '?' : '&' ) . 'fsbo_page=%#%',
+				'format'    => '',
+				'current'   => $paged,
+				'total'     => $pages,
+				'type'      => 'plain',
+				'prev_text' => esc_html__( 'Previous', 'dos-fsbo-core' ),
+				'next_text' => esc_html__( 'Next', 'dos-fsbo-core' ),
+			)
+		);
+		return '<nav class="fsbo-pager" aria-label="' . esc_attr__( 'Listings pages', 'dos-fsbo-core' ) . '">' . $links . '</nav>';
 	}
 
 	/**
@@ -478,7 +481,8 @@ final class Public_Pages {
 		return $html . '</div>';
 	}
 
-	public static function card( $post ) {
+	/** @param string $extra Escaped HTML for the bottom of the card. */
+	public static function card( $post, $extra = '' ) {
 		$photos = Repository::photo_ids( $post->ID );
 		$addr   = Repository::address_text( $post->ID );
 		$street = trim( Repository::get_field( $post->ID, 'street' ) . ' ' . Repository::get_field( $post->ID, 'unit' ) );
@@ -503,7 +507,7 @@ final class Public_Pages {
 			$html .= '<span class="fsbo-card-facts">' . esc_html( $facts ) . '</span>';
 		}
 		$html .= '<span class="fsbo-card-address">' . esc_html( trim( $street . ( '' !== $city ? ', ' . $city : '' ) ) ) . '</span>';
-		$html .= '</span></a></li>';
+		$html .= $extra . '</span></a></li>';
 		return $html;
 	}
 

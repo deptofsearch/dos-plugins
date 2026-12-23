@@ -32,6 +32,13 @@ final class Browse {
 			'minimum'           => 0,
 			'sanitize_callback' => 'absint',
 		);
+		$word = array(
+			'type'              => 'string',
+			'default'           => '',
+			'sanitize_callback' => static function ( $value ) {
+				return sanitize_key( (string) $value );
+			},
+		);
 		register_rest_route(
 			Rest::NAMESPACE_V1,
 			'/listings/(?P<id>\d+)/browse',
@@ -48,8 +55,11 @@ final class Browse {
 							return sanitize_title( (string) $value );
 						},
 					),
-					'min'  => $int,
-					'max'  => $int,
+					'min'   => $int,
+					'max'   => $int,
+					// Set together when the visitor came from the market speed page.
+					'speed' => $word,
+					'sort'  => $word,
 				),
 			)
 		);
@@ -62,7 +72,7 @@ final class Browse {
 		if ( ! $post || Data_Model::POST_TYPE !== $post->post_type || ! in_array( $post->post_status, Data_Model::live_statuses(), true ) || ! Zillow::is_visible( $post ) ) {
 			return new \WP_Error( 'fsbo_not_found', __( 'Listing not found.', 'dos-fsbo-core' ), array( 'status' => 404 ) );
 		}
-		$place    = self::place( $post->ID, (string) $request['city'], (int) $request['min'], (int) $request['max'] );
+		$place    = self::place( $post->ID, (string) $request['city'], (int) $request['min'], (int) $request['max'], (string) $request['speed'], (string) $request['sort'] );
 		$response = rest_ensure_response(
 			array(
 				// False when the home is not in the asked-for list, so the site-wide order was used instead.
@@ -76,7 +86,10 @@ final class Browse {
 	}
 
 	/** IDs of a grid's homes, in the grid's order, across all its pages. */
-	private static function ids( $slug, $min, $max ) {
+	private static function ids( $slug, $min, $max, $speed = '', $sort = '' ) {
+		if ( '' !== $speed || '' !== $sort ) {
+			return Market_Speed::ids( $speed, $sort, $min, $max );
+		}
 		$args = Public_Pages::grid_args( $slug );
 		if ( $min || $max ) {
 			list( $min, $max ) = Public_Pages::price_bounds( Public_Pages::stops_for( $args, $slug ), $min, $max );
@@ -94,17 +107,19 @@ final class Browse {
 	 *
 	 * @return array prev, next (IDs or 0), position (0 when unknown), total, city (term or null), filtered, same_list.
 	 */
-	public static function place( $id, $slug = '', $min = 0, $max = 0 ) {
+	public static function place( $id, $slug = '', $min = 0, $max = 0, $speed = '', $sort = '' ) {
+		$by_speed = '' !== $speed || '' !== $sort;
 		$city = '' !== $slug ? get_term_by( 'slug', $slug, Data_Model::TAXONOMY ) : null;
 		$ids  = array();
 		$at   = false;
 		$same = true;
 		if ( '' === $slug || $city ) {
-			$ids = self::ids( $slug, $min, $max );
+			$ids = self::ids( $slug, $min, $max, $speed, $sort );
 			$at  = array_search( (int) $id, $ids, true );
 		}
-		if ( ( '' !== $slug || $min || $max ) && ( false === $at || count( $ids ) < 2 ) ) {
-			$same = false;
+		if ( ( '' !== $slug || $min || $max || $by_speed ) && ( false === $at || count( $ids ) < 2 ) ) {
+			$same     = false;
+			$by_speed = false;
 			$city = null;
 			$min  = 0;
 			$max  = 0;
@@ -117,7 +132,7 @@ final class Browse {
 			'position'  => false === $at ? 0 : $at + 1,
 			'total'     => count( $ids ),
 			'city'      => $city ? $city : null,
-			'filtered'  => (bool) ( $min || $max ),
+			'filtered'  => (bool) ( $min || $max || $by_speed ),
 			'same_list' => $same,
 		);
 	}

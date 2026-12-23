@@ -40,7 +40,6 @@
 		var value = box.querySelector( '.fsbo-filter-value' );
 		var count = box.querySelector( '.fsbo-filter-count' );
 		var last = stops.length - 1;
-		var ticket = 0;
 		var label = function ( name, fallback ) {
 			return box.getAttribute( 'data-label-' + name ) || fallback;
 		};
@@ -92,7 +91,8 @@
 		function load( moved ) {
 			var now = show( moved );
 			var url = urlFor( now.a, now.b );
-			var mine = ++ticket;
+			// Shared with the speed buttons on the market speed page, so whichever was used last wins.
+			var mine = grid.fsboTicket = ( grid.fsboTicket || 0 ) + 1;
 			var focused = document.activeElement;
 			var shownCount = count ? count.textContent : '';
 			results.setAttribute( 'aria-busy', 'true' );
@@ -105,7 +105,7 @@
 				}
 				return response.text();
 			} ).then( function ( text ) {
-				if ( mine !== ticket ) {
+				if ( mine !== grid.fsboTicket ) {
 					return;
 				}
 				var doc = new DOMParser().parseFromString( text, 'text/html' );
@@ -119,6 +119,13 @@
 				Array.prototype.forEach.call( results.querySelectorAll( 'img[loading="lazy"]' ), function ( img ) {
 					img.loading = 'eager';
 				} );
+				// Other controls that depend on the price range (the market speed page's counts and links).
+				Array.prototype.forEach.call( grid.querySelectorAll( '[data-fsbo-live]' ), function ( part ) {
+					var twin = fresh.querySelector( '[data-fsbo-live="' + part.getAttribute( 'data-fsbo-live' ) + '"]' );
+					if ( twin ) {
+						part.replaceWith( document.importNode( twin, true ) );
+					}
+				} );
 				var nextCount = fresh.querySelector( '.fsbo-filter-count' );
 				if ( count && nextCount ) {
 					count.textContent = nextCount.textContent;
@@ -131,7 +138,7 @@
 					focused.focus();
 				}
 			} ).catch( function () {
-				if ( mine !== ticket ) {
+				if ( mine !== grid.fsboTicket ) {
 					return;
 				}
 				if ( count ) {

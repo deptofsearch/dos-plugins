@@ -2,6 +2,16 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.51.0
+
+- **Homes by market speed.** A new page lists every home on the site by how fast homes like it are selling. Visitors
+  filter to fast, balanced or slow markets, set a price range, and sort by fastest, slowest or newest. Each card shows
+  its market and months of supply, the same figures as the home's own page. Previous and Next on a home's page follow
+  this list too. The page is created as a draft: publish "Homes by Market Speed" to turn it on.
+- A home with no analysis of its own (an owner listing) uses its whole ZIP's figure when another home there has one.
+- `[fsbo_market_speed_button]` puts a button to the page anywhere, with live counts. It shows nothing until the page
+  is published.
+
 ## 0.50.0
 
 - **Go from one home to the next.** Every home page now has Previous and Next buttons at the top, with "Home 3 of 58"

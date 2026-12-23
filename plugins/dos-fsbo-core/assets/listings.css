@@ -5436,3 +5436,216 @@ label.fsbo-paper-title {
 		padding: 1em 1.4em;
 	}
 }
+
+/* ---------- Homes by market speed (0.51.0) ---------- */
+
+.fsbo-speedpage {
+	--fsbo-speed-fast: #2f8a57;
+	--fsbo-speed-balanced: #b98a16;
+	--fsbo-speed-slow: #c2506a;
+}
+
+.fsbo-speedtabs {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.6em;
+	margin: 0 0 1em;
+}
+
+@container (min-width: 640px) {
+	.fsbo-speedtabs {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+:is(#content, html) .fsbo-speedpage a.fsbo-speedtab {
+	--fsbo-tab: #1f3a5f;
+	display: flex;
+	flex-direction: column;
+	gap: 0.1em;
+	padding: 0.75em 0.9em;
+	border: 1px solid #d3dbe5;
+	border-top: 5px solid var(--fsbo-tab);
+	border-radius: 10px;
+	background: #fff;
+	color: #1f3a5f;
+	line-height: 1.35;
+	text-decoration: none;
+}
+
+:is(#content, html) .fsbo-speedpage a.fsbo-speedtab--fast {
+	--fsbo-tab: var(--fsbo-speed-fast);
+}
+
+:is(#content, html) .fsbo-speedpage a.fsbo-speedtab--balanced {
+	--fsbo-tab: var(--fsbo-speed-balanced);
+}
+
+:is(#content, html) .fsbo-speedpage a.fsbo-speedtab--slow {
+	--fsbo-tab: var(--fsbo-speed-slow);
+}
+
+:is(#content, html) .fsbo-speedpage a.fsbo-speedtab:hover {
+	background: #f3f7fb;
+}
+
+:is(#content, html) .fsbo-speedpage a.fsbo-speedtab[aria-current] {
+	border-color: #1f3a5f;
+	border-top-color: var(--fsbo-tab);
+	background: #eaf1f8;
+	box-shadow: inset 0 0 0 1px #1f3a5f;
+}
+
+.fsbo-speedtab:focus-visible,
+.fsbo-speedcta a:focus-visible {
+	outline: 3px solid var(--fsbo-cta, #c2541f);
+	outline-offset: 2px;
+}
+
+.fsbo-speedtab strong {
+	font-size: 1.15em;
+}
+
+.fsbo-speedtab-range {
+	font-size: 0.85em;
+}
+
+.fsbo-speedtab-count {
+	font-size: 0.95em;
+	font-weight: 600;
+}
+
+.fsbo-speedpage .fsbo-filter {
+	padding: 0.9em 1.25em 1.1em;
+	border-radius: 12px;
+	background: #eaf1f8;
+	color: var(--fsbo-cta, #c2541f);
+}
+
+.fsbo-speedpage .fsbo-filter-head {
+	color: #1f3a5f;
+}
+
+.fsbo-speedbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.6em 1.5em;
+	margin: 0 0 1em;
+}
+
+:is(#content, html) .fsbo-speedbar p {
+	flex: 1 1 18em;
+	margin: 0;
+}
+
+:is(#content, html) .fsbo-speedsort {
+	display: flex;
+	align-items: center;
+	gap: 0.6em;
+	margin: 0;
+}
+
+.fsbo-speedsort label {
+	margin: 0;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+:is(#content, html) .fsbo-speedsort select {
+	width: auto;
+	min-height: 44px;
+	margin: 0;
+	padding: 0.4em 0.7em;
+	border: 1px solid rgba(0, 0, 0, 0.3);
+	border-radius: 8px;
+	background-color: #fff;
+	color: #111;
+	font-size: 16px;
+}
+
+.fsbo-card-speed {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3em 0.6em;
+	margin-top: auto;
+	padding-top: 0.5em;
+	font-size: 0.9em;
+}
+
+.fsbo-speednote {
+	margin: 1.25em 0 0;
+}
+
+.fsbo-speedhow {
+	margin: 2em 0 0;
+	padding-top: 1.25em;
+	border-top: 1px solid #d9dde3;
+}
+
+:is(#content, html) .fsbo-speedhow h2 {
+	margin: 0 0 0.4em;
+	font-size: 1.3em;
+}
+
+/* The button to that page, for the home page. */
+.fsbo-speedcta {
+	margin: 0 0 1.25em;
+}
+
+:is(#content, html) .fsbo-speedcta a {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.7em 0.9em;
+	padding: 0.85em 1.1em;
+	border-radius: 12px;
+	background: linear-gradient(100deg, #1f3a5f, #2b4c7e);
+	color: #fff;
+	line-height: 1.35;
+	text-decoration: none;
+}
+
+:is(#content, html) .fsbo-speedcta a:hover {
+	background: #1f3a5f;
+	color: #fff;
+}
+
+.fsbo-speedcta svg {
+	flex: none;
+	width: 44px;
+	height: 44px;
+	padding: 9px;
+	box-sizing: border-box;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.16);
+}
+
+.fsbo-speedcta-text {
+	flex: 1 1 12em;
+	min-width: 0;
+}
+
+.fsbo-speedcta-text strong {
+	display: block;
+	font-size: 1.1em;
+}
+
+.fsbo-speedcta-go {
+	flex: none;
+	padding: 0.45em 1em;
+	border-radius: 999px;
+	background: #fff;
+	color: #1f3a5f;
+	font-weight: 700;
+	text-align: center;
+}
+
+@media (max-width: 480px) {
+	.fsbo-speedcta-go {
+		flex: 1 0 100%;
+		box-sizing: border-box;
+	}
+}

@@ -453,7 +453,7 @@ final class Admin {
 				},
 			)
 		);
-		foreach ( array_merge( array( 'dashboard', 'account', 'thread', 'home_value' ), array_keys( Quiz::pages() ) ) as $key ) {
+		foreach ( array_merge( array( 'dashboard', 'account', 'thread', 'home_value' ), array_keys( Market_Speed::pages() + Quiz::pages() ) ) as $key ) {
 			register_setting( self::OPTION_GROUP, 'fsbo_page_' . $key, array( 'type' => 'integer', 'sanitize_callback' => 'absint' ) );
 		}
 		register_setting(
@@ -834,7 +834,7 @@ final class Admin {
 		) + array_map( static function ( $page ) {
 			/* translators: %s: page title. */
 			return sprintf( __( '%s page', 'dos-fsbo-core' ), $page[0] );
-		}, Quiz::pages() ) as $key => $label ) {
+		}, Market_Speed::pages() + Quiz::pages() ) as $key => $label ) {
 			self::row(
 				'fsbo_page_' . $key,
 				$label,

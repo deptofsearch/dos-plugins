@@ -14,11 +14,15 @@
 		// Read at click time: the price slider changes the URL without reloading the page.
 		var query = new URL( window.location.href ).searchParams;
 		var priced = !! grid.querySelector( '.fsbo-filter' );
+		// The market speed page: its filter and sort, as shown.
+		var bar = grid.querySelector( '.fsbo-speedbar' );
 		try {
 			window.sessionStorage.setItem( KEY, JSON.stringify( {
 				city: grid.getAttribute( 'data-fsbo-city' ) || '',
 				min: ( priced && query.get( 'fsbo_min' ) ) || '',
 				max: ( priced && query.get( 'fsbo_max' ) ) || '',
+				speed: bar ? bar.getAttribute( 'data-speed' ) : '',
+				sort: bar ? bar.getAttribute( 'data-sort' ) : '',
 				url: window.location.href.split( '#' )[ 0 ]
 			} ) );
 		} catch ( e ) {}
@@ -44,10 +48,10 @@
 	function refresh( bar ) {
 		var next = document.querySelector( '.fsbo-browse-next' );
 		var list = recall();
-		var narrowed = !! ( list.city || list.min || list.max );
+		var narrowed = !! ( list.city || list.min || list.max || list.speed || list.sort );
 		// The route may already carry a query (?rest_route=…) on sites without pretty links.
 		var url = new URL( bar.getAttribute( 'data-fsbo-browse' ), window.location.href );
-		[ 'city', 'min', 'max' ].forEach( function ( name ) {
+		[ 'city', 'min', 'max', 'speed', 'sort' ].forEach( function ( name ) {
 			if ( list[ name ] ) {
 				url.searchParams.set( name, list[ name ] );
 			}

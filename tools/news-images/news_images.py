@@ -68,14 +68,14 @@ def small(inner, x, scale, roof='#1f4e79', wall='#f3e2c0', ground_y=700):
     art = inner.replace('#1f4e79', roof).replace('#f3e2c0', wall)
     return f'<g transform="translate({x} {ground_y - 700 * scale}) scale({scale}) translate(-740 0)">{art}</g>'
 def skyline():
-    towers = [(1010,300,44),(1060,240,52),(1118,275,40),(1164,195,56),(1226,255,46),(1278,225,50),(1334,290,44)]
-    return ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{520-y}" fill="#5f8a93"/>' for x,y,w in towers) + '<path d="M1186 195h12l-6 -60z" fill="#5f8a93"/>'
+    towers = [(1010,365,44),(1060,330,52),(1118,350,40),(1164,308,56),(1226,340,46),(1278,322,50),(1334,360,44)]
+    return ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{520-y}" fill="#5f8a93"/>' for x,y,w in towers) + '<path d="M1186 308h12l-6 -40z" fill="#5f8a93"/>'
 def scene_house():
     return sky(sx=560,sy=300)+ground()+palm(705,690,390,1.15)+palm(1480,700,470,1.3)+house()+sign(792,648)
 def scene_condo():
     return sky(sx=560,sy=280)+ground()+palm(690,700,430,1.2)+palm(1490,705,520,1.35)+condo()
 def scene_street():
-    return (sky(sx=880,sy=290)+skyline()+ground()+palm(712,690,330,1)+palm(1452,695,400,1.1)
+    return (sky(sx=890,sy=365)+skyline()+ground()+palm(712,690,330,1)+palm(1452,695,400,1.1)
         +small(house(),702,.52)+small(house(),1088,.52,'#3f6b45','#f2c98d')+sign(1290,596))
 def scene_billboard(top, bottom):
     return (sky(sx=560,sy=280)+ground()+palm(1490,700,440,1.2)+small(house(),700,.72)

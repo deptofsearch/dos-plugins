@@ -452,7 +452,7 @@ final class Admin {
 				},
 			)
 		);
-		foreach ( array( 'dashboard', 'account', 'thread', 'home_value' ) as $key ) {
+		foreach ( array( 'dashboard', 'account', 'thread', 'home_value', 'quiz' ) as $key ) {
 			register_setting( self::OPTION_GROUP, 'fsbo_page_' . $key, array( 'type' => 'integer', 'sanitize_callback' => 'absint' ) );
 		}
 		register_setting(
@@ -480,6 +480,16 @@ final class Admin {
 						'items' => array( 'type' => 'object', 'additionalProperties' => true ),
 					),
 				),
+			)
+		);
+		register_setting(
+			self::OPTION_GROUP,
+			Quiz::LINKS_OPTION,
+			array(
+				'type'              => 'object',
+				'default'           => array(),
+				'sanitize_callback' => array( Quiz::class, 'sanitize_links' ),
+				'show_in_rest'      => array( 'schema' => array( 'additionalProperties' => array( 'type' => 'string' ) ) ),
 			)
 		);
 		register_setting(
@@ -770,6 +780,20 @@ final class Admin {
 			__( 'A live listing with no open offer gets the card once it has been live this long. 7 to 365.', 'dos-fsbo-core' )
 		);
 		echo '</tbody></table>';
+		echo '<h2>' . esc_html__( 'Seller quiz', 'dos-fsbo-core' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'Pages the [fsbo_seller_quiz] results link to. Leave one blank to use the page at its usual address under Seller resources; with no such page, the words show without a link.', 'dos-fsbo-core' ) . '</p>';
+		echo '<table class="form-table" role="presentation"><tbody>';
+		$quiz_links = get_option( Quiz::LINKS_OPTION, array() );
+		foreach ( Quiz::setting_labels() as $key => $label ) {
+			$name = Quiz::LINKS_OPTION . '[' . $key . ']';
+			self::row(
+				Quiz::LINKS_OPTION . '_' . $key,
+				$label,
+				'<input type="url" id="' . esc_attr( Quiz::LINKS_OPTION . '_' . $key ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( is_array( $quiz_links ) && isset( $quiz_links[ $key ] ) ? $quiz_links[ $key ] : '' ) . '" class="regular-text" placeholder="https://">',
+				''
+			);
+		}
+		echo '</tbody></table>';
 		echo '<h2>' . esc_html__( 'Transfer taxes for the net-proceeds calculator', 'dos-fsbo-core' ) . '</h2>';
 		echo '<table class="form-table" role="presentation"><tbody>';
 		self::row( Proceeds::OPTION, __( 'Tax lines (JSON)', 'dos-fsbo-core' ), Proceeds::settings_field_html(), Proceeds::settings_help() );
@@ -780,6 +804,7 @@ final class Admin {
 			'account'   => __( 'Seller account page', 'dos-fsbo-core' ),
 			'thread'    => __( 'Buyer message page', 'dos-fsbo-core' ),
 			'home_value' => __( 'Home value page', 'dos-fsbo-core' ),
+			'quiz'      => __( 'Seller quiz page', 'dos-fsbo-core' ),
 			'terms'     => __( 'Terms of use page', 'dos-fsbo-core' ),
 		) as $key => $label ) {
 			self::row(

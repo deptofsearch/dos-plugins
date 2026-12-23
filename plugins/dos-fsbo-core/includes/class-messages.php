@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Messages {
 
-	const DB_VERSION = '9';
+	const DB_VERSION = '10';
 
 	public static function hooks() {
 		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade' ) );
@@ -100,6 +100,7 @@ final class Messages {
 		foreach ( Competition::schema( $charset ) as $sql ) {
 			dbDelta( $sql );
 		}
+		Quiz::drop_old_key();
 		dbDelta( Quiz::schema( $charset ) );
 		update_option( 'fsbo_db_version', self::DB_VERSION );
 	}

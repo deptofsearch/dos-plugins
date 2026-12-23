@@ -100,8 +100,7 @@ final class Lifecycle {
 			'account'   => array( __( 'Seller Account', 'dos-fsbo-core' ), 'seller-account', '[fsbo_account]' ),
 			'thread'    => array( __( 'Message', 'dos-fsbo-core' ), 'message', '[fsbo_thread]' ),
 			'home_value' => array( __( "What's My Home Worth?", 'dos-fsbo-core' ), 'home-value', '[fsbo_home_value]' ),
-			'quiz'      => array( __( 'Can I Do This Myself?', 'dos-fsbo-core' ), 'can-i-do-this-myself', Quiz::page_content() ),
-		);
+		) + Quiz::pages();
 	}
 
 	public static function activate() {
@@ -135,7 +134,7 @@ final class Lifecycle {
 		}
 		Roles::install();
 		self::stamp_owner_source();
-		// 0.17.0: the home value page, 0.44.0: the seller quiz page (only creates pages that don't exist yet).
+		// 0.17.0: the home value page, 0.44.0: the first seller quiz, 0.45.0: the rest (only creates pages that don't exist yet).
 		self::create_pages();
 		// 0.18.0: listings already live are not "new" to the first digest.
 		Alerts::baseline();

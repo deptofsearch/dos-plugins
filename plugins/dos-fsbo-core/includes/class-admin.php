@@ -452,7 +452,7 @@ final class Admin {
 				},
 			)
 		);
-		foreach ( array( 'dashboard', 'account', 'thread', 'home_value', 'quiz' ) as $key ) {
+		foreach ( array_merge( array( 'dashboard', 'account', 'thread', 'home_value' ), array_keys( Quiz::pages() ) ) as $key ) {
 			register_setting( self::OPTION_GROUP, 'fsbo_page_' . $key, array( 'type' => 'integer', 'sanitize_callback' => 'absint' ) );
 		}
 		register_setting(
@@ -780,8 +780,8 @@ final class Admin {
 			__( 'A live listing with no open offer gets the card once it has been live this long. 7 to 365.', 'dos-fsbo-core' )
 		);
 		echo '</tbody></table>';
-		echo '<h2>' . esc_html__( 'Seller quiz', 'dos-fsbo-core' ) . '</h2>';
-		echo '<p class="description">' . esc_html__( 'Pages the [fsbo_seller_quiz] results link to. Leave one blank to use the page at its usual address under Seller resources; with no such page, the words show without a link.', 'dos-fsbo-core' ) . '</p>';
+		echo '<h2>' . esc_html__( 'Seller quizzes', 'dos-fsbo-core' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'Pages the quiz results link to. Leave one blank to use the page at its usual address under Seller resources; with no such page, the words show without a link.', 'dos-fsbo-core' ) . '</p>';
 		echo '<table class="form-table" role="presentation"><tbody>';
 		$quiz_links = get_option( Quiz::LINKS_OPTION, array() );
 		foreach ( Quiz::setting_labels() as $key => $label ) {
@@ -804,9 +804,11 @@ final class Admin {
 			'account'   => __( 'Seller account page', 'dos-fsbo-core' ),
 			'thread'    => __( 'Buyer message page', 'dos-fsbo-core' ),
 			'home_value' => __( 'Home value page', 'dos-fsbo-core' ),
-			'quiz'      => __( 'Seller quiz page', 'dos-fsbo-core' ),
 			'terms'     => __( 'Terms of use page', 'dos-fsbo-core' ),
-		) as $key => $label ) {
+		) + array_map( static function ( $page ) {
+			/* translators: %s: quiz title. */
+			return sprintf( __( 'Quiz page: %s', 'dos-fsbo-core' ), $page[0] );
+		}, Quiz::pages() ) as $key => $label ) {
 			self::row(
 				'fsbo_page_' . $key,
 				$label,

@@ -2807,11 +2807,15 @@
 	}
 
 	function newsCard() {
-		if ( ! cfg.news || ! cfg.news.length ) {
+		// City stories only for the cities the seller follows; everything else is for everyone.
+		var stories = ( cfg.news || [] ).filter( function ( item ) {
+			return 'city' !== item.scope || storyCities( item ).length;
+		} );
+		if ( ! stories.length ) {
 			return null;
 		}
 		var card = h( 'div', { class: 'fsbo-card fsbo-mini-news' }, h( 'h3', { class: 'fsbo-card-title' }, 'Real estate news' ) );
-		cfg.news.slice( 0, 3 ).forEach( function ( item ) {
+		stories.slice( 0, 3 ).forEach( function ( item ) {
 			card.appendChild( h( 'a', { href: item.url }, [ item.title, h( 'span', null, item.date ) ] ) );
 		} );
 		card.appendChild( h( 'p', { class: 'fsbo-card-more' }, h( 'button', { type: 'button', class: 'fsbo-linkbutton', onclick: function () { go( 'news' ); } }, 'All news →' ) ) );
@@ -3252,7 +3256,7 @@
 	}
 
 	// News sections, widest first. Colors match the site palette; the state and county names come from the
-	// plugin settings (service area), and the city is the seller's listing city.
+	// plugin settings (service area), and the cities are the ones the seller follows.
 	var NEWS_SECTIONS = [
 		{ scope: 'national', color: '#1f4e79', tint: '#eaf1f8', badge: 'US' },
 		{ scope: 'state', color: '#2f6b4f', tint: '#eaf3ee' },
@@ -3266,9 +3270,105 @@
 		} ).join( '' ) || '\u2022';
 	}
 
-	function newsStory( item ) {
+	/** The cities whose news the seller sees: their own picks, else the cities of their listings. */
+	function newsCities() {
+		if ( Array.isArray( cfg.newsCities ) ) {
+			return cfg.newsCities;
+		}
+		var out = [];
+		state.listings.forEach( function ( item ) {
+			var city = false !== item.own && item.fields && known( item.fields.city ) ? String( item.fields.city ) : '';
+			if ( city && out.map( cityKey ).indexOf( cityKey( city ) ) < 0 ) {
+				out.push( city );
+			}
+		} );
+		// Only the site's own cities can have stories, and only those can be saved.
+		if ( cfg.cities && cfg.cities.length ) {
+			var site = cfg.cities.map( cityKey );
+			out = out.filter( function ( name ) {
+				return site.indexOf( cityKey( name ) ) > -1;
+			} );
+		}
+		return out.slice( 0, cfg.maxNewsCities || 10 );
+	}
+
+	/** The followed cities a story is about. */
+	function storyCities( item ) {
+		var tagged = ( item.cities || [] ).map( cityKey );
+		return newsCities().filter( function ( name ) {
+			return tagged.indexOf( cityKey( name ) ) > -1;
+		} );
+	}
+
+	function saveNewsCities( list, controls ) {
+		controls.forEach( function ( el ) {
+			el.disabled = true;
+		} );
+		api( 'POST', 'my/news-cities', { cities: list } ).then( function ( data ) {
+			cfg.newsCities = data.cities || [];
+			say( null, null );
+			render();
+			var add = document.getElementById( 'fsbo-news-add' );
+			if ( add && 'news' === state.view ) {
+				add.focus();
+			}
+		} ).catch( fail );
+	}
+
+	/** "Your cities": a chip to remove each followed city, and a dropdown to add one (cities with stories first). */
+	function newsCityPicker( followed ) {
+		var controls = [];
+		var max = cfg.maxNewsCities || 10;
+		var keys = followed.map( cityKey );
+		var counts = {};
+		( cfg.news || [] ).forEach( function ( item ) {
+			if ( 'city' === item.scope ) {
+				( item.cities || [] ).forEach( function ( name ) {
+					counts[ cityKey( name ) ] = ( counts[ cityKey( name ) ] || 0 ) + 1;
+				} );
+			}
+		} );
+		var chips = followed.map( function ( name ) {
+			var chip = h( 'button', { type: 'button', class: 'fsbo-chip fsbo-news-city', 'aria-label': 'Remove ' + name, onclick: function () {
+				saveNewsCities( followed.filter( function ( other ) {
+					return other !== name;
+				} ), controls );
+			} }, [ name, h( 'span', { class: 'fsbo-news-x', 'aria-hidden': 'true' }, '\u00d7' ) ] );
+			controls.push( chip );
+			return chip;
+		} );
+		var full = followed.length >= max;
+		var select = h( 'select', { id: 'fsbo-news-add', disabled: full }, h( 'option', { value: '' }, full ? 'Remove a city to add another' : 'Choose a city\u2026' ) );
+		var withNews = h( 'optgroup', { label: 'With stories now' } );
+		var others = h( 'optgroup', { label: 'No stories yet' } );
+		cfg.cities.forEach( function ( name ) {
+			if ( keys.indexOf( cityKey( name ) ) < 0 ) {
+				( counts[ cityKey( name ) ] ? withNews : others ).appendChild( h( 'option', { value: name }, name ) );
+			}
+		} );
+		[ withNews, others ].forEach( function ( group ) {
+			if ( group.children.length ) {
+				select.appendChild( group );
+			}
+		} );
+		// A button, not the dropdown's change event: arrowing through the list with a keyboard must not add cities.
+		var add = h( 'button', { type: 'button', class: 'fsbo-button fsbo-button-secondary', disabled: full, onclick: function () {
+			if ( select.value ) {
+				saveNewsCities( followed.concat( select.value ), controls );
+			} else {
+				select.focus();
+			}
+		} }, 'Add' );
+		controls.push( select, add );
+		return h( 'div', { class: 'fsbo-news-cities' }, [
+			chips.length ? h( 'div', { class: 'fsbo-chips', role: 'group', 'aria-label': 'Cities you follow' }, chips ) : null,
+			h( 'div', { class: 'fsbo-news-add' }, [ h( 'label', { for: 'fsbo-news-add' }, 'Add a city' ), select, add ] )
+		] );
+	}
+
+	function newsStory( item, cities ) {
 		return h( 'article', { class: 'fsbo-news' }, [
-			h( 'span', { class: 'fsbo-news-date' }, item.date ),
+			h( 'span', { class: 'fsbo-news-date' }, item.date + ( cities && cities.length ? ' \u00b7 ' + cities.join( ', ' ) : '' ) ),
 			h( 'h3', null, h( 'a', { href: item.url }, item.title ) ),
 			item.excerpt ? h( 'p', { class: 'fsbo-news-excerpt' }, item.excerpt ) : null,
 			item.sellerNote ? h( 'div', { class: 'fsbo-news-note' }, [ h( 'b', null, 'If you\u2019re selling: ' ), item.sellerNote ] ) : null
@@ -3277,38 +3377,57 @@
 
 	function renderNews() {
 		var wrap = h( 'div', { class: 'fsbo-dash-body fsbo-paperwork fsbo-newspage' } );
-		dashHead( wrap, 'news', 'Real estate news', 'What\u2019s happening in housing, from the national picture to your own city, and what it means if you\u2019re selling.',
+		dashHead( wrap, 'news', 'Real estate news', 'What\u2019s happening in housing, from the national picture to the cities you choose, and what it means if you\u2019re selling.',
 			cfg.newsUrl ? h( 'a', { class: 'fsbo-button fsbo-button-secondary', href: cfg.newsUrl }, 'All news' ) : null );
 
 		var names = cfg.newsScopes || {};
 		var items = cfg.news || [];
-		var listing = checkListing();
-		var city = listing && listing.fields && known( listing.fields.city ) ? String( listing.fields.city ) : '';
+		var followed = newsCities();
+		var canPick = !! ( cfg.cities && cfg.cities.length );
 		var stages = [];
 
 		NEWS_SECTIONS.forEach( function ( def, si ) {
-			var title = 'city' === def.scope ? ( city || 'Your city' ) : ( names[ def.scope ] || def.scope );
+			var isCity = 'city' === def.scope;
+			var title = isCity ? ( canPick || ! followed.length ? 'Your cities' : followed[ 0 ] ) : ( names[ def.scope ] || def.scope );
+			var perCity = {};
 			var stories = items.filter( function ( item ) {
 				if ( ( item.scope || 'county' ) !== def.scope ) {
 					return false;
 				}
-				if ( 'city' !== def.scope ) {
+				if ( ! isCity ) {
 					return true;
 				}
-				return !! city && ( item.cities || [] ).map( cityKey ).indexOf( cityKey( city ) ) > -1;
-			} ).slice( 0, 5 );
-			var body = h( 'div', { class: 'fsbo-news-list', id: 'fsbo-news-' + def.scope } );
-			if ( stories.length ) {
-				stories.forEach( function ( item ) {
-					body.appendChild( newsStory( item ) );
+				// Up to five for each followed city; a story about two of them shows once.
+				var mine = storyCities( item ).filter( function ( name ) {
+					perCity[ name ] = ( perCity[ name ] || 0 ) + 1;
+					return perCity[ name ] <= 5;
 				} );
-			} else if ( 'city' === def.scope && ! city ) {
-				body.appendChild( h( 'p', { class: 'fsbo-empty' }, 'Add your home\u2019s city to your listing to see news for it here.' ) );
-			} else {
+				return mine.length > 0;
+			} );
+			if ( ! isCity ) {
+				stories = stories.slice( 0, 5 );
+			}
+			var body = h( 'div', { class: 'fsbo-news-list', id: 'fsbo-news-' + def.scope } );
+			if ( isCity && canPick ) {
+				body.appendChild( newsCityPicker( followed ) );
+			}
+			stories.forEach( function ( item ) {
+				body.appendChild( newsStory( item, isCity && followed.length > 1 ? storyCities( item ) : null ) );
+			} );
+			if ( isCity ) {
+				var quiet = followed.filter( function ( name ) {
+					return ! perCity[ name ];
+				} );
+				if ( ! followed.length ) {
+					body.appendChild( h( 'p', { class: 'fsbo-empty' }, canPick ? 'Add a city to see its news here.' : 'Add your home\u2019s city to your listing to see news for it here.' ) );
+				} else if ( quiet.length ) {
+					body.appendChild( h( 'p', { class: 'fsbo-empty' }, 'No stories yet for ' + quiet.join( ', ' ) + '. They\u2019ll appear here as they\u2019re published.' ) );
+				}
+			} else if ( ! stories.length ) {
 				body.appendChild( h( 'p', { class: 'fsbo-empty' }, 'No ' + title + ' stories yet. They\u2019ll appear here as they\u2019re published.' ) );
 			}
-			// Empty sections start folded; the seller's own toggles are remembered.
-			var folded = isFolded( 'news', def.scope, ! stories.length );
+			// Empty sections start folded, except the one with the city picker; the seller's own toggles are remembered.
+			var folded = isFolded( 'news', def.scope, ! stories.length && ! ( isCity && canPick ) );
 			body.hidden = folded;
 			var band = h( 'div', { class: 'fsbo-paper-band' + ( folded ? ' fsbo-paper-folded' : '' ) }, [
 				h( 'span', { class: 'fsbo-paper-num fsbo-news-badge', 'aria-hidden': 'true' }, def.badge || ( 'state' === def.scope && cfg.area && cfg.area.state ? cfg.area.state : initials( title ) ) ),

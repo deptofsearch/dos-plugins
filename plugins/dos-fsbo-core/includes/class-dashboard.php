@@ -18,6 +18,11 @@ final class Dashboard {
 
 	const NEWS_PER_SCOPE = 5;
 
+	/** The cities a seller picked for the news page (a list of city names). No row: they never picked, so their listings' cities apply. */
+	const NEWS_CITIES_META = '_fsbo_news_cities';
+
+	const MAX_NEWS_CITIES = 10;
+
 	const STATE_NAMES = array(
 		'AL' => 'Alabama', 'AK' => 'Alaska', 'AZ' => 'Arizona', 'AR' => 'Arkansas', 'CA' => 'California', 'CO' => 'Colorado',
 		'CT' => 'Connecticut', 'DE' => 'Delaware', 'DC' => 'District of Columbia', 'FL' => 'Florida', 'GA' => 'Georgia',
@@ -108,6 +113,8 @@ final class Dashboard {
 			'news'        => self::news(),
 			'newsScopes'  => self::news_scopes(),
 			'newsUrl'     => self::news_url(),
+			'newsCities'  => self::news_cities( $user->ID ),
+			'maxNewsCities' => self::MAX_NEWS_CITIES,
 			'scamGuideUrl' => self::scam_guide_url(),
 			'accountUrl'  => Lifecycle::page_url( 'account' ),
 			// The empty My listings card offers the value tool as a first step, when it is on.
@@ -287,6 +294,39 @@ final class Dashboard {
 			);
 		}
 		return $out;
+	}
+
+	/** The seller's picked news cities, or null when they never picked (an empty list means they removed them all). */
+	public static function news_cities( $user_id ) {
+		$saved = get_user_meta( (int) $user_id, self::NEWS_CITIES_META, true );
+		return is_array( $saved ) ? self::clean_news_cities( $saved ) : null;
+	}
+
+	/** Keep only the site's own cities, spelled its way, once each, up to the limit. */
+	private static function clean_news_cities( array $names ) {
+		$known = array();
+		foreach ( self::city_names() as $name ) {
+			$known[ strtolower( $name ) ] = $name;
+		}
+		$out = array();
+		foreach ( $names as $name ) {
+			$key = is_string( $name ) ? strtolower( trim( $name ) ) : '';
+			if ( isset( $known[ $key ] ) ) {
+				$out[ $key ] = $known[ $key ];
+			}
+		}
+		return array_slice( array_values( $out ), 0, self::MAX_NEWS_CITIES );
+	}
+
+	/** POST my/news-cities { cities: [names] }: replaces the caller's own list. */
+	public static function rest_news_cities( \WP_REST_Request $request ) {
+		$params = $request->get_json_params();
+		if ( ! is_array( $params ) || ! isset( $params['cities'] ) || ! is_array( $params['cities'] ) ) {
+			return new \WP_Error( 'fsbo_bad_cities', __( 'Send a list of cities.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
+		}
+		$cities = self::clean_news_cities( $params['cities'] );
+		update_user_meta( get_current_user_id(), self::NEWS_CITIES_META, $cities );
+		return rest_ensure_response( array( 'cities' => $cities ) );
 	}
 
 	/** Names of the site's city terms, A to Z, for the City dropdown. Empty means a free-text box. */

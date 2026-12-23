@@ -4614,6 +4614,46 @@ label.fsbo-paper-title {
 	margin: 0.5em 0;
 }
 
+/* The city section's picker: a chip per followed city, then a dropdown to add one. */
+.fsbo-news-cities {
+	padding: 0.6em 0 0.8em;
+	border-bottom: 1px dashed var(--fsbo-d-line, rgba(0, 0, 0, 0.15));
+}
+
+.fsbo-dashboard .fsbo-news-cities .fsbo-chips {
+	margin: 0 0 0.8em;
+}
+
+.fsbo-news-x {
+	margin-left: 0.45em;
+	font-size: 1.15em;
+	line-height: 1;
+}
+
+.fsbo-news-add {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	align-items: center;
+}
+
+.fsbo-news-add label {
+	font-weight: 600;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-news-add select {
+	flex: 0 1 16em;
+	width: auto;
+	min-width: 0;
+	min-height: 36px;
+	margin: 0;
+	padding: 0.3em 0.5em;
+}
+
+:is(#content, html) .fsbo-dashboard .fsbo-news-add .fsbo-button {
+	margin: 0;
+}
+
 /* Pros: Not yet / Booked / Done. */
 .fsbo-paper-head {
 	display: flex;
@@ -4714,6 +4754,7 @@ label.fsbo-paper-title {
 
 	.fsbo-paper-chevron,
 	.fsbo-paper-foldall,
+	.fsbo-news-cities,
 	.fsbo-paper-states button:not([aria-pressed="true"]) {
 		display: none;
 	}

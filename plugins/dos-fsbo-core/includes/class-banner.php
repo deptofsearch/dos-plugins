@@ -37,7 +37,7 @@ final class Banner {
 		if ( isset( $_GET['fsbo_alert'] ) ) {
 			return false;
 		}
-		foreach ( array( 'dashboard', 'account', 'thread', 'home_value' ) as $key ) {
+		foreach ( array( 'dashboard', 'account', 'thread', 'home_value', 'quiz' ) as $key ) {
 			$id = (int) get_option( 'fsbo_page_' . $key );
 			if ( $id && is_page( $id ) ) {
 				return false;

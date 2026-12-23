@@ -2,6 +2,19 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.44.0
+
+- **New seller quiz, "Can I Do This Myself?"** `[fsbo_seller_quiz]` asks 11 questions, one at a time, and
+  shows one of four results with a prep list matched to the answers. No email is needed to see it.
+- **The list can be emailed.** The email form under the result is optional, with a separate, unticked box
+  for occasional selling tips. The plugin doesn't send any tips itself; it records who agreed, and each
+  such email carries an unsubscribe link.
+- **Listings, Quiz leads** shows who asked for their result, what they need help with and whether they
+  agreed to tips. Only the scored answers are kept: which legal situation someone ticked never leaves
+  their browser. The privacy export and erase tools cover this list. Database version 9.
+- **The page is created as a draft** on update, so nothing is public until an editor publishes it. The
+  guides the results link to are under Settings, FSBO, Seller quiz.
+
 ## 0.43.1
 
 - **The market-check email goes three times:** at day 30, day 45 and day 60 (the nudge days setting,

@@ -1,0 +1,225 @@
+/* The "Can I do this myself?" seller quiz. Buttons and notices come from listings.css. A market can set
+   --fsbo-accent and --fsbo-cta. Themes style bare fieldsets, legends, labels and headings, hence the :is(). */
+
+.fsbo-quiz {
+	--fsbo-q-accent: var(--fsbo-accent, #1f3a5f);
+	--fsbo-q-line: #d5dce5;
+	max-width: 42rem;
+	margin: 1.5em auto;
+	padding: clamp(1.1rem, 4vw, 2rem);
+	border: 1px solid var(--fsbo-q-line);
+	border-radius: 12px;
+	background: #fff;
+	color: #1b2433;
+	scroll-margin-top: 90px;
+}
+
+.fsbo-quiz [hidden] {
+	display: none !important;
+}
+
+.fsbo-quiz-progress {
+	margin: 0 0 1.4em;
+	font-size: 0.9em;
+	color: #56606d;
+}
+
+.fsbo-quiz-progress progress {
+	display: block;
+	width: 100%;
+	height: 8px;
+	margin-top: 0.5em;
+	border: 0;
+	border-radius: 99px;
+	overflow: hidden;
+	background: #e6ebf1;
+	appearance: none;
+}
+
+.fsbo-quiz-progress progress::-webkit-progress-bar {
+	background: #e6ebf1;
+}
+
+.fsbo-quiz-progress progress::-webkit-progress-value {
+	border-radius: 99px;
+	background: var(--fsbo-q-accent);
+	transition: width 0.2s;
+}
+
+.fsbo-quiz-progress progress::-moz-progress-bar {
+	border-radius: 99px;
+	background: var(--fsbo-q-accent);
+}
+
+:is(#content, html) .fsbo-quiz fieldset {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+:is(#content, html) .fsbo-quiz legend {
+	display: block;
+	width: 100%;
+	margin: 0 0 0.8em;
+	padding: 0;
+	border: 0;
+	font-size: 1.35em;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.fsbo-quiz legend:focus,
+.fsbo-quiz h2:focus {
+	outline: none;
+}
+
+:is(#content, html) .fsbo-quiz .fsbo-quiz-choice {
+	display: flex;
+	align-items: center;
+	gap: 0.75em;
+	margin: 0 0 0.6em;
+	padding: 0.85em 1em;
+	border: 1px solid var(--fsbo-q-line);
+	border-radius: 8px;
+	background: #fff;
+	font-weight: 400;
+	line-height: 1.35;
+	cursor: pointer;
+}
+
+.fsbo-quiz .fsbo-quiz-choice:hover {
+	border-color: var(--fsbo-q-accent);
+}
+
+:is(#content, html) .fsbo-quiz .fsbo-quiz-choice:has(input:checked) {
+	border-color: var(--fsbo-q-accent);
+	background: color-mix(in srgb, var(--fsbo-q-accent) 8%, #fff);
+}
+
+.fsbo-quiz .fsbo-quiz-choice:has(input:focus-visible) {
+	outline: 2px solid var(--fsbo-q-accent);
+	outline-offset: 2px;
+}
+
+:is(#content, html) .fsbo-quiz .fsbo-quiz-choice input {
+	flex: none;
+	width: 1.15em;
+	height: 1.15em;
+	margin: 0;
+	accent-color: var(--fsbo-q-accent);
+}
+
+.fsbo-quiz-error {
+	min-height: 1.5em;
+	margin: 0.4em 0;
+	color: #a32020;
+}
+
+.fsbo-quiz-nav {
+	display: flex;
+	flex-direction: row-reverse;
+	justify-content: space-between;
+	gap: 0.75em;
+}
+
+.fsbo-quiz-nav .fsbo-button {
+	margin: 0;
+}
+
+:is(#content, html) .fsbo-quiz .fsbo-button-primary,
+:is(#content, html) .fsbo-quiz .fsbo-button-primary:hover,
+:is(#content, html) .fsbo-quiz .fsbo-button-primary:focus,
+:is(#content, html) .fsbo-quiz .fsbo-button-primary:visited {
+	color: #fff;
+	text-decoration: none;
+}
+
+.fsbo-quiz-kicker {
+	margin: 0 0 0.2em;
+	font-size: 0.8em;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #56606d;
+}
+
+:is(#content, html) .fsbo-quiz h2 {
+	margin: 0 0 0.5em;
+	font-size: 1.7em;
+	line-height: 1.2;
+}
+
+:is(#content, html) .fsbo-quiz h3 {
+	margin: 0 0 0.6em;
+	font-size: 1.2em;
+	line-height: 1.3;
+}
+
+.fsbo-quiz-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em 1.2em;
+	margin: 1.2em 0;
+}
+
+.fsbo-quiz-actions .fsbo-button {
+	margin: 0;
+}
+
+.fsbo-quiz-tips {
+	margin: 1.6em 0;
+}
+
+:is(#content, html) .fsbo-quiz-tips ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+:is(#content, html) .fsbo-quiz-tips li {
+	margin: 0;
+	padding: 0.75em 0;
+	border-top: 1px solid var(--fsbo-q-line);
+}
+
+.fsbo-quiz-email {
+	position: relative;
+	margin: 1.6em 0 1.2em;
+	padding: 1.2em;
+	border-radius: 10px;
+	background: #f3f7fb;
+}
+
+.fsbo-quiz-email p {
+	margin: 0 0 0.8em;
+}
+
+.fsbo-quiz-email label[for] {
+	display: block;
+	margin-bottom: 0.3em;
+	font-weight: 700;
+}
+
+:is(#content, html) .fsbo-quiz-email input[type="email"] {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 24rem;
+	padding: 0.65em 0.8em;
+	border: 1px solid #9aa6b5;
+	border-radius: 6px;
+	background: #fff;
+	color: inherit;
+	font: inherit;
+}
+
+.fsbo-quiz-email .fsbo-form-status {
+	margin: 0;
+}
+
+.fsbo-quiz-small {
+	margin: 0;
+	font-size: 0.85em;
+	color: #56606d;
+}

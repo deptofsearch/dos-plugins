@@ -2,6 +2,19 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.45.0
+
+- **Seven more seller quizzes**, each a public page that needs no account: Should I Sell Now or Wait?, Is My
+  Asking Price Realistic?, Is My Home Ready to List?, Is This Buyer Serious?, How Strong Is This Offer?,
+  Which Disclosures Might I Need? and Am I on Track to Close? `[fsbo_quiz name="price"]` shows one; the names
+  are timing, price, ready, buyer, offer, disclosures and closing. The pages are created as drafts.
+- **The last two describe California law and contract dates**, so they are offered only where the service
+  area is California.
+- **A result can lead to the next quiz** once that quiz's page is published.
+- **Quiz leads** keeps one row per person and quiz and shows which quiz it was. For the disclosures and
+  closing quizzes only the result is kept, not the answers. Unsubscribing covers every quiz. Database
+  version 10.
+
 ## 0.44.0
 
 - **New seller quiz, "Can I Do This Myself?"** `[fsbo_seller_quiz]` asks 11 questions, one at a time, and

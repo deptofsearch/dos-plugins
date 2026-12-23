@@ -1,21 +1,43 @@
-/* The "Can I do this myself?" seller quiz. The questions, results and tips are already in the page
-   (class-quiz.php); this steps through them, scores the answers and posts the email form.
-   FSBOQuiz.score() mirrors Quiz::score() in PHP and is pure, so tests can run both. */
+/* The seller quizzes. The questions, results and tips are already in the page (class-quiz.php); this steps
+   through them, scores the answers and posts the email form. FSBOQuiz.score() mirrors Quiz::score() in PHP
+   and is pure, so tests can run both. */
 ( function ( root ) {
 	'use strict';
 
-	/* points: ten numbers, 0 to 2, in question order. legal: whether a legal situation applies. */
-	function score( points, legal ) {
-		var total = points.reduce( function ( sum, n ) { return sum + n; }, 0 );
-		var result = legal ? 'd' : ( total >= 15 ? 'a' : ( total >= 8 ? 'b' : 'c' ) );
-		function worth( n ) {
-			return points.map( function ( p, i ) { return p === n ? i + 1 : 0; } ).filter( Boolean );
+	/* rules: the quiz's data-rules. answers: the choice made for each question, from 0. flag: a ticked box is a
+	   warning. cap: a ticked box keeps the result from being a. */
+	function score( rules, answers, flag, cap ) {
+		var total = 0;
+		var groups = { list: [] };
+		var result = 'a';
+		function matches( all ) {
+			return all.every( function ( one ) { return one[ 1 ].indexOf( answers[ one[ 0 ] - 1 ] ) >= 0; } );
 		}
-		var tips = worth( 0 );
-		if ( ! tips.length && 'b' === result ) {
-			tips = worth( 1 );
+		if ( 'score' === rules.mode ) {
+			var low = [ [], [], [] ];
+			answers.forEach( function ( answer, i ) {
+				total += 2 - answer;
+				low[ 2 - answer ].push( i + 1 );
+			} );
+			result = total >= rules.a && ! cap ? 'a' : ( total >= rules.b ? 'b' : 'c' );
+			groups.list = ! low[ 0 ].length && 'b' === result && ! flag ? low[ 1 ] : low[ 0 ];
+		} else if ( 'list' === rules.mode ) {
+			rules.when.forEach( function ( item ) {
+				if ( matches( item[ 1 ] ) ) {
+					groups.list.push( item[ 0 ] );
+				}
+			} );
+			flag = flag || rules.flags.some( function ( one ) { return matches( [ one ] ); } );
+		} else {
+			groups = { over: [], now: [], later: [] };
+			rules.due.forEach( function ( item ) {
+				if ( 1 === answers[ item[ 0 ] - 1 ] ) {
+					groups[ item[ 1 ] < answers[ 0 ] ? 'over' : ( item[ 1 ] === answers[ 0 ] ? 'now' : 'later' ) ].push( item[ 0 ] );
+				}
+			} );
+			result = groups.over.length > 2 ? 'c' : ( groups.over.length ? 'b' : 'a' );
 		}
-		return { score: total, result: result, tips: tips };
+		return { score: total, result: flag ? 'd' : result, groups: groups };
 	}
 
 	function each( list, fn ) {
@@ -33,7 +55,8 @@
 		var error = part( 'error' );
 		var email = part( 'email' );
 		var status = part( 'status' );
-		var boxes = steps[ steps.length - 1 ].querySelectorAll( 'input' );
+		var rules = JSON.parse( box.getAttribute( 'data-rules' ) );
+		var boxes = steps[ steps.length - 1 ].querySelectorAll( 'input[type="checkbox"]' );
 		var at = 0;
 		var answers = null;
 
@@ -55,11 +78,14 @@
 		}
 
 		function finish() {
-			var points = Array.prototype.slice.call( steps, 0, -1 ).map( function ( step ) {
-				return Number( step.querySelector( 'input:checked' ).value );
+			var chosen = Array.prototype.map.call( box.querySelectorAll( '[data-quiz="step"] input[type="radio"]:checked' ), function ( input ) {
+				return Number( input.value );
 			} );
-			answers = { answers: points, legal: ticked( 'legal' ), buyer: ticked( 'buyer' ) };
-			var out = score( points, answers.legal );
+			var extra = Array.prototype.filter.call( boxes, function ( input ) {
+				return input.checked && input.hasAttribute( 'data-box' );
+			} ).map( function ( input ) { return Number( input.getAttribute( 'data-box' ) ); } );
+			answers = { quiz: box.getAttribute( 'data-fsbo-quiz' ), answers: chosen, boxes: extra, flag: ticked( 'flag' ), buyer: ticked( 'buyer' ) };
+			var out = score( rules, chosen, answers.flag, ticked( 'cap' ) );
 			var title;
 			each( box.querySelectorAll( '[data-result]' ), function ( section ) {
 				section.hidden = section.getAttribute( 'data-result' ) !== out.result;
@@ -67,10 +93,14 @@
 					title = section.querySelector( 'h2' );
 				}
 			} );
-			each( box.querySelectorAll( '[data-tip]' ), function ( tip ) {
-				tip.hidden = out.tips.indexOf( Number( tip.getAttribute( 'data-tip' ) ) ) < 0;
+			each( box.querySelectorAll( '[data-group]' ), function ( group ) {
+				var name = group.getAttribute( 'data-group' );
+				var ids = ( out.groups[ name ] || [] ).concat( 'list' === name ? extra.map( function ( i ) { return 'box' + i; } ) : [] ).map( String );
+				each( group.querySelectorAll( '[data-item]' ), function ( item ) {
+					item.hidden = ids.indexOf( item.getAttribute( 'data-item' ) ) < 0;
+				} );
+				group.hidden = ! ids.length;
 			} );
-			part( 'tips' ).hidden = ! out.tips.length;
 			if ( part( 'buyer' ) ) {
 				part( 'buyer' ).hidden = ! answers.buyer;
 			}
@@ -82,7 +112,7 @@
 
 		function advance() {
 			if ( ! steps[ at ].querySelector( 'input:checked' ) ) {
-				error.textContent = at === steps.length - 1 ? 'Check at least one box. If nothing fits, check "None of these."' : 'Choose an answer to go on.';
+				error.textContent = boxes.length && at === steps.length - 1 ? 'Check at least one box. If nothing fits, check "None of these."' : 'Choose an answer to go on.';
 				return;
 			}
 			if ( at === steps.length - 1 ) {
@@ -138,9 +168,11 @@
 			box.scrollIntoView( { block: 'start' } );
 		} );
 
-		part( 'to-email' ).addEventListener( 'click', function () {
-			email.scrollIntoView( { block: 'center' } );
-			email.elements.email.focus( { preventScroll: true } );
+		each( box.querySelectorAll( '[data-quiz="to-email"]' ), function ( button ) {
+			button.addEventListener( 'click', function () {
+				email.scrollIntoView( { block: 'center' } );
+				email.elements.email.focus( { preventScroll: true } );
+			} );
 		} );
 
 		function say( kind, text ) {
@@ -151,8 +183,9 @@
 		email.addEventListener( 'submit', function ( event ) {
 			event.preventDefault();
 			var button = email.querySelector( 'button[type="submit"]' );
-			var data = { answers: answers.answers, legal: answers.legal, buyer: answers.buyer };
+			var data = {};
 			new FormData( email ).forEach( function ( value, key ) { data[ key ] = value; } );
+			Object.keys( answers ).forEach( function ( key ) { data[ key ] = answers[ key ]; } );
 			data.tips = email.elements.tips.checked;
 			if ( ! String( data.email ).trim() || ! email.elements.email.checkValidity() ) {
 				say( 'error', 'Enter a valid email address.' );

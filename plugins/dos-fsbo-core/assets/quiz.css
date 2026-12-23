@@ -1,4 +1,4 @@
-/* The "Can I do this myself?" seller quiz. Buttons and notices come from listings.css. A market can set
+/* The seller quizzes. Buttons and notices come from listings.css. A market can set
    --fsbo-accent and --fsbo-cta. Themes style bare fieldsets, legends, labels and headings, hence the :is(). */
 
 .fsbo-quiz {

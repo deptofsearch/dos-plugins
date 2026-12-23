@@ -1,15 +1,18 @@
 <?php
 /**
- * The "Can I do this myself?" quiz for sellers: [fsbo_seller_quiz] and POST fsbo/v1/quiz/email.
+ * The seller quizzes: [fsbo_quiz name="price"], [fsbo_seller_quiz] and POST fsbo/v1/quiz/email.
+ *
+ * The questions, results and tips are in class-quiz-library.php; this file shows them, scores them and emails
+ * the list. Every quiz is a public page: no account, and nothing from it depends on the dashboard.
  *
  * The result shows in the browser as soon as the last question is answered; nothing is sent or stored for it.
- * Only when the visitor asks for the list by email does anything reach the site: the email address, the ten
- * scored answers, whether they already have a buyer and whether the result is "talk to an attorney". Which
- * of the legal situations they ticked is never sent, because the list doesn't need it.
+ * Only when the visitor asks for the list by email does anything reach the site: the email address, the
+ * answers, and which ticked boxes have a tip. A ticked box without a tip is sent only as "a warning applies" or
+ * "already has a buyer". What is kept: the result, and for a point-scored quiz its answers.
  *
  * The scoring is written twice, here for the email and in assets/quiz.js for the page; tests/test-fsbo-quiz.php
- * runs both on the same answers. All the wording lives here. Nothing names a market: guide pages are found by
- * their usual address or set under Settings.
+ * runs both on the same answers. Nothing names a market: guide pages are found by their usual address or set
+ * under Settings.
  *
  * @package FSBO
  */
@@ -22,9 +25,10 @@ final class Quiz {
 
 	const LINKS_OPTION = 'fsbo_quiz_links';
 	const PAGE_SLUG    = 'fsbo-quiz-leads';
-	const SCORED       = 10;
+	/** Emails a day to one address: for one quiz, and for all of them together. */
 	const EMAIL_LIMIT  = 3;
-	const IP_LIMIT     = 8;
+	const EMAIL_TOTAL  = 10;
+	const IP_LIMIT     = 12;
 
 	/** Where each guide usually lives. A link set under Settings wins; without either, the words show unlinked. */
 	const DEFAULT_PATHS = array(
@@ -40,6 +44,7 @@ final class Quiz {
 	private static $count = 0;
 
 	public static function hooks() {
+		add_shortcode( 'fsbo_quiz', array( __CLASS__, 'shortcode' ) );
 		add_shortcode( 'fsbo_seller_quiz', array( __CLASS__, 'render' ) );
 		add_action( 'init', array( __CLASS__, 'register_assets' ) );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
@@ -57,61 +62,32 @@ final class Quiz {
 		wp_register_script( 'fsbo-quiz', plugins_url( 'assets/quiz.js', PLUGIN_FILE ), array(), VERSION, array( 'in_footer' => true ) );
 	}
 
-	/* ---------- Wording ---------- */
+	/* ---------- The quizzes ---------- */
 
-	/** The ten scored questions. Answers are worth 2, 1 and 0 points, in this order. */
-	public static function questions() {
-		return array(
-			1  => array( __( 'How much time can you give the sale each week?', 'dos-fsbo-core' ), array( __( 'Several hours, most weeks', 'dos-fsbo-core' ), __( 'A few hours, with some busy weeks', 'dos-fsbo-core' ), __( 'Very little', 'dos-fsbo-core' ) ) ),
-			2  => array( __( 'How did you arrive at your price?', 'dos-fsbo-core' ), array( __( 'I compared recent sold homes like mine', 'dos-fsbo-core' ), __( 'I have an online estimate', 'dos-fsbo-core' ), __( 'I have not worked it out', 'dos-fsbo-core' ) ) ),
-			3  => array( __( 'Can you show the home on short notice?', 'dos-fsbo-core' ), array( __( 'Yes, most evenings and weekends', 'dos-fsbo-core' ), __( 'Only at set times', 'dos-fsbo-core' ), __( 'Rarely', 'dos-fsbo-core' ) ) ),
-			4  => array( __( 'A buyer offers far less than you want. What do you do?', 'dos-fsbo-core' ), array( __( 'Stay calm and counter', 'dos-fsbo-core' ), __( 'Need a day and some advice', 'dos-fsbo-core' ), __( 'Dread it or take it personally', 'dos-fsbo-core' ) ) ),
-			5  => array( __( 'How are you with forms and deadlines?', 'dos-fsbo-core' ), array( __( 'I read everything and track dates', 'dos-fsbo-core' ), __( 'Fine with a checklist', 'dos-fsbo-core' ), __( 'I put them off', 'dos-fsbo-core' ) ) ),
-			6  => array( __( 'Is the home ready to be seen?', 'dos-fsbo-core' ), array( __( 'Clean, decluttered, small repairs done', 'dos-fsbo-core' ), __( 'Close, a few weekends left', 'dos-fsbo-core' ), __( 'It needs a lot of work', 'dos-fsbo-core' ) ) ),
-			7  => array( __( 'Do you have good photos?', 'dos-fsbo-core' ), array( __( 'Yes, bright and recent, every room', 'dos-fsbo-core' ), __( 'I can take them this week', 'dos-fsbo-core' ), __( 'No, and I am not sure how', 'dos-fsbo-core' ) ) ),
-			8  => array( __( 'When do you need to be sold?', 'dos-fsbo-core' ), array( __( 'My dates are flexible', 'dos-fsbo-core' ), __( 'Within about three to six months', 'dos-fsbo-core' ), __( 'As soon as possible', 'dos-fsbo-core' ) ) ),
-			9  => array( __( 'Do you know what you would keep after closing?', 'dos-fsbo-core' ), array( __( 'Yes, I have run the numbers', 'dos-fsbo-core' ), __( 'Roughly', 'dos-fsbo-core' ), __( 'No', 'dos-fsbo-core' ) ) ),
-			10 => array( __( 'Who will review the contract before you sign?', 'dos-fsbo-core' ), array( __( 'I have an attorney or agent lined up', 'dos-fsbo-core' ), __( 'I know I need one', 'dos-fsbo-core' ), __( 'I planned to do it alone', 'dos-fsbo-core' ) ) ),
+	/** @return array The quizzes this site can offer, by key. One about a state's law needs that service area. */
+	public static function available() {
+		$state = Fields::service_area()['state'];
+		return array_filter(
+			Quiz_Library::all(),
+			static function ( $quiz ) use ( $state ) {
+				return empty( $quiz['state'] ) || $quiz['state'] === $state;
+			}
 		);
 	}
 
-	/** Question 11: what kind of box each is => its label. */
-	private static function situations() {
-		return array(
-			array( 'legal', __( 'The home was inherited, or is in a trust or probate', 'dos-fsbo-core' ) ),
-			array( 'legal', __( 'The sale is part of a divorce or separation', 'dos-fsbo-core' ) ),
-			array( 'legal', __( 'A tenant lives there', 'dos-fsbo-core' ) ),
-			array( 'legal', __( 'There is a lien, a missed mortgage payment or a notice of default', 'dos-fsbo-core' ) ),
-			array( 'legal', __( 'Another owner has not agreed to sell', 'dos-fsbo-core' ) ),
-			array( 'buyer', __( 'I already have a buyer', 'dos-fsbo-core' ) ),
-			array( 'none', __( 'None of these', 'dos-fsbo-core' ) ),
-		);
+	/** The fsbo_page_ option suffix for a quiz. The first quiz keeps the plain name it was released with. */
+	public static function page_key( $key ) {
+		return 'myself' === $key ? 'quiz' : 'quiz_' . $key;
 	}
 
-	/** Result letter => title and text. */
-	public static function results() {
-		return array(
-			'a' => array( __( 'You Are Ready to Start', 'dos-fsbo-core' ), __( 'You have the time, the numbers and the patience for this. Your next job is a listing that answers buyers\' questions before they ask. Have your disclosures started and your contract reviewer chosen before the first offer comes in.', 'dos-fsbo-core' ) ),
-			'b' => array( __( 'You Can Do This With Some Help', 'dos-fsbo-core' ), __( 'You can handle most of this sale yourself. The tips below show the parts to plan for or hand off. You can hire help for one task, such as a contract review, and keep the rest.', 'dos-fsbo-core' ) ),
-			'c' => array( __( 'Get Set Up Before You List', 'dos-fsbo-core' ), __( 'Listing today would put you under pressure. A few weeks of preparation will help more than an early start. Work through the tips below, then take the quiz again. If your time is short and will stay short, compare what a full service agent would take off your plate.', 'dos-fsbo-core' ) ),
-			'd' => array( __( 'Talk to an Attorney First', 'dos-fsbo-core' ), __( 'Your answers point to something that can affect who may sign, when you can sell or what you must tell a buyer. You may still be able to sell on your own. Get legal advice before you list or sign anything.', 'dos-fsbo-core' ) ),
-		);
-	}
-
-	/** Question number => heading and text. {name} is a link from link_labels(). */
-	public static function tips() {
-		return array(
-			1  => array( __( 'Time', 'dos-fsbo-core' ), __( 'Line up one person who can cover calls and showings when you cannot.', 'dos-fsbo-core' ) ),
-			2  => array( __( 'Price', 'dos-fsbo-core' ), __( 'Start with {price} and the {value}. Both are starting points, not appraisals.', 'dos-fsbo-core' ) ),
-			3  => array( __( 'Showings', 'dos-fsbo-core' ), __( 'Pick two fixed windows a week and put them in your listing.', 'dos-fsbo-core' ) ),
-			4  => array( __( 'Negotiating', 'dos-fsbo-core' ), __( 'Write down your lowest price and your repair limit now, while nobody is waiting for an answer.', 'dos-fsbo-core' ) ),
-			5  => array( __( 'Paperwork', 'dos-fsbo-core' ), __( 'Work from the {paperwork} and put each deadline on your calendar the day you learn it.', 'dos-fsbo-core' ) ),
-			6  => array( __( 'Condition', 'dos-fsbo-core' ), __( 'Fix what is broken and clean what is dirty before you think about upgrades.', 'dos-fsbo-core' ) ),
-			7  => array( __( 'Photos', 'dos-fsbo-core' ), __( 'Shoot in daylight with the lights on and the counters clear, or price a photographer.', 'dos-fsbo-core' ) ),
-			8  => array( __( 'Speed', 'dos-fsbo-core' ), __( 'A tight deadline weakens your position. Get your price, photos and disclosures done before you list.', 'dos-fsbo-core' ) ),
-			9  => array( __( 'Net proceeds', 'dos-fsbo-core' ), __( 'Run your price through the calculator on {resources}.', 'dos-fsbo-core' ) ),
-			10 => array( __( 'Contract review', 'dos-fsbo-core' ), __( 'Choose your reviewer before you list. {attorney} explains how to find one.', 'dos-fsbo-core' ) ),
-		);
+	/** @return array Page option suffix => title, slug and content, for Lifecycle::pages(). */
+	public static function pages() {
+		$out = array();
+		foreach ( self::available() as $key => $quiz ) {
+			$code = 'myself' === $key ? '[fsbo_seller_quiz]' : '[fsbo_quiz name="' . $key . '"]';
+			$out[ self::page_key( $key ) ] = array( $quiz['title'], $quiz['slug'], '<p>' . $quiz['intro'] . "</p>\n\n" . $code );
+		}
+		return $out;
 	}
 
 	private static function link_labels() {
@@ -124,22 +100,8 @@ final class Quiz {
 		);
 	}
 
-	private static function small_print() {
-		return __( 'This quiz is general information. It is not legal, tax or real estate advice, and it does not predict whether or when your home will sell.', 'dos-fsbo-core' );
-	}
-
 	private static function buyer_text() {
 		return __( 'Already have a buyer? Here is what to do next', 'dos-fsbo-core' );
-	}
-
-	/** The words above the quiz on the page this plugin creates. The page can be edited freely afterward. */
-	public static function page_content() {
-		$state = Fields::service_area()['state'];
-		$legal = isset( Dashboard::STATE_NAMES[ $state ] )
-			/* translators: %s: state name. */
-			? sprintf( __( 'Selling your own home is legal in %s, and plenty of owners do it well.', 'dos-fsbo-core' ), Dashboard::STATE_NAMES[ $state ] )
-			: __( 'Selling your own home is legal, and plenty of owners do it well.', 'dos-fsbo-core' );
-		return '<p>' . $legal . ' ' . __( 'It also takes time, some paperwork and a few firm conversations. Answer 11 quick questions to see which parts you are ready for and which parts need a plan. It takes about two minutes, and you see your result right away.', 'dos-fsbo-core' ) . "</p>\n\n[fsbo_seller_quiz]";
 	}
 
 	/* ---------- Links ---------- */
@@ -159,6 +121,10 @@ final class Quiz {
 		}
 		$out['value']   = Value::enabled() ? Lifecycle::page_url( 'home_value' ) : '';
 		$out['account'] = Lifecycle::page_url( 'account' );
+		foreach ( array_keys( self::available() ) as $key ) {
+			$id = (int) get_option( 'fsbo_page_' . self::page_key( $key ) );
+			$out[ 'quiz_' . $key ] = $id && 'publish' === get_post_status( $id ) ? (string) get_permalink( $id ) : '';
+		}
 		return $out;
 	}
 
@@ -202,69 +168,173 @@ final class Quiz {
 		return $text;
 	}
 
+	/** Action name => its words and the link it uses. 'email' is a button on the page only, so it isn't here. */
+	private static function action_list() {
+		$out = array(
+			'list'      => array( __( 'Create Your Free Listing', 'dos-fsbo-core' ), 'account' ),
+			'value'     => array( __( 'See What Homes Like Yours Sell For', 'dos-fsbo-core' ), 'value' ),
+			'attorney'  => array( __( 'How to Find an Attorney', 'dos-fsbo-core' ), 'attorney' ),
+			'resources' => array( __( 'Browse Seller Resources', 'dos-fsbo-core' ), 'resources' ),
+			'options'   => array( __( 'Compare your options for help', 'dos-fsbo-core' ), 'options' ),
+			'price'     => array( __( 'Read how to price your home', 'dos-fsbo-core' ), 'price' ),
+			'paperwork' => array( __( 'See the paperwork checklist', 'dos-fsbo-core' ), 'paperwork' ),
+		);
+		foreach ( self::available() as $key => $quiz ) {
+			/* translators: %s: quiz title. */
+			$out[ 'quiz_' . $key ] = array( sprintf( __( 'Next quiz: %s', 'dos-fsbo-core' ), $quiz['title'] ), 'quiz_' . $key );
+		}
+		return $out;
+	}
+
 	/**
-	 * What to press under a result: the button, then the quiet text link. An entry without a page is left out.
+	 * What to press under a result: the button (the first choice that has a page), then the quiet text link.
 	 *
-	 * @return array[] array( label, URL ).
+	 * @param array $result One of a quiz's results.
+	 * @return array 'button' and 'link', each array( label, URL ) and left out when it has no page.
 	 */
-	private static function actions( $result, array $links ) {
-		$list    = array( __( 'Create Your Free Listing', 'dos-fsbo-core' ), $links['account'] );
-		$compare = array( __( 'Compare your options for help', 'dos-fsbo-core' ), $links['options'] );
-		$all     = array(
-			'a' => array( 'button' => $list ),
-			'b' => array( 'button' => $list, 'link' => $compare ),
-			// Its button opens the email form, so it exists on the page only.
-			'c' => array( 'link' => $compare ),
-			'd' => array( 'button' => array( __( 'How to Find an Attorney', 'dos-fsbo-core' ), $links['attorney'] ) ),
-		);
-		return array_filter(
-			$all[ $result ],
-			static function ( $action ) {
-				return '' !== $action[1];
+	private static function actions( array $result, array $links ) {
+		$all = self::action_list();
+		$out = array();
+		foreach ( $result[2] as $name ) {
+			if ( isset( $all[ $name ] ) && ! empty( $links[ $all[ $name ][1] ] ) ) {
+				$out['button'] = array( $all[ $name ][0], $links[ $all[ $name ][1] ] );
+				break;
 			}
-		);
+		}
+		$name = isset( $result[3] ) ? $result[3] : '';
+		if ( isset( $all[ $name ] ) && ! empty( $links[ $all[ $name ][1] ] ) && ( ! isset( $out['button'] ) || $out['button'][1] !== $links[ $all[ $name ][1] ] ) ) {
+			$out['link'] = array( $all[ $name ][0], $links[ $all[ $name ][1] ] );
+		}
+		return $out;
 	}
 
 	/* ---------- Scoring (the same rules as assets/quiz.js) ---------- */
 
+	/** The part of a quiz the scoring needs, as the page carries it. */
+	public static function rules( array $quiz ) {
+		$rules = array( 'mode' => $quiz['mode'] );
+		if ( 'score' === $quiz['mode'] ) {
+			$rules += array( 'a' => $quiz['a'], 'b' => $quiz['b'] );
+		} elseif ( 'list' === $quiz['mode'] ) {
+			$rules += array( 'when' => array(), 'flags' => $quiz['flags'] );
+			// Pairs, not a map, so the order survives in both languages.
+			foreach ( $quiz['when'] as $item => $all ) {
+				$rules['when'][] = array( $item, $all );
+			}
+		} else {
+			$rules['due'] = array();
+			foreach ( $quiz['items'] as $n => $item ) {
+				$rules['due'][] = array( $n, $item[2] );
+			}
+		}
+		return $rules;
+	}
+
+	/** Whether every array( question, answers that count ) holds. */
+	private static function matches( array $all, array $answers ) {
+		foreach ( $all as $one ) {
+			if ( ! in_array( $answers[ $one[0] - 1 ], $one[1], true ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	/**
-	 * @param int[] $points Question number (1 to 10) => 0, 1 or 2.
-	 * @param bool  $legal  Whether any of the five legal situations applies.
-	 * @return array score, result (a to d), tips (question numbers).
+	 * @param array $rules   rules()'s answer.
+	 * @param int[] $answers Which answer was chosen for each question, from 0, in order.
+	 * @param bool  $flag    Whether a ticked box is a warning.
+	 * @param bool  $cap     Whether a ticked box keeps the result from being a.
+	 * @return array score, result (a to d), groups (group name => item ids).
 	 */
-	public static function score( array $points, $legal ) {
-		$score  = array_sum( $points );
-		$result = $legal ? 'd' : ( $score >= 15 ? 'a' : ( $score >= 8 ? 'b' : 'c' ) );
-		$tips   = array_keys( $points, 0, true );
-		if ( ! $tips && 'b' === $result ) {
-			// This result points at "the tips below", so with no 0-point answer it shows the 1-point ones.
-			$tips = array_keys( $points, 1, true );
+	public static function score( array $rules, array $answers, $flag, $cap ) {
+		$score  = 0;
+		$groups = array( 'list' => array() );
+		if ( 'score' === $rules['mode'] ) {
+			$low = array( array(), array(), array() );
+			foreach ( $answers as $i => $answer ) {
+				$score             += 2 - $answer;
+				$low[ 2 - $answer ][] = $i + 1;
+			}
+			$result = $score >= $rules['a'] && ! $cap ? 'a' : ( $score >= $rules['b'] ? 'b' : 'c' );
+			// Result b points at the list, so with no 0-point answer it shows the 1-point ones.
+			$groups['list'] = ! $low[0] && 'b' === $result && ! $flag ? $low[1] : $low[0];
+		} elseif ( 'list' === $rules['mode'] ) {
+			$result = 'a';
+			foreach ( $rules['when'] as $item ) {
+				if ( self::matches( $item[1], $answers ) ) {
+					$groups['list'][] = $item[0];
+				}
+			}
+			foreach ( $rules['flags'] as $one ) {
+				$flag = $flag || self::matches( array( $one ), $answers );
+			}
+		} else {
+			$groups = array( 'over' => array(), 'now' => array(), 'later' => array() );
+			foreach ( $rules['due'] as $item ) {
+				if ( 1 === $answers[ $item[0] - 1 ] ) {
+					$groups[ $item[1] < $answers[0] ? 'over' : ( $item[1] === $answers[0] ? 'now' : 'later' ) ][] = $item[0];
+				}
+			}
+			$late   = count( $groups['over'] );
+			$result = $late > 2 ? 'c' : ( $late ? 'b' : 'a' );
 		}
 		return array(
 			'score'  => $score,
-			'result' => $result,
-			'tips'   => $tips,
+			'result' => $flag ? 'd' : $result,
+			'groups' => $groups,
 		);
 	}
 
-	/** The ten answers as sent, or null when one is missing or isn't 0, 1 or 2. */
-	private static function clean_points( $raw ) {
-		if ( ! is_array( $raw ) || count( $raw ) !== self::SCORED ) {
+	/** The answers as sent, or null when one is missing or isn't one of the choices. */
+	private static function clean_answers( array $quiz, $raw ) {
+		if ( ! is_array( $raw ) || count( $raw ) !== count( $quiz['questions'] ) ) {
 			return null;
 		}
 		$out = array();
 		foreach ( array_values( $raw ) as $i => $value ) {
-			if ( ! in_array( $value, array( 0, 1, 2 ), true ) ) {
+			if ( ! is_int( $value ) || ! isset( $quiz['questions'][ $i + 1 ][1][ $value ] ) ) {
 				return null;
 			}
-			$out[ $i + 1 ] = $value;
+			$out[] = $value;
+		}
+		return $out;
+	}
+
+	/** The ticked boxes that have a tip, as sent: box number => box. Anything else is dropped. */
+	private static function clean_boxes( array $quiz, $raw ) {
+		$out = array();
+		foreach ( isset( $quiz['boxes'] ) ? $quiz['boxes'][1] : array() as $i => $box ) {
+			if ( isset( $box[3] ) && is_array( $raw ) && in_array( $i, $raw, true ) ) {
+				$out[ $i ] = $box;
+			}
 		}
 		return $out;
 	}
 
 	/* ---------- The page ---------- */
 
+	/** [fsbo_quiz name="price"]: a name from Quiz_Library::all(). */
+	public static function shortcode( $atts ) {
+		$atts = shortcode_atts( array( 'name' => 'myself' ), $atts, 'fsbo_quiz' );
+		return self::show( sanitize_key( $atts['name'] ) );
+	}
+
 	public static function render() {
+		return self::show( 'myself' );
+	}
+
+	/** One <li>, hidden until quiz.js shows it. */
+	private static function item_html( $id, $heading, $text, array $links ) {
+		return '<li data-item="' . esc_attr( $id ) . '" hidden><strong>' . esc_html( $heading ) . '.</strong> ' . self::tip_html( $text, $links ) . '</li>';
+	}
+
+	private static function show( $key ) {
+		$all = self::available();
+		if ( ! isset( $all[ $key ] ) ) {
+			return current_user_can( 'edit_posts' ) ? '<p class="fsbo-notice fsbo-notice-error">' . esc_html__( 'Only editors see this: there is no quiz by that name, or it is about the law of a state other than this site\'s service area.', 'dos-fsbo-core' ) . '</p>' : '';
+		}
+		$quiz = $all[ $key ];
 		wp_enqueue_style( 'fsbo-quiz' );
 		wp_enqueue_script( 'fsbo-quiz' );
 		$id = 'fsbo-quiz-' . ( ++self::$count );
@@ -273,36 +343,39 @@ final class Quiz {
 			wp_add_inline_script( 'fsbo-quiz', 'window.fsboQuiz = ' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 		}
 		$links = self::links();
-		$total = self::SCORED + 1;
+		$boxes = isset( $quiz['boxes'] ) ? $quiz['boxes'] : null;
+		$total = count( $quiz['questions'] ) + ( $boxes ? 1 : 0 );
 
-		$html  = '<div class="fsbo-quiz" id="' . $id . '" data-fsbo-quiz>';
+		$html  = '<div class="fsbo-quiz" id="' . $id . '" data-fsbo-quiz="' . esc_attr( $key ) . '" data-rules="' . esc_attr( wp_json_encode( self::rules( $quiz ) ) ) . '">';
 		$html .= '<noscript><p class="fsbo-notice fsbo-notice-error">' . esc_html__( 'Turn on JavaScript to take the quiz.', 'dos-fsbo-core' ) . '</p></noscript>';
 
 		$html .= '<form class="fsbo-quiz-form" data-quiz="form" novalidate hidden>';
 		$html .= '<div class="fsbo-quiz-progress"><span data-quiz="count"></span><progress max="' . $total . '" value="1" aria-hidden="true" data-quiz="bar"></progress></div>';
-		foreach ( self::questions() as $n => $question ) {
+		foreach ( $quiz['questions'] as $n => $question ) {
 			$html .= '<fieldset data-quiz="step" hidden><legend tabindex="-1">' . esc_html( $question[0] ) . '</legend>';
 			foreach ( $question[1] as $i => $answer ) {
-				$html .= '<label class="fsbo-quiz-choice"><input type="radio" name="' . $id . '-q' . $n . '" value="' . ( 2 - $i ) . '"><span>' . esc_html( $answer ) . '</span></label>';
+				$html .= '<label class="fsbo-quiz-choice"><input type="radio" name="' . $id . '-q' . $n . '" value="' . (int) $i . '"><span>' . esc_html( $answer ) . '</span></label>';
 			}
 			$html .= '</fieldset>';
 		}
-		$html .= '<fieldset data-quiz="step" hidden><legend tabindex="-1">' . esc_html__( 'Do any of these apply? Check all that fit.', 'dos-fsbo-core' ) . '</legend>';
-		foreach ( self::situations() as $box ) {
-			$html .= '<label class="fsbo-quiz-choice"><input type="checkbox" value="' . $box[0] . '"><span>' . esc_html( $box[1] ) . '</span></label>';
+		if ( $boxes ) {
+			$html .= '<fieldset data-quiz="step" hidden><legend tabindex="-1">' . esc_html( $boxes[0] ) . '</legend>';
+			foreach ( $boxes[1] as $i => $box ) {
+				$html .= '<label class="fsbo-quiz-choice"><input type="checkbox" value="' . $box[0] . '"' . ( isset( $box[3] ) ? ' data-box="' . (int) $i . '"' : '' ) . '><span>' . esc_html( $box[1] ) . '</span></label>';
+			}
+			$html .= '</fieldset>';
 		}
-		$html .= '</fieldset>';
 		$html .= '<p class="fsbo-quiz-error" role="alert" data-quiz="error"></p>';
 		$html .= '<div class="fsbo-quiz-nav"><button type="button" class="fsbo-button fsbo-button-secondary" data-quiz="back">' . esc_html__( 'Back', 'dos-fsbo-core' ) . '</button>';
 		$html .= '<button type="submit" class="fsbo-button fsbo-button-primary" data-quiz="next" data-last="' . esc_attr__( 'See My Result', 'dos-fsbo-core' ) . '">' . esc_html__( 'Next', 'dos-fsbo-core' ) . '</button></div></form>';
 
 		$html .= '<div class="fsbo-quiz-result" data-quiz="result" hidden>';
-		foreach ( self::results() as $key => $result ) {
-			$html   .= '<section data-result="' . $key . '" hidden><p class="fsbo-quiz-kicker">' . esc_html__( 'Your result', 'dos-fsbo-core' ) . '</p><h2 tabindex="-1">' . esc_html( $result[0] ) . '</h2><p>' . esc_html( $result[1] ) . '</p>';
-			$actions = self::actions( $key, $links );
+		foreach ( $quiz['results'] as $letter => $result ) {
+			$html   .= '<section data-result="' . $letter . '" hidden><p class="fsbo-quiz-kicker">' . esc_html__( 'Your result', 'dos-fsbo-core' ) . '</p><h2 tabindex="-1">' . esc_html( $result[0] ) . '</h2><p>' . esc_html( $result[1] ) . '</p>';
+			$actions = self::actions( $result, $links );
 			$html   .= '<p class="fsbo-quiz-actions">';
-			if ( 'c' === $key ) {
-				$html .= '<button type="button" class="fsbo-button fsbo-button-primary" data-quiz="to-email">' . esc_html__( 'Email Me My Prep List', 'dos-fsbo-core' ) . '</button>';
+			if ( in_array( 'email', $result[2], true ) ) {
+				$html .= '<button type="button" class="fsbo-button fsbo-button-primary" data-quiz="to-email">' . esc_html__( 'Email Me My List', 'dos-fsbo-core' ) . '</button>';
 			}
 			if ( isset( $actions['button'] ) ) {
 				$html .= '<a class="fsbo-button fsbo-button-primary" href="' . esc_url( $actions['button'][1] ) . '">' . esc_html( $actions['button'][0] ) . '</a>';
@@ -315,14 +388,25 @@ final class Quiz {
 		if ( '' !== $links['buyer'] ) {
 			$html .= '<p class="fsbo-quiz-buyer" data-quiz="buyer" hidden><a href="' . esc_url( $links['buyer'] ) . '">' . esc_html( self::buyer_text() ) . '</a></p>';
 		}
-		$html .= '<div class="fsbo-quiz-tips" data-quiz="tips" hidden><h3>' . esc_html__( 'Your prep list', 'dos-fsbo-core' ) . '</h3><ul>';
-		foreach ( self::tips() as $n => $tip ) {
-			$html .= '<li data-tip="' . (int) $n . '" hidden><strong>' . esc_html( $tip[0] ) . '.</strong> ' . self::tip_html( $tip[1], $links ) . '</li>';
+		foreach ( self::group_titles( $quiz ) as $group => $title ) {
+			$html .= '<div class="fsbo-quiz-tips" data-group="' . esc_attr( $group ) . '" hidden><h3>' . esc_html( $title ) . '</h3><ul>';
+			if ( 'list' === $group && $boxes ) {
+				foreach ( $boxes[1] as $i => $box ) {
+					if ( isset( $box[3] ) ) {
+						$html .= self::item_html( 'box' . $i, $box[2], $box[3], $links );
+					}
+				}
+			}
+			if ( 'list' !== $group || 'stage' !== $quiz['mode'] ) {
+				foreach ( $quiz['items'] as $item => $tip ) {
+					$html .= self::item_html( $item, $tip[0], $tip[1], $links );
+				}
+			}
+			$html .= '</ul></div>';
 		}
-		$html .= '</ul></div>';
 
 		$html .= '<form class="fsbo-quiz-email" data-quiz="email" novalidate>' . Security::honeypot_field();
-		$html .= '<h3>' . esc_html__( 'Want your prep list by email?', 'dos-fsbo-core' ) . '</h3><p>' . esc_html__( 'We will send your result and the tips that match your answers.', 'dos-fsbo-core' ) . '</p>';
+		$html .= '<h3>' . esc_html( $quiz['email'] ) . '</h3><p>' . esc_html__( 'We will send your result and the list that matches your answers.', 'dos-fsbo-core' ) . '</p>';
 		$html .= '<div data-quiz="email-fields"><p><label for="' . $id . '-email">' . esc_html__( 'Email', 'dos-fsbo-core' ) . '</label><input id="' . $id . '-email" type="email" name="email" autocomplete="email" maxlength="190"></p>';
 		$html .= '<p class="fsbo-check"><label><input type="checkbox" name="tips" value="1"> ' . esc_html__( 'Also send me occasional selling tips. I can unsubscribe at any time.', 'dos-fsbo-core' ) . '</label></p>';
 		$html .= Security::turnstile_widget();
@@ -330,8 +414,13 @@ final class Quiz {
 		$html .= '<p class="fsbo-form-status" role="status" aria-live="polite" data-quiz="status"></p></form>';
 
 		$html .= '<p class="fsbo-quiz-again"><button type="button" class="fsbo-linkbutton" data-quiz="again">' . esc_html__( 'Take the quiz again', 'dos-fsbo-core' ) . '</button></p>';
-		$html .= '<p class="fsbo-quiz-small">' . esc_html( self::small_print() ) . '</p>';
+		$html .= '<p class="fsbo-quiz-small">' . esc_html( $quiz['small'] ) . '</p>';
 		return $html . '</div></div>';
+	}
+
+	/** Group name => heading, in the order shown. Tips from ticked boxes are always in 'list'. */
+	private static function group_titles( array $quiz ) {
+		return array( 'list' => $quiz['list'] ) + ( isset( $quiz['groups'] ) ? $quiz['groups'] : array() );
 	}
 
 	/* ---------- The email ---------- */
@@ -357,7 +446,7 @@ final class Quiz {
 		return rest_ensure_response( array( 'message' => __( 'Sent. Check your inbox, and your spam folder if it is not there in a few minutes.', 'dos-fsbo-core' ) ) );
 	}
 
-	/** POST quiz/email { email, tips, answers: [ten of 0|1|2], legal, buyer } */
+	/** POST quiz/email { quiz, email, tips, answers: [choice numbers], boxes: [box numbers with a tip], flag, buyer } */
 	public static function route_email( \WP_REST_Request $request ) {
 		if ( ! Value::origin_ok( $request ) ) {
 			return self::error( 'fsbo_origin', __( 'This request did not come from this site.', 'dos-fsbo-core' ), 403 );
@@ -371,8 +460,10 @@ final class Quiz {
 		if ( ! is_email( $email ) || strlen( $email ) > 190 ) {
 			return self::error( 'fsbo_bad_email', __( 'Enter a valid email address.', 'dos-fsbo-core' ), 400 );
 		}
-		$points = self::clean_points( $p['answers'] ?? null );
-		if ( null === $points ) {
+		$key     = isset( $p['quiz'] ) && is_string( $p['quiz'] ) ? $p['quiz'] : '';
+		$quiz    = self::available()[ $key ] ?? null;
+		$answers = $quiz ? self::clean_answers( $quiz, $p['answers'] ?? null ) : null;
+		if ( null === $answers ) {
 			return self::error( 'fsbo_bad_answers', __( 'Some answers are missing. Take the quiz again and retry.', 'dos-fsbo-core' ), 400 );
 		}
 		$token = isset( $p['cf-turnstile-response'] ) && is_string( $p['cf-turnstile-response'] ) ? $p['cf-turnstile-response'] : '';
@@ -383,16 +474,22 @@ final class Quiz {
 			return self::error( 'fsbo_rate', __( 'Too many emails from your connection. Please try again in an hour.', 'dos-fsbo-core' ), 429 );
 		}
 		// Per address too, so nobody can fill someone else's inbox.
-		if ( ! Security::hit( 'quiz_to:' . $email, self::EMAIL_LIMIT, DAY_IN_SECONDS ) ) {
-			return self::error( 'fsbo_rate', __( 'We already sent this address its list today. Check the spam folder, or try again tomorrow.', 'dos-fsbo-core' ), 429 );
+		if ( ! Security::hit( 'quiz_to:' . $key . ':' . $email, self::EMAIL_LIMIT, DAY_IN_SECONDS ) || ! Security::hit( 'quiz_to:' . $email, self::EMAIL_TOTAL, DAY_IN_SECONDS ) ) {
+			return self::error( 'fsbo_rate', __( 'We already emailed this address today. Check the spam folder, or try again tomorrow.', 'dos-fsbo-core' ), 429 );
 		}
 
-		$outcome = self::score( $points, true === ( $p['legal'] ?? false ) );
+		$boxes   = self::clean_boxes( $quiz, $p['boxes'] ?? null );
+		$kinds   = array_column( $boxes, 0 );
+		$flag    = true === ( $p['flag'] ?? false ) || in_array( 'flag', $kinds, true );
+		$outcome = self::score( self::rules( $quiz ), $answers, $flag, in_array( 'cap', $kinds, true ) );
+		if ( ! isset( $quiz['results'][ $outcome['result'] ] ) ) {
+			return self::error( 'fsbo_bad_answers', __( 'Some answers are missing. Take the quiz again and retry.', 'dos-fsbo-core' ), 400 );
+		}
 		$buyer   = true === ( $p['buyer'] ?? false );
 		$tips    = true === ( $p['tips'] ?? false );
-		$row     = self::save( $email, $points, $outcome, $buyer, $tips );
+		$row     = self::save( $email, $key, 'score' === $quiz['mode'] ? $answers : array(), $outcome, $buyer, $tips );
 		$off     = $row && $tips ? self::off_url( $row ) : '';
-		$mail    = self::mail( $outcome, $buyer, $off );
+		$mail    = self::mail( $quiz, $outcome, $boxes, $buyer, $off );
 		if ( ! Mailer::send_html( $email, $mail['subject'], $mail['html'], $mail['text'], '' !== $off ? Competition::off_headers( $off ) : array() ) ) {
 			return self::error( 'fsbo_mail', __( 'The email could not be sent. Please try again in a little while.', 'dos-fsbo-core' ), 502 );
 		}
@@ -400,25 +497,40 @@ final class Quiz {
 	}
 
 	/**
-	 * The prep list email.
+	 * The email with their list.
 	 *
+	 * @param array  $quiz    The quiz.
 	 * @param array  $outcome score()'s answer.
+	 * @param array  $boxes   clean_boxes()'s answer.
 	 * @param bool   $buyer   Whether they already have a buyer.
 	 * @param string $off     The link that stops selling tips, '' when they didn't ask for them.
 	 * @return array subject, html, text.
 	 */
-	public static function mail( array $outcome, $buyer, $off ) {
+	public static function mail( array $quiz, array $outcome, array $boxes, $buyer, $off ) {
 		$links   = self::links();
-		$result  = self::results()[ $outcome['result'] ];
-		$actions = self::actions( $outcome['result'], $links );
-		$all     = self::tips();
+		$result  = $quiz['results'][ $outcome['result'] ];
+		$actions = self::actions( $result, $links );
+		$lists   = array();
+		foreach ( self::group_titles( $quiz ) as $group => $title ) {
+			$items = array();
+			if ( 'list' === $group ) {
+				foreach ( $boxes as $box ) {
+					$items[] = array( $box[2], $box[3] );
+				}
+			}
+			foreach ( $outcome['groups'][ $group ] ?? array() as $item ) {
+				$items[] = $quiz['items'][ $item ];
+			}
+			if ( $items ) {
+				$lists[ $title ] = $items;
+			}
+		}
 		$site    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$home    = home_url( '/' );
 		$mailing = trim( (string) get_option( 'fsbo_mailing_address', '' ) );
 		$why     = __( 'You are getting this because this address was entered to receive a quiz result on our site.', 'dos-fsbo-core' );
 		/* translators: %s: result title. */
 		$subject = sprintf( __( 'Your quiz result: %s', 'dos-fsbo-core' ), $result[0] );
-		$list    = __( 'Your prep list', 'dos-fsbo-core' );
 		$stop    = __( 'Stop selling tips', 'dos-fsbo-core' );
 
 		$text = array( $result[0], '', $result[1], '' );
@@ -428,13 +540,13 @@ final class Quiz {
 		if ( $buyer && '' !== $links['buyer'] ) {
 			$text[] = self::buyer_text() . ': ' . $links['buyer'];
 		}
-		if ( $outcome['tips'] ) {
-			array_push( $text, '', $list );
-			foreach ( $outcome['tips'] as $n ) {
-				$text[] = '- ' . $all[ $n ][0] . '. ' . self::tip_text( $all[ $n ][1], $links );
+		foreach ( $lists as $title => $items ) {
+			array_push( $text, '', $title );
+			foreach ( $items as $item ) {
+				$text[] = '- ' . $item[0] . '. ' . self::tip_text( $item[1], $links );
 			}
 		}
-		array_push( $text, '', self::small_print(), '', $why );
+		array_push( $text, '', $quiz['small'], '', $why );
 		if ( '' !== $off ) {
 			$text[] = $stop . ': ' . $off;
 		}
@@ -460,13 +572,13 @@ final class Quiz {
 		if ( $buyer && '' !== $links['buyer'] ) {
 			$html .= '<tr><td style="padding:16px 28px 0;' . $font . 'font-size:15px;line-height:22px;"><a href="' . esc_url( $links['buyer'] ) . '"' . $link . '>' . esc_html( self::buyer_text() ) . '</a></td></tr>';
 		}
-		if ( $outcome['tips'] ) {
-			$html .= '<tr><td style="padding:26px 28px 0;' . $font . '"><h2 style="margin:0;font-size:18px;line-height:24px;color:#1f3a5f;">' . esc_html( $list ) . '</h2></td></tr>';
-			foreach ( $outcome['tips'] as $n ) {
-				$html .= '<tr><td style="padding:12px 28px 0;' . $font . 'font-size:15px;line-height:23px;color:#1b2433;"><b>' . esc_html( $all[ $n ][0] ) . '.</b> ' . self::tip_html( $all[ $n ][1], $links, $link ) . '</td></tr>';
+		foreach ( $lists as $title => $items ) {
+			$html .= '<tr><td style="padding:26px 28px 0;' . $font . '"><h2 style="margin:0;font-size:18px;line-height:24px;color:#1f3a5f;">' . esc_html( $title ) . '</h2></td></tr>';
+			foreach ( $items as $item ) {
+				$html .= '<tr><td style="padding:12px 28px 0;' . $font . 'font-size:15px;line-height:23px;color:#1b2433;"><b>' . esc_html( $item[0] ) . '.</b> ' . self::tip_html( $item[1], $links, $link ) . '</td></tr>';
 			}
 		}
-		$html .= '<tr><td style="padding:26px 28px 24px;' . $font . 'font-size:12px;line-height:18px;color:#6b7280;">' . esc_html( self::small_print() ) . '<br><br>' . esc_html( $why );
+		$html .= '<tr><td style="padding:26px 28px 24px;' . $font . 'font-size:12px;line-height:18px;color:#6b7280;">' . esc_html( $quiz['small'] ) . '<br><br>' . esc_html( $why );
 		if ( '' !== $off ) {
 			$html .= ' <a href="' . esc_url( $off ) . '" style="color:#6b7280;">' . esc_html( $stop ) . '</a>';
 		}
@@ -479,7 +591,7 @@ final class Quiz {
 		);
 	}
 
-	/* ---------- Storage: one row per address, holding its latest result ---------- */
+	/* ---------- Storage: one row per address and quiz, holding its latest result ---------- */
 
 	public static function table() {
 		global $wpdb;
@@ -490,9 +602,10 @@ final class Quiz {
 		return 'CREATE TABLE ' . self::table() . " (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 				email varchar(190) NOT NULL,
+				quiz varchar(20) NOT NULL DEFAULT 'myself',
 				result char(1) NOT NULL,
 				score tinyint(3) unsigned NOT NULL,
-				answers char(10) NOT NULL,
+				answers varchar(20) NOT NULL DEFAULT '',
 				has_buyer tinyint(1) NOT NULL DEFAULT 0,
 				tips tinyint(1) NOT NULL DEFAULT 0,
 				tips_at datetime DEFAULT NULL,
@@ -500,42 +613,57 @@ final class Quiz {
 				created_at datetime NOT NULL,
 				updated_at datetime NOT NULL,
 				PRIMARY KEY  (id),
-				UNIQUE KEY email (email)
+				UNIQUE KEY email_quiz (email, quiz)
 			) {$charset};";
 	}
 
-	private static function get_by( $column, $value ) {
+	/** 0.44.0 kept one row per address. dbDelta adds the new key but never drops the old one. */
+	public static function drop_old_key() {
+		global $wpdb;
+		if ( '9' === (string) get_option( 'fsbo_db_version' ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->query( 'ALTER TABLE ' . self::table() . ' DROP INDEX email' );
+		}
+	}
+
+	private static function get_row( $email, $key ) {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE ' . ( 'id' === $column ? 'id = %d' : 'email = %s' ), $value ) );
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE email = %s AND quiz = %s', $email, $key ) );
+	}
+
+	private static function get_by_id( $id ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE id = %d', $id ) );
 	}
 
 	/** Leaving the tips box empty never takes back an earlier yes; only the link in the email does. */
-	private static function save( $email, array $points, array $outcome, $buyer, $tips ) {
+	private static function save( $email, $key, array $answers, array $outcome, $buyer, $tips ) {
 		global $wpdb;
 		$now  = gmdate( 'Y-m-d H:i:s' );
 		$data = array(
 			'result'     => $outcome['result'],
 			'score'      => $outcome['score'],
-			'answers'    => implode( '', $points ),
+			'answers'    => implode( '', array_map( static function ( $answer ) { return 2 - $answer; }, $answers ) ), // As points.
 			'has_buyer'  => $buyer ? 1 : 0,
 			'updated_at' => $now,
 		);
 		if ( $tips ) {
 			$data += array( 'tips' => 1, 'tips_at' => $now, 'tips_off_at' => null );
 		}
-		$row = self::get_by( 'email', $email );
+		$row = self::get_row( $email, $key );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		if ( $row ) {
 			$ok = false !== $wpdb->update( self::table(), $data, array( 'id' => (int) $row->id ) );
 		} else {
-			$ok = (bool) $wpdb->insert( self::table(), $data + array( 'email' => $email, 'created_at' => $now ) );
+			$ok = (bool) $wpdb->insert( self::table(), $data + array( 'email' => $email, 'quiz' => $key, 'created_at' => $now ) );
 		}
 		// phpcs:enable
 		if ( ! $ok ) {
 			error_log( 'FSBO: a quiz sign-up could not be saved' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
-		return self::get_by( 'email', $email );
+		return self::get_row( $email, $key );
 	}
 
 	/* ---------- The "stop selling tips" link ---------- */
@@ -564,7 +692,7 @@ final class Quiz {
 		do_action( 'litespeed_control_set_nocache', 'fsbo' );
 		header( 'X-Robots-Tag: noindex' );
 
-		$row = $id > 0 ? self::get_by( 'id', $id ) : null;
+		$row = $id > 0 ? self::get_by_id( $id ) : null;
 		if ( ! $row || ! hash_equals( self::off_token( $row ), $token ) ) {
 			if ( ! Security::hit( 'quiz_off_bad:' . Security::ip_hash(), 30, HOUR_IN_SECONDS ) ) {
 				Alerts::page( 429, __( 'Too many tries', 'dos-fsbo-core' ), '<p>' . esc_html__( 'Please wait a little and try again.', 'dos-fsbo-core' ) . '</p>' );
@@ -573,8 +701,9 @@ final class Quiz {
 		}
 		if ( 'POST' === ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) ) {
 			global $wpdb;
+			// The person, not one quiz: every row for this address.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$done = $wpdb->update( self::table(), array( 'tips' => 0, 'tips_off_at' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => (int) $row->id ) );
+			$done = $wpdb->update( self::table(), array( 'tips' => 0, 'tips_off_at' => gmdate( 'Y-m-d H:i:s' ) ), array( 'email' => $row->email ) );
 			if ( false === $done ) {
 				Alerts::page( 500, __( 'Something went wrong', 'dos-fsbo-core' ), '<p>' . esc_html__( 'Please try again in a little while.', 'dos-fsbo-core' ) . '</p>' );
 			}
@@ -606,19 +735,28 @@ final class Quiz {
 	}
 
 	public static function export_data( $email ) {
-		$row  = self::get_by( 'email', strtolower( (string) $email ) );
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE email = %s ORDER BY id', strtolower( (string) $email ) ) );
+		$all  = Quiz_Library::all();
 		$data = array();
-		if ( $row ) {
+		foreach ( $rows as $row ) {
+			$quiz   = $all[ $row->quiz ] ?? null;
 			$fields = array(
 				array( 'name' => __( 'Email', 'dos-fsbo-core' ), 'value' => $row->email ),
-				array( 'name' => __( 'Result', 'dos-fsbo-core' ), 'value' => self::results()[ $row->result ][0] ),
-				array( 'name' => __( 'Score', 'dos-fsbo-core' ), 'value' => (int) $row->score . '/20' ),
+				array( 'name' => __( 'Quiz', 'dos-fsbo-core' ), 'value' => $quiz ? $quiz['title'] : $row->quiz ),
+				array( 'name' => __( 'Result', 'dos-fsbo-core' ), 'value' => $quiz['results'][ $row->result ][0] ?? $row->result ),
 				array( 'name' => __( 'Already has a buyer', 'dos-fsbo-core' ), 'value' => $row->has_buyer ? __( 'Yes', 'dos-fsbo-core' ) : __( 'No', 'dos-fsbo-core' ) ),
 				array( 'name' => __( 'Selling tips', 'dos-fsbo-core' ), 'value' => $row->tips ? __( 'Yes', 'dos-fsbo-core' ) : __( 'No', 'dos-fsbo-core' ) ),
 				array( 'name' => __( 'Last taken', 'dos-fsbo-core' ), 'value' => $row->updated_at ),
 			);
-			foreach ( self::questions() as $n => $question ) {
-				$fields[] = array( 'name' => $question[0], 'value' => $question[1][ 2 - (int) $row->answers[ $n - 1 ] ] );
+			if ( '' !== $row->answers && $quiz ) {
+				$fields[] = array( 'name' => __( 'Score', 'dos-fsbo-core' ), 'value' => (int) $row->score . '/' . 2 * strlen( $row->answers ) );
+				foreach ( str_split( $row->answers ) as $i => $points ) {
+					if ( isset( $quiz['questions'][ $i + 1 ][1][ 2 - (int) $points ] ) ) {
+						$fields[] = array( 'name' => $quiz['questions'][ $i + 1 ][0], 'value' => $quiz['questions'][ $i + 1 ][1][ 2 - (int) $points ] );
+					}
+				}
 			}
 			$data[] = array( 'group_id' => 'fsbo-quiz', 'group_label' => __( 'Seller quiz result', 'dos-fsbo-core' ), 'item_id' => 'fsbo-quiz-' . (int) $row->id, 'data' => $fields );
 		}
@@ -652,29 +790,30 @@ final class Quiz {
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows    = $wpdb->get_results( 'SELECT * FROM ' . self::table() . ' ORDER BY updated_at DESC LIMIT 200' );
-		$results = self::results();
-		$tips    = self::tips();
+		$quizzes = Quiz_Library::all();
 		echo '<div class="wrap"><h1>' . esc_html__( 'Quiz leads', 'dos-fsbo-core' ) . '</h1>';
 		echo '<p>' . esc_html__( 'People who asked for their quiz result by email, newest first (up to 200). Only those with a Yes under Selling tips agreed to hear from you again.', 'dos-fsbo-core' ) . '</p>';
 		echo '<table class="widefat striped"><thead><tr>';
-		foreach ( array( __( 'Email', 'dos-fsbo-core' ), __( 'Result', 'dos-fsbo-core' ), __( 'Score', 'dos-fsbo-core' ), __( 'Needs help with', 'dos-fsbo-core' ), __( 'Has a buyer', 'dos-fsbo-core' ), __( 'Selling tips', 'dos-fsbo-core' ), __( 'Last taken', 'dos-fsbo-core' ), '' ) as $head ) {
+		foreach ( array( __( 'Email', 'dos-fsbo-core' ), __( 'Quiz', 'dos-fsbo-core' ), __( 'Result', 'dos-fsbo-core' ), __( 'Score', 'dos-fsbo-core' ), __( 'Needs help with', 'dos-fsbo-core' ), __( 'Has a buyer', 'dos-fsbo-core' ), __( 'Selling tips', 'dos-fsbo-core' ), __( 'Last taken', 'dos-fsbo-core' ), '' ) as $head ) {
 			echo '<th scope="col">' . esc_html( $head ) . '</th>';
 		}
 		echo '</tr></thead><tbody>';
 		foreach ( $rows as $row ) {
 			$weak = array();
-			foreach ( $tips as $n => $tip ) {
-				if ( '0' === substr( $row->answers, $n - 1, 1 ) ) {
-					$weak[] = $tip[0];
+			$quiz = $quizzes[ $row->quiz ] ?? null;
+			foreach ( '' !== $row->answers ? str_split( $row->answers ) : array() as $i => $points ) {
+				if ( '0' === $points && isset( $quiz['items'][ $i + 1 ] ) ) {
+					$weak[] = $quiz['items'][ $i + 1 ][0];
 				}
 			}
+			$score = '' !== $row->answers ? (int) $row->score . '/' . 2 * strlen( $row->answers ) : '';
 			$yes = __( 'Yes', 'dos-fsbo-core' );
 			$no  = __( 'No', 'dos-fsbo-core' );
-			echo '<tr><td>' . esc_html( $row->email ) . '</td><td>' . esc_html( $results[ $row->result ][0] ) . '</td><td>' . (int) $row->score . '/20</td><td>' . esc_html( implode( ', ', $weak ) ) . '</td><td>' . esc_html( $row->has_buyer ? $yes : $no ) . '</td><td>' . esc_html( $row->tips ? $yes : $no ) . '</td><td>' . esc_html( get_date_from_gmt( $row->updated_at, 'Y-m-d H:i' ) ) . '</td><td>';
+			echo '<tr><td>' . esc_html( $row->email ) . '</td><td>' . esc_html( $quiz ? $quiz['title'] : $row->quiz ) . '</td><td>' . esc_html( $quiz['results'][ $row->result ][0] ?? $row->result ) . '</td><td>' . esc_html( $score ) . '</td><td>' . esc_html( implode( ', ', $weak ) ) . '</td><td>' . esc_html( $row->has_buyer ? $yes : $no ) . '</td><td>' . esc_html( $row->tips ? $yes : $no ) . '</td><td>' . esc_html( get_date_from_gmt( $row->updated_at, 'Y-m-d H:i' ) ) . '</td><td>';
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="fsbo_quiz_delete"><input type="hidden" name="id" value="' . (int) $row->id . '">' . wp_nonce_field( 'fsbo_quiz_delete_' . (int) $row->id, '_wpnonce', true, false ) . '<button type="submit" class="button-link-delete">' . esc_html__( 'Delete', 'dos-fsbo-core' ) . '</button></form></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		if ( ! $rows ) {
-			echo '<tr><td colspan="8">' . esc_html__( 'Nobody yet.', 'dos-fsbo-core' ) . '</td></tr>';
+			echo '<tr><td colspan="9">' . esc_html__( 'Nobody yet.', 'dos-fsbo-core' ) . '</td></tr>';
 		}
 		echo '</tbody></table></div>';
 	}

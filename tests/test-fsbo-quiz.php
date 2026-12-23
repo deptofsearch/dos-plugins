@@ -57,6 +57,9 @@ namespace {
 	function get_option( $k, $d = false ) { return $GLOBALS['options'][ $k ] ?? $d; }
 	function get_page_by_path( $path ) { return isset( $GLOBALS['pages'][ $path ] ) ? (object) array( 'post_status' => $GLOBALS['pages'][ $path ], 'path' => $path ) : null; }
 	function get_permalink( $page ) { return 'https://example.com/' . ( is_object( $page ) ? $page->path : 'page-' . $page ) . '/'; }
+	function get_post( $id ) { return $GLOBALS['posts'][ $id ] ?? null; }
+	function wp_trash_post( $id ) { $GLOBALS['posts'][ $id ]->post_status = 'trash'; }
+	function delete_option( $k ) { unset( $GLOBALS['options'][ $k ] ); }
 	function get_post_status( $id ) { return $GLOBALS['status'][ $id ] ?? false; }
 	function home_url( $p = '' ) { return 'https://example.com' . $p; }
 	function get_bloginfo() { return 'Example Site'; }
@@ -111,6 +114,7 @@ namespace {
 	foreach ( $library as $key => $quiz ) {
 		$bad   = array();
 		$count = count( $quiz['questions'] );
+		if ( ! in_array( $quiz['part'], array( 'list', 'offer', 'close' ), true ) || empty( $quiz['blurb'] ) ) { $bad[] = 'card'; }
 		if ( range( 1, $count ) !== array_keys( $quiz['questions'] ) ) { $bad[] = 'question numbers'; }
 		if ( strlen( $key ) > 20 || $count > 20 ) { $bad[] = 'too long to store'; }
 		foreach ( $quiz['questions'] as $n => $question ) {
@@ -139,7 +143,7 @@ namespace {
 	}
 	check( 'every quiz has its own address', count( $library ) === count( array_unique( array_column( $library, 'slug' ) ) ) );
 	$uninstall = file_get_contents( dirname( __DIR__ ) . '/plugins/dos-fsbo-core/uninstall.php' );
-	check( 'uninstall removes every page setting', ! array_filter( array_keys( Quiz::pages() ), static function ( $page ) use ( $uninstall ) { return false === strpos( $uninstall, "'fsbo_page_$page'" ); } ) );
+	check( 'uninstall removes the quiz settings', ! array_filter( array( 'fsbo_page_quizzes', Quiz::SHOWN_OPTION, Quiz::LINKS_OPTION ), static function ( $name ) use ( $uninstall ) { return false === strpos( $uninstall, "'$name'" ); } ) );
 
 	/** Ten answers worth $total points in all. */
 	function answers( $total ) {
@@ -219,18 +223,39 @@ namespace {
 	check( 'a published guide is found at its usual address', 'https://example.com/seller-resources/agent-or-attorney/' === $links['attorney'] );
 	check( 'a draft guide is not linked', '' === $links['price'] );
 	check( 'only known names and web addresses are saved', array( 'buyer' => 'https://example.com/b/' ) === Quiz::sanitize_links( array( 'buyer' => ' https://example.com/b/ ', 'price' => 'javascript:alert(1)', 'other' => 'https://example.com/' ) ) );
-	$GLOBALS['options'] = array( 'fsbo_page_quiz_ready' => 5, 'fsbo_page_quiz_price' => 6 );
-	$GLOBALS['status']  = array( 5 => 'publish', 6 => 'draft' );
-	$links              = Quiz::links();
-	check( 'another quiz is linked only once its page is published', 'https://example.com/page-5/' === $links['quiz_ready'] && '' === $links['quiz_price'] );
+	$old_pages = static function ( array $status, $edited = null ) use ( $library ) {
+		$GLOBALS['posts'] = $GLOBALS['options'] = array();
+		$id = 0;
+		foreach ( $library as $key => $quiz ) {
+			$code = 'myself' === $key ? '[fsbo_seller_quiz]' : '[fsbo_quiz name="' . $key . '"]';
+			$GLOBALS['options'][ 'myself' === $key ? 'fsbo_page_quiz' : 'fsbo_page_quiz_' . $key ] = ++$id;
+			$GLOBALS['posts'][ $id ] = (object) array( 'post_status' => $status[ $key ] ?? 'draft', 'post_content' => '<p>' . $quiz['intro'] . "</p>\n\n" . $code . ( $key === $edited ? ' More.' : '' ) );
+		}
+		$public = Quiz::retire_pages();
+		return array( $public, array_column( $GLOBALS['posts'], 'post_status' ), $GLOBALS['options'] );
+	};
+	check( 'the old draft pages go to the trash, and the new page stays a draft', array( false, array_fill( 0, 8, 'trash' ), array() ) === $old_pages( array() ) );
+	check( 'one public page among them makes the new page public', true === $old_pages( array( 'price' => 'publish' ) )[0] );
+	check( 'a page someone edited stays as it is', array( 'trash', 'trash', 'publish' ) === array_slice( $old_pages( array( 'price' => 'publish' ), 'price' )[1], 0, 3 ) );
+	check( 'with none of the old pages, nothing happens', false === Quiz::retire_pages() );
+
+	check( 'quizzes that need a review start off the page', array( 'myself', 'timing', 'price', 'ready', 'buyer' ) === array_keys( Quiz::shown() ) );
+	$GLOBALS['options'] = array( 'fsbo_page_quizzes' => 5 );
+	$GLOBALS['status']  = array( 5 => 'draft' );
+	check( 'no link to the quizzes page while it is a draft', '' === Quiz::links()['quiz_ready'] );
+	check( 'but the page itself can jump to another quiz', '#quiz-ready' === Quiz::links( true )['quiz_ready'] );
+	$GLOBALS['status']  = array( 5 => 'publish' );
+	check( 'a public page is linked at the quiz, and an unticked quiz is not', 'https://example.com/page-5/#quiz-ready' === Quiz::links()['quiz_ready'] && '' === Quiz::links()['quiz_closing'] && '' === Quiz::links( true )['quiz_closing'] );
+	$GLOBALS['options'][ Quiz::SHOWN_OPTION ] = Quiz::sanitize_shown( array( '', 'closing', 'nope', 'price' ) );
+	check( 'the settings keep known names in our order', array( 'price', 'closing' ) === $GLOBALS['options'][ Quiz::SHOWN_OPTION ] && array( 'price', 'closing' ) === array_keys( Quiz::shown() ) );
+	$GLOBALS['options'][ Quiz::SHOWN_OPTION ] = Quiz::sanitize_shown( array( '' ) );
+	check( 'none ticked means none', array() === Quiz::shown() );
 	$GLOBALS['options'] = array();
-	check( 'the first quiz keeps its page and shortcode', '[fsbo_seller_quiz]' === substr( Quiz::pages()['quiz'][2], -18 ) && 'can-i-do-this-myself' === Quiz::pages()['quiz'][1] );
-	check( 'the others name theirs', false !== strpos( Quiz::pages()['quiz_price'][2], '[fsbo_quiz name="price"]' ) );
-	$GLOBALS['state'] = 'WA';
-	check( 'the page names the state', false !== strpos( Quiz::pages()['quiz'][2], 'legal in Washington,' ) );
-	check( 'the California quizzes are not offered elsewhere', array_diff( array_keys( $library ), array( 'disclosures', 'closing' ) ) === array_keys( Quiz::available() ) );
+	$GLOBALS['state']   = 'WA';
+	check( 'the first quiz names the state', false !== strpos( Quiz_Library::all()['myself']['intro'], 'legal in Washington,' ) );
+	check( 'the California quizzes are not offered elsewhere', array_values( array_diff( array_keys( $library ), array( 'disclosures', 'closing' ) ) ) === array_keys( Quiz::available() ) );
 	$GLOBALS['state'] = '';
-	check( 'and it reads well without a state', false !== strpos( Quiz::pages()['quiz'][2], 'home is legal, and' ) );
+	check( 'and it reads well without a state', false !== strpos( Quiz_Library::all()['myself']['intro'], 'home is legal, and' ) );
 
 	echo "Email form\n";
 	$good = array( 'quiz' => 'myself', 'email' => 'Pat@Example.com', 'answers' => array( 2, 0, 0, 0, 0, 0, 0, 0, 0, 0 ), 'boxes' => array(), 'flag' => false, 'buyer' => true, 'tips' => true );

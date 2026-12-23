@@ -12,6 +12,10 @@
  * 'flag' gives result d, 'cap' keeps the result from being a, 'buyer' offers the buyer guide, 'note' only adds
  * its tip, 'none' clears the others. A box without a tip is never sent to the site.
  *
+ * 'part' is the heading a quiz sits under on the quizzes page. 'review' keeps it off that page until an admin ticks
+ * it under Settings, for wording an attorney should see first. 'slug' was its own page's address in 0.45.0 and now
+ * leads to the quizzes page.
+ *
  * Nothing names a market. A quiz about one state's law has 'state' and is offered only where the site's
  * service area is that state. {name} in a tip is a link from Quiz::link_labels().
  *
@@ -56,6 +60,8 @@ final class Quiz_Library {
 		return array(
 			'title'     => __( 'Can I Do This Myself?', 'dos-fsbo-core' ),
 			'slug'      => 'can-i-do-this-myself',
+			'part'      => 'list',
+			'blurb'     => __( 'See which parts of the sale you are ready for and which need a plan.', 'dos-fsbo-core' ),
 			'intro'     => $legal . ' ' . __( 'It also takes time, some paperwork and a few firm conversations. Answer 11 quick questions to see which parts you are ready for and which parts need a plan. It takes about two minutes, and you see your result right away.', 'dos-fsbo-core' ),
 			'mode'      => 'score',
 			'a'         => 15,
@@ -112,6 +118,8 @@ final class Quiz_Library {
 		return array(
 			'title'     => __( 'Should I Sell Now or Wait?', 'dos-fsbo-core' ),
 			'slug'      => 'should-i-sell-now-or-wait',
+			'part'      => 'list',
+			'blurb'     => __( 'Weigh your reason, your numbers and where you would go next.', 'dos-fsbo-core' ),
 			'intro'     => __( 'The right time to sell depends more on your own plans and numbers than on the season. Answer nine quick questions to see whether to go ahead, prepare first or hold off. You see your result right away.', 'dos-fsbo-core' ),
 			'mode'      => 'score',
 			'a'         => 12,
@@ -162,6 +170,8 @@ final class Quiz_Library {
 		return array(
 			'title'     => __( 'Is My Asking Price Realistic?', 'dos-fsbo-core' ),
 			'slug'      => 'is-my-asking-price-realistic',
+			'part'      => 'list',
+			'blurb'     => __( 'Check how well your number would hold up with buyers.', 'dos-fsbo-core' ),
 			'intro'     => __( 'Buyers compare your price with what similar homes sold for. Answer 10 quick questions to see how well your number would hold up. The quiz checks how you got your price. It does not estimate your home\'s value.', 'dos-fsbo-core' ),
 			'mode'      => 'score',
 			'a'         => 14,
@@ -214,6 +224,8 @@ final class Quiz_Library {
 		return array(
 			'title'     => __( 'Is My Home Ready to List?', 'dos-fsbo-core' ),
 			'slug'      => 'is-my-home-ready-to-list',
+			'part'      => 'list',
+			'blurb'     => __( 'Get a short to-do list before your listing goes up.', 'dos-fsbo-core' ),
 			'intro'     => __( 'A listing gets its best look when it is new, so it pays to be ready on day one. Answer 10 quick questions and get a short to-do list. You see your result right away.', 'dos-fsbo-core' ),
 			'mode'      => 'score',
 			'a'         => 15,
@@ -257,6 +269,8 @@ final class Quiz_Library {
 		return array(
 			'title'     => __( 'Is This Buyer Serious?', 'dos-fsbo-core' ),
 			'slug'      => 'is-this-buyer-serious',
+			'part'      => 'offer',
+			'blurb'     => __( 'Find out what to ask next after a call or a showing.', 'dos-fsbo-core' ),
 			'intro'     => __( 'Take this after a call or a showing. Answer nine quick questions about the buyer\'s money, timing and follow-through, and get a list of what to ask next. Ask every buyer the same questions, and judge the plan, never the person. Fair housing law applies to owners selling their own homes.', 'dos-fsbo-core' ),
 			'mode'      => 'score',
 			'a'         => 12,
@@ -309,6 +323,9 @@ final class Quiz_Library {
 		return array(
 			'title'     => __( 'How Strong Is This Offer?', 'dos-fsbo-core' ),
 			'slug'      => 'how-strong-is-this-offer',
+			'part'      => 'offer',
+			'blurb'     => __( 'Look past the price at the money, the conditions and the dates.', 'dos-fsbo-core' ),
+			'review'    => true,
 			'intro'     => __( 'The highest price is not always the best offer. Have the offer in front of you and answer 11 quick questions about the money, the conditions and the dates. You get a list of what to ask or counter.', 'dos-fsbo-core' ),
 			'mode'      => 'score',
 			'a'         => 15,
@@ -367,6 +384,9 @@ final class Quiz_Library {
 		return array(
 			'title'     => __( 'Which Disclosures Might I Need?', 'dos-fsbo-core' ),
 			'slug'      => 'which-disclosures-might-i-need',
+			'part'      => 'list',
+			'blurb'     => __( 'Build a starting list of the forms your sale may need.', 'dos-fsbo-core' ),
+			'review'    => true,
 			'state'     => 'CA',
 			'intro'     => __( 'California sellers have to tell buyers a lot in writing, even without an agent. Answer 11 quick questions about your home and get a starting list. If you are not sure about an answer, say so and we will keep that item on the list.', 'dos-fsbo-core' ),
 			'mode'      => 'list',
@@ -441,6 +461,9 @@ final class Quiz_Library {
 		return array(
 			'title'     => __( 'Am I on Track to Close?', 'dos-fsbo-core' ),
 			'slug'      => 'am-i-on-track-to-close',
+			'part'      => 'close',
+			'blurb'     => __( 'See what is done, what is late and what comes next in escrow.', 'dos-fsbo-core' ),
+			'review'    => true,
 			'state'     => 'CA',
 			'intro'     => __( 'For sellers who have accepted an offer. Answer 13 quick questions to see what is done, what to do now and what is coming up. The timing follows common California contract dates. Your signed contract may set different ones, and it always comes first.', 'dos-fsbo-core' ),
 			'mode'      => 'stage',

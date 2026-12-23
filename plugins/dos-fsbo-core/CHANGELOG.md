@@ -2,6 +2,15 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.46.0
+
+- **One page for all the quizzes.** `[fsbo_quizzes]` shows a card for each quiz, and the one a visitor picks
+  opens on the same page. Each has its own link, such as `/seller-quizzes/#quiz-price`.
+- **The separate quiz pages from 0.45.0 go to the trash** on update, unless someone edited them. If any was
+  public, the new Seller Quizzes page is public too, and the old addresses lead to it.
+- **Settings, FSBO, Seller quizzes chooses which quizzes to offer.** The offer, disclosures and closing
+  quizzes start unticked, for an attorney to review first.
+
 ## 0.45.0
 
 - **Seven more seller quizzes**, each a public page that needs no account: Should I Sell Now or Wait?, Is My

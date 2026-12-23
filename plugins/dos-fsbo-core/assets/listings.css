@@ -1622,23 +1622,6 @@ body.fsbo-full-width #content {
 	}
 }
 
-.fsbo-zillow-cta {
-	display: inline-block;
-	padding: 0.7em 1.2em;
-	border: 1px solid currentColor;
-	border-radius: 8px;
-	font-weight: 700;
-	color: inherit;
-	text-decoration: none;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-	transition: box-shadow 0.15s ease;
-}
-
-.fsbo-zillow-cta:hover,
-.fsbo-zillow-cta:focus-visible {
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-
 .fsbo-az-range {
 	margin: 0 0 0.2em;
 	font-size: 2em;
@@ -2177,16 +2160,63 @@ body.fsbo-full-width #content {
 	}
 }
 
-/* Zillow link block, near the bottom of the analysis page (moved there 2026-11-13). */
-.fsbo-az-zillow {
+/* "Interested in this home?" on a Zillow home: the way to the owner on Zillow, then the held-message form (0.48.0).
+   Near the bottom of the analysis page, where the Zillow link moved 2026-11-13. */
+.fsbo-reach {
 	margin: 1.5em 0 1em;
 	padding-top: 1.25em;
 	border-top: 1px solid rgba(0, 0, 0, 0.1);
+	scroll-margin-top: 6em;
 }
 
-.fsbo-az-zillow-note {
+.fsbo-reach > h2 {
 	margin: 0 0 0.6em;
-	color: #55554f;
+}
+
+.fsbo-reach-card {
+	margin: 0 0 1em;
+	padding: 1.3em 1.35em;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 14px;
+}
+
+.fsbo-reach-card--now {
+	background: #f5f8fb;
+}
+
+.fsbo-reach-card h3 {
+	margin: 0 0 0.4em;
+	font-size: 1.2em;
+}
+
+.fsbo-reach-card > p {
+	margin: 0 0 0.8em;
+}
+
+.fsbo-reach-steps {
+	margin: 0 0 0.8em;
+	padding-left: 1.4em;
+}
+
+.fsbo-reach-card > .fsbo-reach-go {
+	margin: 0;
+}
+
+.fsbo-held-note {
+	padding: 0.75em 0.9em;
+	border-left: 4px solid #d9822b;
+	border-radius: 6px;
+	background: #fdf4ec;
+	color: #1d1d1b;
+}
+
+.fsbo-single-jump.fsbo-az-jump {
+	margin: 0 0 1.8em;
+}
+
+:is(#content, html) .fsbo-single .fsbo-reach-go a.fsbo-button-primary,
+:is(#content, html) .fsbo-single .fsbo-reach-go a.fsbo-button-primary:is(:hover, :focus, :visited) {
+	color: #fff;
 }
 
 /* ---------- Listing page: photos beside the details (2026-11-13) ----------

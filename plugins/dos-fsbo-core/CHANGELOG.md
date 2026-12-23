@@ -2,6 +2,17 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.48.0
+
+- **"Interested in this home?" on Zillow homes.** A button near the top leads to a section that shows buyers how to
+  reach the owner on Zillow: the phone number beside "Listed by: Property Owner", since Zillow's message form may go
+  to a buyer's agent. The owner's number is never copied to this site.
+- **Buyers can leave a message on a Zillow home.** The page, the email and the messages page all say the owner has
+  not received it, and nobody contacts the owner about it. When the owner lists the home here and it is approved,
+  the waiting messages move to their inbox and each buyer gets an email. Unclaimed ones are deleted after 180 days.
+- **Listings, Waiting messages** shows what is waiting, and the review page says when approving a listing will
+  deliver messages. Settings, FSBO, "Messages for Zillow homes" turns the form off.
+
 ## 0.47.0
 
 - **Quiz stats.** Listings, Quiz stats shows how many visits opened, started and finished each quiz, the share

@@ -168,7 +168,7 @@ final class Buyers {
 			);
 		}
 		$what = 'message' === $purpose && ! empty( $payload['listing_id'] )
-			? sprintf( 'to send your message about %s', Mailer::address_line( (int) $payload['listing_id'] ) )
+			? sprintf( Zillow::is_zillow( (int) $payload['listing_id'] ) ? 'to save your message about %s' : 'to send your message about %s', Mailer::address_line( (int) $payload['listing_id'] ) )
 			: 'to sign in and see your messages';
 		return array(
 			'subject' => 'Your code: %s',

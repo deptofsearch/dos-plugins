@@ -5317,3 +5317,122 @@ label.fsbo-paper-title {
 	background: var(--fsbo-agent-color-dark, #a8461a);
 	color: #fff;
 }
+
+/* ---------- Previous / next home (0.50.0) ---------- */
+.fsbo-browse {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
+	gap: 0.75em;
+	margin: 0 0 1.25em;
+}
+
+:is(#content, html) .fsbo-browse a.fsbo-browse-step {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4em;
+	justify-self: start;
+	box-sizing: border-box;
+	min-height: 44px;
+	padding: 0.5em 1.1em;
+	border: 1.5px solid var(--fsbo-accent, #1f4e79);
+	border-radius: 999px;
+	background: #fff;
+	color: var(--fsbo-accent, #1f4e79);
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	transition: filter 0.15s ease, background-color 0.15s ease;
+}
+
+:is(#content, html) .fsbo-browse a.fsbo-browse-step--next {
+	justify-self: end;
+	background: var(--fsbo-accent, #1f4e79);
+	color: #fff;
+}
+
+:is(#content, html) .fsbo-browse a.fsbo-browse-step--prev:hover {
+	background: #eef4fa;
+}
+
+:is(#content, html) .fsbo-browse a.fsbo-browse-step--next:hover {
+	filter: brightness(0.9);
+}
+
+.fsbo-browse a:focus-visible,
+.fsbo-browse-next a:focus-visible {
+	outline: 3px solid var(--fsbo-accent, #1f4e79);
+	outline-offset: 2px;
+}
+
+.fsbo-browse-step svg {
+	flex: none;
+}
+
+.fsbo-browse-where {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	line-height: 1.35;
+}
+
+.fsbo-browse-count {
+	font-weight: 600;
+}
+
+.fsbo-browse-back {
+	font-size: 0.9em;
+}
+
+.fsbo-browse--busy {
+	visibility: hidden;
+}
+
+@media (max-width: 600px) {
+	.fsbo-browse {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: 0.6em;
+	}
+
+	:is(#content, html) .fsbo-browse a.fsbo-browse-step {
+		gap: 0.25em;
+		padding: 0.5em 0.85em;
+	}
+}
+
+.fsbo-browse-next {
+	container-type: inline-size;
+	margin: 2.5em 0 1.5em;
+	padding-top: 1.5em;
+	border-top: 1px solid #d9dde3;
+}
+
+.fsbo-browse-next h2 {
+	margin: 0 0 0.6em;
+}
+
+.fsbo-browse-card {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+@container (min-width: 520px) {
+	.fsbo-browse-card .fsbo-card {
+		max-width: 720px;
+	}
+
+	.fsbo-browse-card .fsbo-card-link {
+		flex-direction: row;
+	}
+
+	.fsbo-browse-card .fsbo-card-photo {
+		flex: 0 0 45%;
+	}
+
+	.fsbo-browse-card .fsbo-card-body {
+		justify-content: center;
+		padding: 1em 1.4em;
+	}
+}

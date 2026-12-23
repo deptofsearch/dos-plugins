@@ -28,6 +28,16 @@ final class Rest {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/my/news-cities',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( Dashboard::class, 'rest_news_cities' ),
+				'permission_callback' => array( __CLASS__, 'can_sell' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/my/listings',
 			array(
 				array(

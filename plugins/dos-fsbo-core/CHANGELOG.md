@@ -2,6 +2,13 @@
 
 Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
+## 0.49.0
+
+- **Sellers choose which cities' news they see.** The city section of Real estate news is now "Your cities": a seller
+  can add up to 10 of the site's cities and remove any of them. The choice is saved to their account, so it follows
+  them to every device. Until they choose, it shows the cities of their own listings, as before. Cities with stories
+  are listed first. City stories on the Overview card now follow the same choice.
+
 ## 0.48.1
 
 - On Zillow homes, the note that the owner won't get the message now sits directly under the message box, above the

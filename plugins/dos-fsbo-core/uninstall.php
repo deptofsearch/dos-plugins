@@ -37,6 +37,7 @@ foreach ( array( '_fsbo_agent_requests', '_fsbo_agent_lock', '_fsbo_agent_snooze
 $wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE '\\_fsbo\\_agent\\_mail\\_%'" );
 delete_metadata( 'user', 0, '_fsbo_agent_seller_requests', '', true );
 delete_metadata( 'user', 0, '_fsbo_agent_lock', '', true );
+delete_metadata( 'user', 0, '_fsbo_news_cities', '', true );
 wp_unschedule_hook( 'fsbo_agent_request_retry' );
 wp_unschedule_hook( 'fsbo_agent_seller_request_retry' );
 delete_transient( 'fsbo_zillow_owner_counts' );

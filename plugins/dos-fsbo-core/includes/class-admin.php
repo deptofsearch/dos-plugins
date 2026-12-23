@@ -420,6 +420,7 @@ final class Admin {
 				},
 			)
 		);
+		register_setting( self::OPTION_GROUP, Held_Messages::OPTION, array( 'type' => 'boolean', 'default' => true, 'sanitize_callback' => 'rest_sanitize_boolean' ) );
 		register_setting( self::OPTION_GROUP, 'fsbo_placeholder_image', array( 'type' => 'integer', 'default' => 0, 'sanitize_callback' => array( Photos::class, 'sanitize_placeholder_setting' ) ) );
 		register_setting( self::OPTION_GROUP, 'fsbo_zillow_lookup_url', array( 'type' => 'string', 'sanitize_callback' => array( Zillow_Import::class, 'sanitize_url' ) ) );
 		register_setting( self::OPTION_GROUP, 'fsbo_zillow_lookup_secret', array( 'type' => 'string', 'sanitize_callback' => array( Zillow_Import::class, 'sanitize_secret' ) ) );
@@ -621,6 +622,12 @@ final class Admin {
 			__( 'Hide Zillow homes in a city once it has this many live owner listings', 'dos-fsbo-core' ),
 			'<input type="number" min="0" max="1000" id="fsbo_zillow_city_limit" name="fsbo_zillow_city_limit" value="' . Zillow::city_limit() . '" class="small-text">',
 			__( 'Zillow homes in a city disappear once it has this many live owner listings of its own. 0 means never hide them.', 'dos-fsbo-core' )
+		);
+		self::row(
+			Held_Messages::OPTION,
+			__( 'Messages for Zillow homes', 'dos-fsbo-core' ),
+			'<input type="hidden" name="fsbo_zillow_messages" value="0"><label><input type="checkbox" id="fsbo_zillow_messages" name="fsbo_zillow_messages" value="1"' . checked( Held_Messages::enabled(), true, false ) . '> ' . esc_html__( 'Let buyers leave a message on a Zillow home', 'dos-fsbo-core' ) . '</label>',
+			__( 'The buyer is told the owner has not received it. It is delivered if the owner lists the home here and you approve it. When off, the page only points buyers to the listing on Zillow.', 'dos-fsbo-core' )
 		);
 		$ph_id  = (int) get_option( 'fsbo_placeholder_image', 0 );
 		$ph_url = Photos::placeholder_url();

@@ -678,8 +678,8 @@ final class Rest {
 	 */
 	public static function inquire( \WP_REST_Request $request ) {
 		$listing = Repository::listing( $request['id'] );
-		// A Zillow home has no seller here: buyers contact the owner on Zillow.
-		if ( ! $listing || ! in_array( $listing->post_status, Data_Model::live_statuses(), true ) || Zillow::is_zillow( $listing ) ) {
+		// A Zillow home has no seller here: its messages are held (see Held_Messages), when that is switched on.
+		if ( ! $listing || ! in_array( $listing->post_status, Data_Model::live_statuses(), true ) || ( Zillow::is_zillow( $listing ) && ! Held_Messages::accepts( $listing ) ) ) {
 			return new \WP_Error( 'fsbo_not_found', __( 'This listing is not available.', 'dos-fsbo-core' ), array( 'status' => 404 ) );
 		}
 
@@ -692,7 +692,7 @@ final class Rest {
 					'pending'  => wp_generate_password( 32, false ),
 					'confirm'  => rest_url( self::NAMESPACE_V1 . '/listings/' . (int) $listing->ID . '/inquiries/confirm' ),
 					/* translators: %s: email address. */
-					'message'  => sprintf( __( 'We sent a 6-digit code to %s. Enter it below to send your message. It expires in 10 minutes.', 'dos-fsbo-core' ), isset( $params['email'] ) && is_scalar( $params['email'] ) ? sanitize_email( (string) $params['email'] ) : '' ),
+					'message'  => sprintf( self::code_text( $listing ), isset( $params['email'] ) && is_scalar( $params['email'] ) ? sanitize_email( (string) $params['email'] ) : '' ),
 				)
 			);
 			$fake->set_status( 202 );
@@ -716,7 +716,7 @@ final class Rest {
 			$name  = '' !== $name ? $name : $sender->display_name;
 			$email = $sender->user_email;
 		}
-		if ( $sender && (int) $sender->ID === (int) $listing->post_author ) {
+		if ( $sender && ! Zillow::is_zillow( $listing ) && (int) $sender->ID === (int) $listing->post_author ) {
 			return new \WP_Error( 'fsbo_own_listing', __( 'This is your own listing.', 'dos-fsbo-core' ), array( 'status' => 400 ) );
 		}
 
@@ -754,7 +754,7 @@ final class Rest {
 				'pending'  => $pending,
 				'confirm'  => rest_url( self::NAMESPACE_V1 . '/listings/' . (int) $listing->ID . '/inquiries/confirm' ),
 				/* translators: %s: email address. */
-				'message'  => sprintf( __( 'We sent a 6-digit code to %s. Enter it below to send your message. It expires in 10 minutes.', 'dos-fsbo-core' ), $email ),
+				'message'  => sprintf( self::code_text( $listing ), $email ),
 			)
 		);
 		$response->set_status( 202 );
@@ -764,7 +764,7 @@ final class Rest {
 	/** Step two for visitors who are not signed in: the emailed code sends the waiting message. */
 	public static function confirm_inquiry( \WP_REST_Request $request ) {
 		$listing = Repository::listing( $request['id'] );
-		if ( ! $listing || ! in_array( $listing->post_status, Data_Model::live_statuses(), true ) || Zillow::is_zillow( $listing ) ) {
+		if ( ! $listing || ! in_array( $listing->post_status, Data_Model::live_statuses(), true ) || ( Zillow::is_zillow( $listing ) && ! Held_Messages::accepts( $listing ) ) ) {
 			return new \WP_Error( 'fsbo_not_found', __( 'This listing is not available.', 'dos-fsbo-core' ), array( 'status' => 404 ) );
 		}
 		if ( ! Security::hit( 'code_try_ip:' . Security::ip_hash(), 20, HOUR_IN_SECONDS ) ) {
@@ -785,23 +785,38 @@ final class Rest {
 		return self::send_inquiry( $listing, $buyer, $account['signed_in'] );
 	}
 
+	/** "We sent a code to %s": a message for a Zillow home is saved, not sent. */
+	private static function code_text( $listing ) {
+		return Zillow::is_zillow( $listing )
+			/* translators: %s: email address. */
+			? __( 'We sent a 6-digit code to %s. Enter it below to save your message. It expires in 10 minutes.', 'dos-fsbo-core' )
+			/* translators: %s: email address. */
+			: __( 'We sent a 6-digit code to %s. Enter it below to send your message. It expires in 10 minutes.', 'dos-fsbo-core' );
+	}
+
 	private static function send_inquiry( $listing, array $buyer, $signed_in = true ) {
+		$held = Zillow::is_zillow( $listing );
 		// Counted only for proven addresses, so nobody can use up a real buyer's allowance.
 		if ( ! Security::hit( 'inquiry_email:' . $listing->ID . ':' . strtolower( $buyer['email'] ), 3, DAY_IN_SECONDS ) ) {
-			return new \WP_Error( 'fsbo_rate', __( 'You have already written to this owner several times today. They will reply by email.', 'dos-fsbo-core' ), array( 'status' => 429 ) );
+			return new \WP_Error( 'fsbo_rate', $held ? __( 'You have already left several messages about this home today.', 'dos-fsbo-core' ) : __( 'You have already written to this owner several times today. They will reply by email.', 'dos-fsbo-core' ), array( 'status' => 429 ) );
 		}
 		$created = Messages::create_thread( $listing, $buyer );
 		if ( is_wp_error( $created ) ) {
 			return $created;
+		}
+		if ( $held ) {
+			$message = __( "Saved. The owner hasn't received it: we'll email you if they list this home here. To reach them now, use the phone number on Zillow.", 'dos-fsbo-core' );
+		} else {
+			$message = $signed_in
+				? __( 'Sent. The owner will reply through the site, and you will get their answer by email and on your messages page.', 'dos-fsbo-core' )
+				: __( 'Sent. The owner will reply through the site, and you will get their answer by email.', 'dos-fsbo-core' );
 		}
 		$response = rest_ensure_response(
 			array(
 				'sent'        => true,
 				'signedIn'    => (bool) $signed_in,
 				'messagesUrl' => Lifecycle::page_url( 'thread' ),
-				'message'     => $signed_in
-					? __( 'Sent. The owner will reply through the site, and you will get their answer by email and on your messages page.', 'dos-fsbo-core' )
-					: __( 'Sent. The owner will reply through the site, and you will get their answer by email.', 'dos-fsbo-core' ),
+				'message'     => $message,
 			)
 		);
 		$response->set_status( 201 );

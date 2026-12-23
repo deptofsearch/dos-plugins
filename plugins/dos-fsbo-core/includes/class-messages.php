@@ -128,7 +128,7 @@ final class Messages {
 	}
 
 	/**
-	 * Start a thread from a buyer inquiry.
+	 * Start a thread from a buyer inquiry. For a Zillow home it is held: no seller, and the emails say so.
 	 *
 	 * @param \WP_Post $listing Listing.
 	 * @param array    $buyer   name, email, phone, message.
@@ -136,14 +136,15 @@ final class Messages {
 	 */
 	public static function create_thread( $listing, array $buyer ) {
 		global $wpdb;
-		$now = current_time( 'mysql', true );
+		$now  = current_time( 'mysql', true );
+		$held = Zillow::is_zillow( $listing );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$ok = $wpdb->insert(
 			self::threads_table(),
 			array(
 				'listing_id'       => $listing->ID,
-				'seller_id'        => (int) $listing->post_author,
+				'seller_id'        => $held ? 0 : (int) $listing->post_author,
 				'buyer_id'         => isset( $buyer['user_id'] ) ? (int) $buyer['user_id'] : 0,
 				'buyer_name'       => $buyer['name'],
 				'buyer_email'      => $buyer['email'],
@@ -163,6 +164,14 @@ final class Messages {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$wpdb->update( self::threads_table(), array( 'buyer_token_hash' => self::hash_token( $token ) ), array( 'id' => $thread_id ) );
 		self::add_message( $thread_id, 'buyer', $buyer['message'] );
+
+		if ( $held ) {
+			self::held_emails( $listing, $buyer, $token );
+			return array(
+				'thread_id' => $thread_id,
+				'token'     => $token,
+			);
+		}
 
 		// The seller learns the buyer's name and message, never the email or phone.
 		Mailer::send(
@@ -192,6 +201,51 @@ final class Messages {
 		return array(
 			'thread_id' => $thread_id,
 			'token'     => $token,
+		);
+	}
+
+	/** A message for a Zillow home: the buyer gets a copy that says it is waiting, the site owner a notice. Never the home's owner. */
+	private static function held_emails( $listing, array $buyer, $token ) {
+		$address = Mailer::address_line( $listing->ID );
+		$url     = Zillow::valid_zillow_url( Repository::get_field( $listing->ID, 'zillow_url' ) );
+		$lines   = array(
+			'We saved your message. The owner has NOT received it: they listed on Zillow and have not joined our site.',
+			'',
+		);
+		if ( '' !== $url ) {
+			$lines = array_merge(
+				$lines,
+				array(
+					'To reach them now, open the listing on Zillow and call the number beside "Listed by: Property Owner":',
+					$url,
+					'',
+				)
+			);
+		}
+		Mailer::send(
+			$buyer['email'],
+			sprintf( 'We saved your message about %s', $address ),
+			array_merge(
+				$lines,
+				array(
+					'If the owner lists the home on our site, we will pass your message to them and email you.',
+					'',
+					'Your message:',
+					$buyer['message'],
+					'',
+					'See it here: ' . self::thread_url( $token ),
+					'Keep this link private. Anyone who has it can read the conversation.',
+				)
+			)
+		);
+		Mailer::send(
+			Mailer::admin_email(),
+			sprintf( 'A buyer left a message for a Zillow home: %s', $address ),
+			array(
+				'The owner has not received it, because they have no account here. It will be delivered if they list the home and you approve it.',
+				'',
+				'Read it: ' . Held_Messages::admin_url(),
+			)
 		);
 	}
 
@@ -415,13 +469,21 @@ final class Messages {
 		}
 		$html .= '</ol>';
 
-		$html .= '<form class="fsbo-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		$html .= '<input type="hidden" name="action" value="fsbo_thread_reply">';
-		$html .= '<input type="hidden" name="t" value="' . esc_attr( $token ) . '">';
-		$html .= '<p><label for="fsbo-thread-body">' . esc_html__( 'Your reply', 'dos-fsbo-core' ) . '</label>';
-		$html .= '<textarea id="fsbo-thread-body" name="body" rows="4" maxlength="2000" required></textarea></p>';
-		$html .= '<p><button type="submit" class="fsbo-button">' . esc_html__( 'Send reply', 'dos-fsbo-core' ) . '</button></p>';
-		$html .= '</form>';
+		if ( Held_Messages::is_held( $thread ) ) {
+			$html .= '<p class="fsbo-held-note"><strong>' . esc_html__( 'The owner has not received this message.', 'dos-fsbo-core' ) . '</strong> ' . esc_html__( "They haven't joined this site. If they list the home here, we'll pass it to them and email you.", 'dos-fsbo-core' ) . '</p>';
+			$zillow = $listing ? Zillow::valid_zillow_url( Repository::get_field( $listing->ID, 'zillow_url' ) ) : '';
+			if ( '' !== $zillow ) {
+				$html .= '<p><a href="' . esc_url( $zillow ) . '" target="_blank" rel="noopener nofollow">' . esc_html__( 'Contact the owner on Zillow ↗', 'dos-fsbo-core' ) . '</a></p>';
+			}
+		} else {
+			$html .= '<form class="fsbo-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			$html .= '<input type="hidden" name="action" value="fsbo_thread_reply">';
+			$html .= '<input type="hidden" name="t" value="' . esc_attr( $token ) . '">';
+			$html .= '<p><label for="fsbo-thread-body">' . esc_html__( 'Your reply', 'dos-fsbo-core' ) . '</label>';
+			$html .= '<textarea id="fsbo-thread-body" name="body" rows="4" maxlength="2000" required></textarea></p>';
+			$html .= '<p><button type="submit" class="fsbo-button">' . esc_html__( 'Send reply', 'dos-fsbo-core' ) . '</button></p>';
+			$html .= '</form>';
+		}
 		if ( Buyers::is_buyer() || self::has_buyer_threads( wp_get_current_user() ) ) {
 			$html .= '<p><a href="' . esc_url( Lifecycle::page_url( 'thread' ) ) . '">' . esc_html__( '← All my messages', 'dos-fsbo-core' ) . '</a></p>';
 		}
@@ -549,7 +611,8 @@ final class Messages {
 	public static function handle_buyer_reply() {
 		$token  = isset( $_POST['t'] ) ? sanitize_text_field( wp_unslash( $_POST['t'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$thread = self::get_thread_by_token( $token );
-		if ( ! $thread ) {
+		// A held thread has no owner to reply to.
+		if ( ! $thread || Held_Messages::is_held( $thread ) ) {
 			wp_safe_redirect( home_url( '/' ) );
 			exit;
 		}

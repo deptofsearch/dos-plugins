@@ -669,11 +669,23 @@ final class Public_Pages {
 		return $list ? '<div class="fsbo-section"><h2>' . esc_html__( 'Open house', 'dos-fsbo-core' ) . '</h2><ul class="fsbo-openhouses">' . implode( '', $list ) . '</ul></div>' : '';
 	}
 
-	private static function inquiry_form( $post ) {
+	/**
+	 * The message form. $held is a Zillow home, whose owner is not here to receive it: the same form and routes,
+	 * with wording that says so and no phone field (nobody would see the number).
+	 */
+	public static function inquiry_form( $post, $held = false ) {
 		$endpoint = esc_url( rest_url( Rest::NAMESPACE_V1 . '/listings/' . (int) $post->ID . '/inquiries' ) );
 		$session  = esc_url( admin_url( 'admin-ajax.php?action=fsbo_session' ) );
-		$html  = '<div class="fsbo-section fsbo-contact" id="fsbo-contact"><h2>' . esc_html__( 'Contact the owner', 'dos-fsbo-core' ) . '</h2>';
-		$html .= '<p class="fsbo-hint fsbo-guest-hint">' . esc_html__( 'The first time, we email you a 6-digit code to confirm it is you. No password. Your email and phone number are never shown to the owner; they reply here and you get their answer by email.', 'dos-fsbo-core' ) . '</p>';
+		if ( $held ) {
+			$html  = '<div class="fsbo-reach-card fsbo-contact" id="fsbo-contact"><h3>' . esc_html__( 'Leave a message here too', 'dos-fsbo-core' ) . '</h3>';
+			$html .= '<p class="fsbo-held-note"><strong>' . esc_html__( "The owner won't get this message now.", 'dos-fsbo-core' ) . '</strong> ' . esc_html__( "They listed on Zillow and haven't joined this site. If they list the home here, we'll pass your message to them and email you.", 'dos-fsbo-core' ) . '</p>';
+			/* translators: %d: number of days. */
+			$html .= '<p class="fsbo-hint">' . esc_html( sprintf( __( 'The owner would see your name and message, never your email. We delete messages nobody has claimed after %d days, or sooner if the home leaves this site.', 'dos-fsbo-core' ), Held_Messages::KEEP_DAYS ) ) . '</p>';
+			$html .= '<p class="fsbo-hint fsbo-guest-hint">' . esc_html__( 'The first time, we email you a 6-digit code to confirm it is you. No password.', 'dos-fsbo-core' ) . '</p>';
+		} else {
+			$html  = '<div class="fsbo-section fsbo-contact" id="fsbo-contact"><h2>' . esc_html__( 'Contact the owner', 'dos-fsbo-core' ) . '</h2>';
+			$html .= '<p class="fsbo-hint fsbo-guest-hint">' . esc_html__( 'The first time, we email you a 6-digit code to confirm it is you. No password. Your email and phone number are never shown to the owner; they reply here and you get their answer by email.', 'dos-fsbo-core' ) . '</p>';
+		}
 		$html .= '<form class="fsbo-form" method="post" data-fsbo-inquiry="' . $endpoint . '" data-fsbo-contact="' . $session . '">';
 		$html .= Security::honeypot_field();
 		$html .= '<p class="fsbo-signed-in" hidden></p>';
@@ -682,14 +694,14 @@ final class Public_Pages {
 		$html .= '<p><label for="fsbo-inq-email">' . esc_html__( 'Your email', 'dos-fsbo-core' ) . '</label><input id="fsbo-inq-email" type="email" name="email" autocomplete="email" required></p>';
 		$html .= '</div>';
 		$html .= '<div class="fsbo-message-fields">';
-		$html .= '<p><label for="fsbo-inq-phone">' . esc_html__( 'Phone (optional)', 'dos-fsbo-core' ) . '</label><input id="fsbo-inq-phone" type="tel" name="phone" maxlength="30" autocomplete="tel"></p>';
+		$html .= $held ? '' : '<p><label for="fsbo-inq-phone">' . esc_html__( 'Phone (optional)', 'dos-fsbo-core' ) . '</label><input id="fsbo-inq-phone" type="tel" name="phone" maxlength="30" autocomplete="tel"></p>';
 		$html .= '<p><label for="fsbo-inq-message">' . esc_html__( 'Message', 'dos-fsbo-core' ) . '</label><textarea id="fsbo-inq-message" name="message" rows="5" minlength="10" maxlength="2000" required></textarea></p>';
 		$html .= Security::turnstile_widget();
-		$html .= '<p><button type="submit" class="fsbo-button fsbo-button-primary">' . esc_html__( 'Send message', 'dos-fsbo-core' ) . '</button></p>';
+		$html .= '<p><button type="submit" class="fsbo-button fsbo-button-primary">' . esc_html( $held ? __( 'Save my message', 'dos-fsbo-core' ) : __( 'Send message', 'dos-fsbo-core' ) ) . '</button></p>';
 		$html .= '</div>';
 		$html .= '<div class="fsbo-code-step" hidden>';
 		$html .= '<p><label for="fsbo-inq-code">' . esc_html__( '6-digit code from your email', 'dos-fsbo-core' ) . '</label><input id="fsbo-inq-code" class="fsbo-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></p>';
-		$html .= '<p><button type="button" class="fsbo-button fsbo-button-primary fsbo-code-send">' . esc_html__( 'Confirm and send', 'dos-fsbo-core' ) . '</button> <button type="button" class="fsbo-linkbutton fsbo-code-back">' . esc_html__( 'Use a different email', 'dos-fsbo-core' ) . '</button></p>';
+		$html .= '<p><button type="button" class="fsbo-button fsbo-button-primary fsbo-code-send">' . esc_html( $held ? __( 'Confirm and save', 'dos-fsbo-core' ) : __( 'Confirm and send', 'dos-fsbo-core' ) ) . '</button> <button type="button" class="fsbo-linkbutton fsbo-code-back">' . esc_html__( 'Use a different email', 'dos-fsbo-core' ) . '</button></p>';
 		$html .= '</div>';
 		$html .= '<p class="fsbo-form-status" role="status" aria-live="polite"></p></form></div>';
 		return $html;

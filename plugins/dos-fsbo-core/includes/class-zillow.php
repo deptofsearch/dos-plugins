@@ -6,7 +6,8 @@
  * A Zillow home is an ordinary fsbo_listing post with source = zillow. It stores facts only
  * (address, location, price, beds, baths, sqft, lot, year built, type) plus our own market
  * analysis as JSON in _fsbo_cma. Nothing from Zillow is shown: no photos, no description, no
- * Zestimate. The card links to our analysis page, which has one button out to the listing.
+ * Zestimate. The card links to our analysis page, which has one button out to the listing and a form
+ * for buyers (see Held_Messages).
  *
  * This class holds the import route, the visibility rules (sitewide switch and per-city limit),
  * the page and card output, the admin list additions and the sitemap/REST exclusions.
@@ -49,7 +50,7 @@ final class Zillow {
 		add_action( 'deleted_post', array( __CLASS__, 'on_deleted' ) );
 		add_action( 'wp_head', array( __CLASS__, 'head_style' ), 20 );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
-		foreach ( array( 'fsbo_zillow_enabled', 'fsbo_zillow_city_limit' ) as $option ) {
+		foreach ( array( 'fsbo_zillow_enabled', 'fsbo_zillow_city_limit', Held_Messages::OPTION ) as $option ) {
 			add_action( 'update_option_' . $option, array( __CLASS__, 'purge_all' ) );
 			add_action( 'add_option_' . $option, array( __CLASS__, 'purge_all' ) );
 		}
@@ -234,6 +235,8 @@ final class Zillow {
 		if ( $count && $purge ) {
 			self::purge_all();
 		}
+		// Messages buyers left on the Zillow home now have an owner to go to.
+		Held_Messages::deliver( $owner );
 		return $count;
 	}
 
@@ -1005,6 +1008,11 @@ final class Zillow {
 		$html .= self::head_html( $id );
 		$html .= '<p class="fsbo-az-lede"><span class="fsbo-az-lede-icon" aria-hidden="true">i</span><span>' . esc_html__( "This home is listed for sale by its owner on Zillow. This site isn't affiliated with the owner or with Zillow.", 'dos-fsbo-core' ) . '</span></p>';
 
+		$reach = Held_Messages::section_html( $post, $url );
+		if ( '' !== $reach ) {
+			$html .= '<p class="fsbo-single-jump fsbo-az-jump"><a class="fsbo-button fsbo-button-primary" href="#fsbo-interested">' . esc_html__( 'Contact the owner', 'dos-fsbo-core' ) . '</a></p>';
+		}
+
 		if ( $cma ) {
 			$html .= Analysis::value_html( $cma );
 		}
@@ -1048,10 +1056,7 @@ final class Zillow {
 				. '<span aria-hidden="true">→</span></a></p>';
 		}
 		// Department of Search LLC, 2026-11-13: the Zillow link sits near the bottom, after our own calls to action.
-		if ( '' !== $url ) {
-			$html .= '<div class="fsbo-az-zillow"><p class="fsbo-az-zillow-note">' . esc_html__( 'Want the photos, full description or to contact the owner? The listing is on Zillow.', 'dos-fsbo-core' ) . '</p>';
-			$html .= '<p><a class="fsbo-zillow-cta" href="' . esc_url( $url ) . '" target="_blank" rel="noopener nofollow">' . esc_html__( 'View this home on Zillow ↗', 'dos-fsbo-core' ) . '</a></p></div>';
-		}
+		$html .= $reach;
 		$html .= Analysis::disclaimer_html();
 		$html .= Public_Pages::report_form( $post );
 		return $html . '</div>';

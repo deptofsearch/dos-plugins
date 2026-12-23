@@ -298,6 +298,13 @@ final class Review_Page {
 			}
 		}
 
+		// Approving delivers these, so the reviewer should be sure this is the owner.
+		$waiting = Zillow::is_zillow( $post ) ? 0 : Held_Messages::waiting_for( $post );
+		if ( $waiting ) {
+			/* translators: %d: number of messages. */
+			$out[] = array( 'warn', sprintf( _n( '%d buyer message is waiting for the owner of this home. Approving delivers it, so check that this seller is the owner.', '%d buyer messages are waiting for the owner of this home. Approving delivers them, so check that this seller is the owner.', $waiting, 'dos-fsbo-core' ), $waiting ), current_user_can( 'manage_options' ) ? Held_Messages::admin_url() : '' );
+		}
+
 		$zcheck = Zillow_Import::review_check( $post );
 		if ( $zcheck ) {
 			$out[] = $zcheck;

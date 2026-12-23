@@ -1641,12 +1641,12 @@ body.fsbo-full-width #content {
 	opacity: 0.8;
 }
 
-/* Recent sales sit on a light warm panel, so they read apart from the market numbers above (0.49.1). */
+/* Recent sales sit on a pale blue panel like the value range band, so they read apart from the market numbers above (0.49.1). */
 .fsbo-az-comps {
 	padding: 1.2em 1.4em 1.4em;
 	border-radius: 12px;
-	background: #faf6ef; /* fallback */
-	background: color-mix(in srgb, var(--fsbo-sand, #f6efe4) 60%, #fff);
+	background: #eaf1f8; /* fallback */
+	background: color-mix(in srgb, var(--fsbo-accent, #1f4e79) 9%, #fff);
 }
 
 .fsbo-az-comps .fsbo-sale {

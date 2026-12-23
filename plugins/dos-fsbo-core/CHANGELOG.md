@@ -4,7 +4,7 @@ Versions are the plugin's, tagged `dos-fsbo-core-v<version>`.
 
 ## 0.49.1
 
-- "Recent sales nearby" now sits on a light cream panel with white cards, so it reads apart from the market numbers
+- "Recent sales nearby" now sits on a pale blue panel with white cards, so it reads apart from the market numbers
   above it. Same on home pages, the home value tool and the seller dashboard.
 
 ## 0.49.0

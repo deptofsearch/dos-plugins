@@ -27,16 +27,16 @@ def palm(x,y,h,s=1,trunk='#5b4a3c',leaf='#2f5d50'):
         o+=f'<path d="M{cx} {cy} Q{mx} {my-10*s} {ex} {ey} Q{mx} {my+26*s} {cx} {cy+8*s}Z" fill="{leaf}"/>'
     return o
 def sky(a='#f7e3bd',b='#f2c98d',rays='#f9edd0',sun='#e2894b',sx=1120,sy=360):
-    o=f'<rect width="1600" height="900" fill="{b}"/>'
+    o=f'<rect x="-300" y="-300" width="2300" height="1500" fill="{b}"/>'
     for i in range(0,36,2):
         p=[(sx+2200*math.cos(math.radians(k)),sy+2200*math.sin(math.radians(k))) for k in (i*10,i*10+10)]
         o+=f'<path d="M{sx} {sy}L{p[0][0]:.0f} {p[0][1]:.0f}L{p[1][0]:.0f} {p[1][1]:.0f}Z" fill="{a}"/>'
     return o+f'<circle cx="{sx}" cy="{sy}" r="120" fill="{rays}"/><circle cx="{sx}" cy="{sy}" r="92" fill="{sun}"/>'
 def ground():
-    return '''<path d="M0 500 Q200 400 420 455 T860 420 T1260 450 T1600 400V900H0Z" fill="#7fa3a0"/>
-<path d="M0 560 Q260 480 560 530 T1100 500 T1600 520V900H0Z" fill="#4f7f7a"/>
-<rect y="640" width="1600" height="260" fill="#8aa35e"/><path d="M0 640H1600V662H0Z" fill="#6f8a49"/>
-<rect y="765" width="1600" height="85" fill="#e6dac0"/><path d="M0 765H1600V773H0Z" fill="#c9bb9c"/>'''+''.join(f'<path d="M{x} 773l-22 77h5l22 -77Z" fill="#c9bb9c"/>' for x in range(120,1700,230))+'<rect y="850" width="1600" height="50" fill="#54606b"/>'
+    return '''<path d="M-300 520 Q-150 540 0 500 Q200 400 420 455 T860 420 T1260 450 T1600 400L2000 450V900H-300Z" fill="#7fa3a0"/>
+<path d="M-300 570 L0 560 Q260 480 560 530 T1100 500 T1600 520L2000 540V900H-300Z" fill="#4f7f7a"/>
+<rect x="-300" y="640" width="2300" height="260" fill="#8aa35e"/><path d="M-300 640H2000V662H-300Z" fill="#6f8a49"/>
+<rect x="-300" y="765" width="2300" height="85" fill="#e6dac0"/><path d="M-300 765H2000V773H-300Z" fill="#c9bb9c"/>'''+''.join(f'<path d="M{x} 773l-22 77h5l22 -77Z" fill="#c9bb9c"/>' for x in range(-110,1950,230))+'<rect x="-300" y="850" width="2300" height="350" fill="#54606b"/>'
 def house():
     w=lambda x,y,W,H:f'<rect x="{x-8}" y="{y-8}" width="{W+16}" height="{H+16}" fill="#fff8e8"/><rect x="{x}" y="{y}" width="{W}" height="{H}" fill="#2b4c7e"/><path d="M{x} {y+H}L{x+W*.6} {y}H{x+W}V{y+H*.25}L{x+W*.35} {y+H}Z" fill="#4a72a8"/><path d="M{x+W/2-3} {y}h6v{H}h-6zM{x} {y+H/2-3}h{W}v6h-{W}z" fill="#fff8e8"/>'
     return f'''<rect x="1235" y="300" width="58" height="140" fill="#a8461a"/><rect x="1227" y="292" width="74" height="18" fill="#7d3212"/>
@@ -76,7 +76,7 @@ def scene_condo():
     return sky(sx=560,sy=280)+ground()+palm(690,700,430,1.2)+palm(1490,705,520,1.35)+condo()
 def scene_street():
     return (sky(sx=880,sy=290)+skyline()+ground()+palm(712,690,330,1)+palm(1452,695,400,1.1)
-        +small(house(),702,.52)+small(house(),1088,.52,'#3f6b45','#f2c98d')+sign(1300,652))
+        +small(house(),702,.52)+small(house(),1088,.52,'#3f6b45','#f2c98d')+sign(1290,596))
 def scene_billboard(top, bottom):
     return (sky(sx=560,sy=280)+ground()+palm(1490,700,440,1.2)+small(house(),700,.72)
         +'<rect x="1150" y="470" width="16" height="250" fill="#163a5c"/><rect x="1370" y="470" width="16" height="250" fill="#163a5c"/>'
@@ -88,9 +88,9 @@ def scene_coast():
     studs = ''.join(f'<rect x="{x}" y="430" width="13" height="250" fill="#d9a05b"/>' for x in range(820,1300,58))
     rafters = ''.join(f'<path d="M{x} 430L{x+60} 300h14L{x+14} 430Z" fill="#b97a35"/>' for x in range(810,1260,64))
     waves = ''.join(f'<path d="M{x} {y}q30 -14 60 0t60 0" fill="none" stroke="#a9cdd0" stroke-width="5"/>' for x,y in [(40,540),(250,585),(470,530),(620,600),(1360,535),(1480,590)])
-    return (sky(sx=560,sy=330)+'<rect y="490" width="1600" height="410" fill="#3f7f8f"/><rect y="490" width="1600" height="10" fill="#6fa6b0"/>'+waves
-        +'<path d="M1600 330Q1480 350 1400 430T1240 500H1600Z" fill="#7fa3a0"/>'
-        +'<path d="M0 700Q300 655 620 660H1600V900H0Z" fill="#8aa35e"/><rect y="765" width="1600" height="85" fill="#e6dac0"/><rect y="765" width="1600" height="8" fill="#c9bb9c"/><rect y="850" width="1600" height="50" fill="#54606b"/>'
+    return (sky(sx=560,sy=330)+'<rect x="-300" y="490" width="2300" height="410" fill="#3f7f8f"/><rect x="-300" y="490" width="2300" height="10" fill="#6fa6b0"/>'+waves
+        +'<path d="M1600 330Q1480 350 1400 430T1240 500H2000V330Z" fill="#7fa3a0"/>'
+        +'<path d="M-300 720L0 700Q300 655 620 660H2000V900H-300Z" fill="#8aa35e"/><rect x="-300" y="765" width="2300" height="85" fill="#e6dac0"/><rect x="-300" y="765" width="2300" height="8" fill="#c9bb9c"/><rect x="-300" y="850" width="2300" height="350" fill="#54606b"/>'
         +palm(712,690,400,1.15)+palm(1480,700,480,1.3)
         +'<rect x="800" y="672" width="520" height="20" fill="#c9bb9c"/>'+studs+rafters
         +'<rect x="806" y="424" width="508" height="16" fill="#b97a35"/><rect x="870" y="296" width="404" height="14" fill="#b97a35"/><rect x="806" y="550" width="508" height="12" fill="#b97a35"/>'
@@ -106,7 +106,7 @@ svg=lambda inner,vb='0 0 1600 900',st='':f'<svg xmlns="http://www.w3.org/2000/sv
 def front_page(d):
     crop='690 170 760 600'
     return f'''<style>body{{background:radial-gradient(circle at 35% 30%,#2f6494,#1f4e79 55%,#153a5c)}}
-.p{{position:absolute;left:215px;top:58px;width:1130px;height:1000px;background:#f6f0e2;transform:rotate(-3.5deg);box-shadow:0 3px 0 #ddd3bd,0 8px 0 #efe7d5,0 11px 0 #cfc4ab,0 40px 70px rgba(5,20,38,.55);padding:34px 48px;color:#1d1b18}}
+.p{{position:absolute;left:215px;top:122px;width:1130px;height:1000px;background:#f6f0e2;transform:rotate(-3.5deg);box-shadow:0 3px 0 #ddd3bd,0 8px 0 #efe7d5,0 11px 0 #cfc4ab,0 40px 70px rgba(5,20,38,.55);padding:34px 48px;color:#1d1b18}}
 .m{{font:700 104px/1 Black;text-align:center;letter-spacing:1px}} .r{{display:flex;justify-content:space-between;border-top:3px solid;border-bottom:3px solid;margin:14px 0 20px;padding:7px 4px;font:700 22px SSerif}}
 h1{{font:900 {d.get('headlineSize', 72)}px/1 SSerif;letter-spacing:-1.5px;margin:0 0 22px;text-align:center;white-space:nowrap}}
 .g{{display:grid;grid-template-columns:236px 1fr 236px;gap:26px}} .c{{font:400 17.5px/1.36 SSerif;hyphens:auto;height:560px;overflow:hidden}}
@@ -116,22 +116,22 @@ h1{{font:900 {d.get('headlineSize', 72)}px/1 SSerif;letter-spacing:-1.5px;margin
 <div class="p"><div class="m">Real Estate News</div><div class="r"><span>{d['scope']}</span><span>For Sale By Owner</span><span>{d['date']}</span></div><h1>{d['headline']}</h1>
 <div class="g"><div class="c" lang="en">{d['body']*2}</div><div class="pic">{svg(scene(d),crop)}</div><div class="c" lang="en">{d['body'][len(d['body'])//2:].split('. ',1)[1]+d['body']*2}</div></div><div class="fold"></div></div>
 <svg viewBox="0 0 1600 900" style="position:absolute;inset:0"><defs><filter id="s" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="10" dy="18" stdDeviation="14" flood-color="#04121f" flood-opacity=".5"/></filter><radialGradient id="k"><stop offset="0" stop-color="#6b3f22"/><stop offset=".8" stop-color="#452512"/><stop offset="1" stop-color="#2e170a"/></radialGradient></defs>
-<g filter="url(#s)"><path d="M1520 610q95 -10 95 62t-100 58" fill="none" stroke="#e9e3d6" stroke-width="30"/><circle cx="1420" cy="670" r="150" fill="#faf6ec"/><circle cx="1420" cy="670" r="132" fill="#e4dccb"/><circle cx="1420" cy="674" r="122" fill="url(#k)"/><path d="M1335 610a105 105 0 0 1 90 -38" stroke="#a87650" stroke-width="9" fill="none" stroke-linecap="round" opacity=".7"/></g>
-<g filter="url(#s)" transform="translate(118 590) rotate(8) scale(.92)"><circle cx="0" cy="0" r="46" fill="none" stroke="#c9ced4" stroke-width="9"/>
+<g filter="url(#s)" transform="translate(0 -65)"><path d="M1520 610q95 -10 95 62t-100 58" fill="none" stroke="#e9e3d6" stroke-width="30"/><circle cx="1420" cy="670" r="150" fill="#faf6ec"/><circle cx="1420" cy="670" r="132" fill="#e4dccb"/><circle cx="1420" cy="674" r="122" fill="url(#k)"/><path d="M1335 610a105 105 0 0 1 90 -38" stroke="#a87650" stroke-width="9" fill="none" stroke-linecap="round" opacity=".7"/></g>
+<g filter="url(#s)" transform="translate(118 530) rotate(8) scale(.92)"><circle cx="0" cy="0" r="46" fill="none" stroke="#c9ced4" stroke-width="9"/>
 <g transform="rotate(35) translate(0 40)"><circle cy="38" r="36" fill="#d9a441"/><circle cy="26" r="11" fill="#1f4e79"/><path d="M-10 68h20v112l-10 12l-10 -12z" fill="#d9a441"/><path d="M10 110h16v12h-10v10h14v12h-14v10h10v12h-16z" fill="#d9a441"/></g>
 <g transform="rotate(-38) translate(0 40)"><path d="M-52 40L0 -6L52 40V104H-52Z" fill="#c2541f"/><circle cy="18" r="8" fill="#1f4e79"/><rect x="-13" y="62" width="26" height="42" fill="#f6f0e2"/></g></g></svg>'''
 
 def news_desk(d):
     # Oswald capitals run about 0.5em wide; the column is 680px.
-    size = min(168, int(680 / (.5 * max(map(len, d['headlineLines'])))), 400 // len(d['headlineLines']))
-    icon='690 150 780 620'
+    size = min(168, int(680 / (.5 * max(map(len, d['headlineLines'])))), 290 // len(d['headlineLines']))
+    icon='690 255 780 466' if d['scene'] != 'condo' else '640 190 880 590'
     return f'''<style>body{{background:#10304f}}
 .bg svg{{position:absolute;inset:0;width:1600px;height:900px}}
-.tag{{position:absolute;left:80px;top:70px;display:flex;font:600 44px/76px Oswald;letter-spacing:3px;color:#fff}}.tag b{{background:#c2541f;padding:0 28px;font-weight:600}}.tag span{{background:#fff;color:#1f4e79;padding:0 28px}}
-.pic{{position:absolute;right:80px;top:70px;width:690px;height:560px;border:10px solid #fff;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}}.pic svg{{width:100%;height:100%}}
-.big{{position:absolute;left:76px;top:{172 if len(d['headlineLines'])>2 else 215}px;width:700px;font:600 {size}px/1.12 Oswald;color:#fff;letter-spacing:-1px;white-space:nowrap}}
-.l{{position:absolute;left:0;top:690px;width:1600px;height:116px;background:#fff;display:flex;align-items:center;padding-left:80px;font:600 60px Oswald;color:#1f3a5f}}.l:before{{content:"";position:absolute;left:0;top:0;width:44px;height:116px;background:#c2541f}}
-.t{{position:absolute;left:0;top:806px;width:1600px;height:94px;background:#1f4e79;color:#fff;font:400 38px/94px Oswald;padding-left:80px;letter-spacing:2px;white-space:nowrap}}.t i{{font-style:normal;color:#f2a65a;padding:0 24px}}</style>
+.tag{{position:absolute;left:80px;top:142px;display:flex;font:600 44px/76px Oswald;letter-spacing:3px;color:#fff}}.tag b{{background:#c2541f;padding:0 28px;font-weight:600}}.tag span{{background:#fff;color:#1f4e79;padding:0 28px}}
+.pic{{position:absolute;right:80px;top:142px;width:690px;height:420px;border:10px solid #fff;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}}.pic svg{{width:100%;height:100%}}
+.big{{position:absolute;left:76px;top:236px;width:700px;font:600 {size}px/1.12 Oswald;color:#fff;letter-spacing:-1px;white-space:nowrap}}
+.l{{position:absolute;left:0;top:596px;width:1600px;height:100px;background:#fff;display:flex;align-items:center;padding-left:80px;font:600 60px Oswald;color:#1f3a5f}}.l:before{{content:"";position:absolute;left:0;top:0;width:44px;height:100px;background:#c2541f}}
+.t{{position:absolute;left:0;top:696px;width:1600px;height:204px;background:#1f4e79;color:#fff;font:400 36px/82px Oswald;padding-left:80px;letter-spacing:2px;white-space:nowrap}}.t i{{font-style:normal;color:#f2a65a;padding:0 24px}}</style>
 <div class="bg">{svg('<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b679c"/><stop offset="1" stop-color="#0d2741"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/><g fill="none" stroke="#fff" opacity=".10" stroke-width="3"><circle cx="330" cy="420" r="430"/><ellipse cx="330" cy="420" rx="250" ry="430"/><ellipse cx="330" cy="420" rx="85" ry="430"/><path d="M-100 420H760M-60 230H720M-60 610H720M60 80H600"/></g><path d="M900 0H1130L830 900H600Z" fill="#fff" opacity=".05"/>')}</div>
 <div class="tag"><b>NEWS</b><span>{d['scope'].upper()}</span></div><div class="big">{'<br>'.join(d['headlineLines'])}</div>
 <div class="pic">{svg(scene(d),icon)}</div><div class="l">{d['strip']}</div><div class="t">REAL ESTATE NEWS<i>&#9632;</i>FOR SALE BY OWNER<i>&#9632;</i>{d['date'].upper()}</div>'''
@@ -154,7 +154,7 @@ def news_rack(d):
 <g fill="#b9ad95">{''.join(f'<rect x="{x}" y="{y}" width="136" height="6"/>' for x in(222,382) for y in(584,598,612))}</g>
 <path d="M200 626L390 314H470L280 626Z" fill="#fff" opacity=".13"/><rect x="180" y="296" width="380" height="330" rx="8" fill="none" stroke="#3d76a8" stroke-width="9"/>
 <rect x="290" y="650" width="160" height="26" rx="13" fill="#dfe6ea"/><rect x="290" y="667" width="160" height="9" rx="4" fill="#9fb0b8"/><rect x="180" y="700" width="380" height="50" fill="#fff8e8"/><text x="370" y="737" text-anchor="middle" font-family="Oswald" font-weight="600" font-size="31" letter-spacing="3" fill="#1f4e79">{d['scope'].upper()}</text>'''
-    return '<style>body>svg{width:1600px;height:900px}</style>'+svg(scene(d)+rack)
+    return '<style>body>svg{width:1600px;height:900px}</style>'+svg(scene(d)+rack, '-75 -28 1840 1035')
 LOOKS = {'front-page': front_page, 'news-desk': news_desk, 'news-rack': news_rack}
 
 

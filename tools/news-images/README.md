@@ -14,6 +14,10 @@ Every story also needs `slug` (the post's slug), `scope` (the label, such as Nat
 
 Use only facts from the post, and look at every image before it goes on a site.
 
+## The trimmed area
+
+The site's theme trims a post's hero image to 978x400, so it cuts 123px off the top and bottom of a 1600x900 image. Anything that must be read stays between y 125 and y 775. The full image still goes to social shares.
+
 ## Run
 
 Needs Python 3 and Node.

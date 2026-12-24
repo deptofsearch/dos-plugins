@@ -28,6 +28,7 @@ All under `revnm/v1`, all behind a capability check:
 | `/palettes` | GET, POST | `manage_options` | Colour palettes used as reference when generating images. |
 | `/set-thumbnail` | POST | `edit_others_posts` | Set a post's featured image without saving the post, so its modified date is untouched. |
 | `/reset-modified` | POST | `edit_others_posts` | Put a post's modified date back to its publish date. |
+| `/media-prefix` | POST | `manage_options` | Swap a filename prefix on uploaded images, in files, database and redirects. Dry run by default. See `includes/brand-only.php`. |
 
 `/reset-modified` writes `wp_posts` directly rather than through
 `wp_update_post()`: saving would bump the modified date again, which is what it

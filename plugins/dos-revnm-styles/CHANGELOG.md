@@ -3,6 +3,14 @@
 Every entry says why, not only what. Versions are tagged
 `dos-revnm-styles-v<version>`.
 
+## 0.3.2
+
+Footer menu links are readable. The site now has a footer menu (About,
+Methodology, Editorial Policy, Corrections, Privacy Policy), and the theme
+colors footer links white for a dark footer this site doesn't have, so they were
+white on white. They now use the muted text token with the accent on hover,
+under a thin divider.
+
 ## 0.3.1
 
 No personal names in the plugin's files. The plugin's changelog, readme and

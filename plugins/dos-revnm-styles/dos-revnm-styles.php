@@ -3,7 +3,7 @@
  * Plugin Name: DoS - REVNM Styles
  * Plugin URI: https://github.com/deptofsearch/dos-plugins
  * Description: The Real Estate Values Near Me style guide in one place: the color tokens as CSS variables, the classes the n8n-rendered city pages, roundups and news boxes use instead of inline colors, and the site-wide decisions (one blue accent, Open Sans body text) applied over Themify Magazine.
- * Version: 0.3.1
+ * Version: 0.3.2
  * Author: Department of Search
  * Text Domain: dos-revnm-styles
  * Update URI: https://github.com/deptofsearch/dos-plugins
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOS_REVNM_STYLES_VERSION', '0.3.1' );
+define( 'DOS_REVNM_STYLES_VERSION', '0.3.2' );
 define( 'DOS_REVNM_STYLES_FILE', __FILE__ );
 
 // Not behind is_admin(): WP-Cron and the REST API run the update check too.

@@ -14,7 +14,6 @@
 
 	function month( ym ) { return MONTHS[ Number( ym.slice( 5 ) ) - 1 ] + ' ' + ym.slice( 0, 4 ); }
 	function fail( ctx ) { return function ( e ) { ctx.say( e.message ); }; }
-	function link( item ) { return h( 'a', { href: item.url }, item.title ); }
 	function select( options, value, attrs ) {
 		return h( 'select', attrs, Object.keys( options ).map( function ( k ) {
 			return h( 'option', { value: k, selected: k === String( value ) }, options[ k ] );
@@ -144,11 +143,6 @@
 		if ( ! n ) { return 'None'; }
 		if ( n >= 1 ) { return tenth( n ) + ' a day'; }
 		return n * 7 >= 1 ? tenth( n * 7 ) + ' a week' : '1 every ' + Math.round( 1 / n ) + ' days';
-	}
-
-	/* The range by itself, on the Overview tab. */
-	function range( r, ctx ) {
-		return h( 'div', {}, h( 'p', { class: 'rm-range__value' }, ctx.money( r.low ) + ' to ' + ctx.money( r.high ) ), h( 'p', { class: 'rm-fine' }, r.note ) );
 	}
 
 	/* The range in a band, with how sure it is and what it rests on beside it. */
@@ -299,7 +293,7 @@
 		var z = s.zip;
 		return h( 'section', { class: 'rm-part' },
 			h( 'h4', {}, 'How fast homes like this are selling' ),
-			h( 'p', { class: 'rm-speed__line' }, s.label ? h( 'span', { class: 'rm-pill rm-pill--' + s.label }, { fast: 'Fast', balanced: 'Balanced', slow: 'Slow' }[ s.label ] + ' market' ) : null, said ? h( 'span', {}, said ) : null ),
+			h( 'p', { class: 'rm-speed__line' }, pill( s.label ), said ? h( 'span', {}, said ) : null ),
 			h( 'div', { class: 'rm-pace' },
 				s.monthsOfSupply !== null ? meter( s.monthsOfSupply ) : null,
 				h( 'div', { class: 'rm-tiles' },
@@ -392,7 +386,7 @@
 		line.append( body( function ( now, failed ) {
 			var v = now.value, e = v && v.estimate, label = v && v.speed && v.speed.label;
 			fill( figures,
-				label ? h( 'span', { class: 'rm-pill rm-pill--' + label }, { fast: 'Fast', balanced: 'Balanced', slow: 'Slow' }[ label ] + ' market' ) : null,
+				pill( label ),
 				e ? h( 'strong', { class: 'rm-home__range' }, ctx.money( e.low ) + ' – ' + ctx.money( e.high ) )
 					: h( 'span', { class: 'rm-home__range rm-home__range--none' }, ! v && now.due && ! failed ? 'Finding recent sales…' : 'No range yet' )
 			);
@@ -567,25 +561,100 @@
 		return card;
 	}
 
+	/* ---------- Overview ---------- */
+
+	// The home or city picked on the Overview, for its own tab to open or scroll to.
+	var picked = {};
+
+	function pick( kind, id ) { return function () { picked[ kind ] = id; }; }
+
+	function pill( label ) {
+		return label ? h( 'span', { class: 'rm-pill rm-pill--' + label }, { fast: 'Fast', balanced: 'Balanced', slow: 'Slow' }[ label ] + ' market' ) : null;
+	}
+
+	/* The first home, with its range and how fast homes like it sell. */
+	function homeHero( home, ctx ) {
+		var e = home.estimate;
+		return h( 'a', { class: 'rm-hero', href: '#homes', onclick: pick( 'home', home.id ) },
+			h( 'span', { class: 'rm-hero__main' },
+				h( 'strong', { class: 'rm-hero__name' }, home.title ),
+				h( 'span', { class: 'rm-hero__where' }, [ home.title === home.tag ? '' : home.tag, home.city ].filter( Boolean ).join( ' · ' ) ),
+				h( 'span', { class: 'rm-hero__label' }, 'Estimated value range' ),
+				h( 'span', { class: 'rm-hero__range' }, e ? ctx.money( e.low ) + ' – ' + ctx.money( e.high ) : 'No range yet' ),
+				e ? h( 'span', { class: 'rm-hero__note' }, 'Middle: about ' + ctx.money( e.mid ) + ( e.confidence ? ' · ' + e.confidence + ' confidence' : '' ) ) : null
+			),
+			home.months !== null ? h( 'span', { class: 'rm-hero__market' }, h( 'strong', {}, 'How fast homes like this sell' ), meter( home.months ) ) : null
+		);
+	}
+
+	function homeTile( home, ctx ) {
+		var e = home.estimate;
+		return h( 'a', { class: 'rm-over__tile rm-over__tile--home', href: '#homes', onclick: pick( 'home', home.id ) },
+			h( 'strong', {}, home.title ),
+			h( 'span', { class: 'rm-fine' }, [ home.title === home.tag ? '' : home.tag, home.city ].filter( Boolean ).join( ' · ' ) ),
+			h( 'span', { class: 'rm-over__foot' }, h( 'span', { class: 'rm-home__range' + ( e ? '' : ' rm-home__range--none' ) }, e ? ctx.money( e.low ) + ' – ' + ctx.money( e.high ) : 'No range yet' ), pill( home.label ) )
+		);
+	}
+
+	/* A followed city: its median, what moved since the last numbers, and three months of sales. */
+	function cityTile( c, ctx ) {
+		var a = c.all, active = c.mode === 'active', s = c.speed && c.speed.counts.length ? c.speed : null;
+		function moved( n ) { return n ? h( 'span', { class: 'rm-moved' }, ( n > 0 ? '▲ ' : '▼ ' ) + Math.abs( n ) + '%' ) : null; }
+		function figure( kind, label, value, n ) { return h( 'span', { class: 'rm-figure rm-figure--' + kind }, h( 'span', {}, label ), h( 'strong', {}, value ), moved( n ) ); }
+		var top = s ? Math.max.apply( null, s.counts ) || 1 : 1;
+		return h( 'a', { class: 'rm-over__tile rm-over__tile--city', href: '#cities', onclick: pick( 'city', c.id ) },
+			h( 'span', { class: 'rm-over__head' }, h( 'strong', {}, c.name ), c.fresh ? h( 'span', { class: 'rm-new' }, 'New numbers' ) : null ),
+			! c.hasData ? h( 'span', { class: 'rm-fine' }, c.gone ? 'This page was removed.' : 'No market data right now. It will show here when it’s back.' ) : [
+				h( 'span', { class: 'rm-over__price' },
+					h( 'span', {}, h( 'span', { class: 'rm-over__label' }, active ? 'Median asking price' : 'Median sale price' ), h( 'span', { class: 'rm-over__median' }, a.median ? ctx.money( a.median ) : '–' ), change( c.change.median, c.prev ) || h( 'span', { class: 'rm-change' }, 'As of ' + c.date ) ),
+					s ? h( 'span', { class: 'rm-spark', role: 'img', 'aria-label': 'Sales a month, oldest first: ' + s.counts.join( ', ' ) }, s.counts.map( function ( n, i ) {
+						var bar = h( 'i', { class: i === 2 && s.filling ? 'rm-spark__open' : '' } );
+						bar.style.height = Math.max( 2, n / top * 44 ) + 'px';
+						return h( 'span', {}, h( 'b', {}, ctx.num( n ) ), bar );
+					} ), h( 'small', {}, 'Sales a month' ) ) : null
+				),
+				h( 'span', { class: 'rm-figures' },
+					c.partial ? null : figure( 'count', active ? 'For sale' : 'Sold, 30 days', ctx.num( a.count ), c.change.count ),
+					a.days && ! c.partial ? figure( 'days', active ? 'Days listed' : 'Days to close', ctx.num( a.days ), c.change.days ) : null,
+					a.ppsf ? figure( 'ppsf', 'Per sq ft', ctx.money( a.ppsf ), c.change.ppsf ) : null
+				)
+			]
+		);
+	}
+
 	/* ---------- Tabs ---------- */
 
 	window.DosAccounts.tab( 'overview', { render: function ( el, ctx ) {
 		return ctx.api( api + 'overview' ).then( function ( o ) {
+			function part( title, body ) { return h( 'section', { class: 'rm-over' }, h( 'h3', {}, title ), body ); }
+			function start( tab, title, text, action ) {
+				return h( 'div', { class: 'rm-start' }, h( 'h4', {}, title ), h( 'p', {}, text ), h( 'a', { class: 'dos-acct-btn', href: '#' + tab }, action ) );
+			}
+			var first = o.homes[ 0 ];
 			fill( el,
 				h( 'h2', {}, ctx.user.first ? 'Hi, ' + ctx.user.first : 'Your home values' ),
-				o.city ? h( 'p', { class: 'rm-lede' }, o.city.sentence ) : h( 'p', { class: 'rm-lede' }, 'Follow a city to see its latest numbers here.' ),
-				o.home ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, o.home.title + ' in ' + o.home.city ), o.home.range ? range( o.home.range, ctx ) : null, h( 'p', { class: 'rm-after' }, h( 'a', { href: '#homes' }, o.home.range ? 'See the sales behind it' : 'See its value range and the market around it' ) ) ) : null,
-				o.city && o.city.hasData ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, o.city.name ), h( 'div', { class: 'rm-value' }, o.city.all.median ? cityBand( o.city, ctx ) : null, tiles( o.city, ctx ) ), h( 'p', { class: 'rm-after' }, h( 'a', { href: '#cities' }, 'See more ' + o.city.name + ' numbers' ) ) ) : null,
+				part( o.homes.length > 1 ? 'Your homes' : 'Your home', first ? [
+					homeHero( first, ctx ),
+					o.homes.length > 1 ? h( 'div', { class: 'rm-over__grid' }, o.homes.slice( 1 ).map( function ( home ) { return homeTile( home, ctx ); } ) ) : null,
+					h( 'p', { class: 'rm-fine' }, 'Estimates, not appraisals. ' + o.advice )
+				] : start( 'homes', 'What’s your home worth?', 'Add your address to see a value range from recent sales of similar homes nearby.', 'Add your home' ) ),
+				part( o.cities.length > 1 ? 'Your cities' : 'Your city', o.cities.length ? h( 'div', { class: 'rm-over__grid' }, o.cities.map( function ( c ) { return cityTile( c, ctx ); } ) )
+					: start( 'cities', 'What are homes selling for in your city?', 'Follow a city to see its prices, sales and market speed here.', 'Follow a city' ) ),
 				o.question ? question( o.question, ctx ) : null,
-				o.todo.length ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, 'Next for you' ), h( 'ul', { class: 'rm-list' }, o.todo.map( function ( t ) { return h( 'li', {}, h( 'a', { href: '#' + t.tab }, t.text ) ); } ) ) ) : null,
-				o.news.length ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, 'News for your cities' ), h( 'ul', { class: 'rm-list' }, o.news.map( function ( n ) { return h( 'li', {}, link( n ), h( 'span', { class: 'rm-fine' }, [ n.source, n.date ].filter( Boolean ).join( ', ' ) ) ); } ) ) ) : null,
-				o.reading.length ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, 'More to read' ), h( 'ul', { class: 'rm-list' }, o.reading.map( function ( r ) { return h( 'li', {}, link( r ) ); } ) ) ) : null
+				o.news.length ? part( 'News for your cities', h( 'div', { class: 'rm-over__grid' }, o.news.map( function ( n ) {
+					return h( 'a', { class: 'rm-over__tile rm-news', href: n.url },
+						h( 'span', { class: 'rm-fine' }, [ n.source, n.date ].filter( Boolean ).join( ' · ' ) ),
+						h( 'strong', {}, n.title ),
+						n.summary ? h( 'span', { class: 'rm-news__summary' }, n.summary ) : null
+					);
+				} ) ) ) : null
 			);
 		} );
 	} } );
 
 	window.DosAccounts.tab( 'cities', { render: function ( el, ctx ) {
-		var compare = false;
+		var compare = false, go = picked.city;
+		delete picked.city;
 		return ctx.api( api + 'cities' ).then( function draw( d ) {
 			var chosen = null;
 			var add = h( 'button', { type: 'submit', class: 'dos-acct-btn' }, 'Follow' );
@@ -629,11 +698,15 @@
 				} }, cityPicker( ctx, function ( c ) { chosen = c; }, 'Follow a city (' + d.cities.length + ' of ' + d.max + ')' ), add ) : h( 'p', {}, 'You follow ' + d.max + ' cities, the most an account can have. Remove one to add another.' ),
 				compare && withData.length > 1 ? compared() : d.cities.map( card )
 			);
+			var at = go ? d.cities.findIndex( function ( c ) { return c.id === go; } ) : -1;
+			if ( at > 0 ) { el.querySelectorAll( 'article' )[ at ].scrollIntoView( { block: 'start' } ); }
+			go = 0;
 		} );
 	} } );
 
 	window.DosAccounts.tab( 'homes', { render: function ( el, ctx ) {
-		var known = null, open = {};
+		var known = null, open = {}, go = picked.home;
+		if ( go ) { open[ go ] = true; delete picked.home; }
 		return ctx.api( api + 'homes' ).then( function draw( d ) {
 			var many = d.homes.length > 1, before = known;
 			known = d.homes.map( function ( home ) { return home.id; } );
@@ -669,6 +742,9 @@
 					return row( home, d.tags[ home.facts.tag ], function ( tell ) { return card( home, tell ); }, open, ctx );
 				} ) ) : card( d.homes[ 0 ] )
 			);
+			var at = go && many ? d.homes.findIndex( function ( home ) { return home.id === go; } ) : -1;
+			if ( at > 0 ) { el.querySelectorAll( '.rm-home' )[ at ].scrollIntoView( { block: 'start' } ); }
+			go = 0;
 		} );
 	} } );
 

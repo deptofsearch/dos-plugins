@@ -161,11 +161,12 @@ final class Dashboard {
 			foreach ( is_array( $items ) ? $items : array() as $item ) {
 				if ( ! empty( $item['title'] ) && ! empty( $item['url'] ) && ! empty( $item['publishedAt'] ) && $item['publishedAt'] >= $oldest ) {
 					$out[ $item['url'] ] = array(
-						'title'  => $item['title'],
-						'url'    => $item['url'],
-						'source' => isset( $item['source'] ) ? $item['source'] : '',
-						'sort'   => $item['publishedAt'],
-						'date'   => Market::date( $item['publishedAt'] ),
+						'title'   => self::headline( $item['title'] ),
+						'url'     => $item['url'],
+						'source'  => isset( $item['source'] ) ? $item['source'] : '',
+						'summary' => isset( $item['summary'] ) ? $item['summary'] : '',
+						'sort'    => $item['publishedAt'],
+						'date'    => Market::date( $item['publishedAt'] ),
 					);
 				}
 			}
@@ -177,6 +178,16 @@ final class Dashboard {
 			}
 		);
 		return array_slice( $out, 0, $limit );
+	}
+
+	/** A page title without the site's branding after a bar: "Rates hold – A Name | A Team" is "Rates hold". */
+	public static function headline( $title ) {
+		$parts = preg_split( '/\s+\|\s+/u', $title );
+		if ( count( $parts ) < 2 || mb_strlen( $parts[0] ) < 20 ) {
+			return $title;
+		}
+		$short = preg_replace( '/\s+[–—-]\s+[^–—]{1,40}$/u', '', $parts[0] );
+		return mb_strlen( $short ) < 20 ? $parts[0] : $short;
 	}
 
 	/** The city to lead with: My home's, else the first one followed. */
@@ -192,43 +203,40 @@ final class Dashboard {
 	private static function overview( $user ) {
 		$cities = Homes::cities( $user->ID );
 		$homes  = Homes::homes( $user->ID );
-		$lead   = self::lead_city( $cities, $homes );
-		$todo   = array();
 		$since  = (int) get_user_meta( $user->ID, \DOS_Accounts\Members::PREV_VISIT, true );
-		if ( ! $cities ) {
-			$todo[] = array( 'text' => 'Follow your first city', 'tab' => 'cities' );
+		$lead   = self::lead_city( $cities, $homes );
+		if ( isset( $cities[ $lead ] ) ) {
+			$cities = array( $lead => $cities[ $lead ] ) + $cities;
 		}
-		if ( ! $homes ) {
-			$todo[] = array( 'text' => 'Add your home’s address to see its value range', 'tab' => 'homes' );
-		}
-		foreach ( array_keys( $cities ) as $id ) {
-			$s = City_Data::snapshot( $id );
-			if ( $since && $s && $s['received'] > $since && count( $todo ) < 4 ) {
-				$city   = City_Data::city( $id );
-				$todo[] = array( 'text' => ( $city ? $city['city'] : 'A city you follow' ) . ' has new numbers since your last visit', 'tab' => 'cities' );
-			}
-		}
-		if ( $cities && count( $cities ) < 2 && count( $todo ) < 4 ) {
-			$todo[] = array( 'text' => 'Follow a nearby city to compare', 'tab' => 'cities' );
-		}
-		$reading = array();
-		$city    = $lead ? City_Data::city( $lead ) : null;
-		if ( $city ) {
-			if ( $city['url'] ) {
-				$reading[] = array( 'title' => $city['city'] . ' prices by ZIP code, size and age', 'url' => $city['url'] );
-			}
-			$hub = City_Data::state_hub( $city['state'] );
-			if ( $hub ) {
-				$reading[] = $hub;
-			}
+		$cards = array();
+		foreach ( $cities as $id => $tag ) {
+			$s             = City_Data::snapshot( $id );
+			$card          = array_intersect_key( self::city_card( $id, $tag ), array_flip( array( 'id', 'name', 'hasData', 'gone', 'mode', 'date', 'prev', 'all', 'change', 'partial', 'speed' ) ) );
+			$card['fresh'] = $since && $s && $s['received'] > $since;
+			$cards[]       = $card;
 		}
 		return array(
-			'city'     => $lead ? self::city_card( $lead, isset( $cities[ $lead ] ) ? $cities[ $lead ] : 'watch' ) : null,
-			'home'     => $homes && 'home' === $homes[0]['tag'] ? self::home_card( $homes[0] ) : null,
-			'todo'     => $todo,
+			'homes'    => array_map( array( __CLASS__, 'home_line' ), $homes ),
+			'cities'   => $cards,
+			'advice'   => Value::ADVICE,
 			'news'     => self::news( array_keys( $cities ) ),
-			'reading'  => $reading,
 			'question' => Questions::for_member( $user ),
+		);
+	}
+
+	/** A home on the Overview: its card without the sales and listings behind it. */
+	private static function home_line( array $home ) {
+		$card = self::home_card( $home );
+		$v    = $card['value'];
+		return array(
+			'id'       => $card['id'],
+			'title'    => $card['title'],
+			'city'     => $card['city'],
+			'tag'      => Homes::TAGS[ $home['tag'] ],
+			'estimate' => $v && $v['estimate'] ? array_intersect_key( $v['estimate'], array_flip( array( 'low', 'mid', 'high', 'confidence', 'count' ) ) ) : null,
+			'label'    => $v && $v['speed'] ? $v['speed']['label'] : '',
+			'months'   => $v && $v['speed'] ? $v['speed']['monthsOfSupply'] : null,
+			'date'     => $v ? $v['date'] : '',
 		);
 	}
 

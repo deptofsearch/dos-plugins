@@ -5,6 +5,21 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.8.0
+
+The Overview shows the numbers themselves instead of links to them.
+
+- **Why:** the owner asked for it. "Kennewick has new numbers since your last visit" was a line to click,
+  not something to read.
+- Every tracked home is there: the first one large, with its range and market gauge, the others as small
+  cards. Every followed city has a card with its median, what moved since the last numbers and three months
+  of sales. "New numbers" is a tag on the city's card now.
+- A whole card opens its home or city, already open or scrolled to on its own tab.
+- News shows its summary. Page titles lose the site branding after a bar.
+- "Next for you" and "More to read" are gone. An account with no home or city gets a box with a button
+  in that place.
+- The advice to get a CMA stays under the homes.
+
 ## 0.7.0
 
 My homes with two or more homes is now a list.

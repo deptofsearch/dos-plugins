@@ -9,7 +9,7 @@ namespace {
 	define( 'DAY_IN_SECONDS', 86400 );
 	function wp_strip_all_tags( $s ) { return strip_tags( $s ); }
 	$inc = dirname( __DIR__ ) . '/plugins/dos-revnm-members/includes/';
-	foreach ( array( 'market', 'city-data', 'value', 'questions', 'lookup', 'link', 'admin' ) as $f ) {
+	foreach ( array( 'market', 'city-data', 'value', 'questions', 'lookup', 'link', 'admin', 'dashboard' ) as $f ) {
 		require $inc . "class-$f.php";
 	}
 }
@@ -247,6 +247,11 @@ namespace REVNM_Members {
 		return Link::is_public( array( '93.184.216.34', $ip ) );
 	}, array( '8.8.8.8', '127.0.0.1', '10.0.0.5', '172.16.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '::1' ) ), array( true, false, false, false, false, false, false, false, false, false ) );
 	$is( 'an unknown host is not public', Link::is_public( array() ), false );
+	$is( 'news titles lose the branding after a bar', array_map( array( 'REVNM_Members\\Dashboard', 'headline' ), array(
+		'Area News: Supply Tops 5 Months and Rates Hold – Sam Example | The Example Team',
+		'Building permits rise again - what buyers should know',
+		'Permits | Example Herald',
+	) ), array( 'Area News: Supply Tops 5 Months and Rates Hold', 'Building permits rise again - what buyers should know', 'Permits | Example Herald' ) );
 
 	echo "$pass passed, $fail failed\n";
 	exit( $fail > 0 ? 1 : 0 );

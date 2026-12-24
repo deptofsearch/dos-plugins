@@ -5,8 +5,8 @@
  *   POST /wp-json/revnm/v1/city-data  (an application password that can edit others' pages)
  *   { "items": [ { "pageId": 104, "snapshot": {…}, "history": […], "sales90": […] } ] }
  *
- * snapshot is the pipeline's own aggregates object (reportDate, mode, capped, summary, zips,
- * sales90Buckets). history merges by month. sales90 replaces the stored rows. Each is optional, so
+ * snapshot is the pipeline's own aggregates object (reportDate, mode, capped, coverageStart, listings,
+ * summary, zips, beds, sales90Buckets). history merges by month. sales90 replaces the stored rows. Each is optional, so
  * a backfill can send only what it has. The route is separate from the page's public REST fields,
  * so none of this shows up in a public response.
  *
@@ -25,6 +25,8 @@ final class City_Data {
 	const MAX_ITEMS = 50;
 	const MAX_ROWS  = 4000;
 	const MONTHS    = 24;
+	const ZIPS      = 12;
+	const PAGE_CAP  = 950; // A list of homes for sale this long may have been cut off by the feed.
 	const STATES    = array( 'AL' => 'Alabama', 'AK' => 'Alaska', 'AZ' => 'Arizona', 'AR' => 'Arkansas', 'CA' => 'California', 'CO' => 'Colorado', 'CT' => 'Connecticut', 'DE' => 'Delaware', 'DC' => 'District of Columbia', 'FL' => 'Florida', 'GA' => 'Georgia', 'HI' => 'Hawaii', 'ID' => 'Idaho', 'IL' => 'Illinois', 'IN' => 'Indiana', 'IA' => 'Iowa', 'KS' => 'Kansas', 'KY' => 'Kentucky', 'LA' => 'Louisiana', 'ME' => 'Maine', 'MD' => 'Maryland', 'MA' => 'Massachusetts', 'MI' => 'Michigan', 'MN' => 'Minnesota', 'MS' => 'Mississippi', 'MO' => 'Missouri', 'MT' => 'Montana', 'NE' => 'Nebraska', 'NV' => 'Nevada', 'NH' => 'New Hampshire', 'NJ' => 'New Jersey', 'NM' => 'New Mexico', 'NY' => 'New York', 'NC' => 'North Carolina', 'ND' => 'North Dakota', 'OH' => 'Ohio', 'OK' => 'Oklahoma', 'OR' => 'Oregon', 'PA' => 'Pennsylvania', 'RI' => 'Rhode Island', 'SC' => 'South Carolina', 'SD' => 'South Dakota', 'TN' => 'Tennessee', 'TX' => 'Texas', 'UT' => 'Utah', 'VT' => 'Vermont', 'VA' => 'Virginia', 'WA' => 'Washington', 'WV' => 'West Virginia', 'WI' => 'Wisconsin', 'WY' => 'Wyoming', 'PR' => 'Puerto Rico' );
 
 	public static function hooks() {
@@ -99,7 +101,7 @@ final class City_Data {
 			update_post_meta( $id, self::SNAPSHOT, wp_slash( wp_json_encode( $snapshot ) ) );
 		}
 		if ( isset( $item['history'] ) && is_array( $item['history'] ) ) {
-			update_post_meta( $id, self::HISTORY, wp_slash( wp_json_encode( self::merge_history( self::history( $id ), $item['history'] ) ) ) );
+			update_post_meta( $id, self::HISTORY, wp_slash( wp_json_encode( self::merge_history( self::history( $id ), self::whole_months( $item['history'], $snapshot, isset( $item['snapshot']['coverageStart'] ) ? self::ymd( $item['snapshot']['coverageStart'] ) : '' ) ) ) ) );
 		}
 		if ( isset( $item['sales90'] ) && is_array( $item['sales90'] ) ) {
 			update_post_meta( $id, self::SALES, wp_slash( wp_json_encode( self::clean_rows( $item['sales90'] ) ) ) );
@@ -137,6 +139,7 @@ final class City_Data {
 				'sqft'   => (int) round( self::n( $s, 'medianLivingArea' ) ),
 				'days'   => (int) round( self::n( $s, 'medianDaysOnMarket' ) ),
 				'perDay' => round( self::n( $s, 'soldPerDay' ), 3 ),
+				'built'  => (int) round( self::n( $s, 'medianYearBuilt' ) ),
 			);
 		}
 		$buckets = array();
@@ -147,14 +150,62 @@ final class City_Data {
 				'days'  => $days ? $days : null,
 			);
 		}
+		$mode  = isset( $in['mode'] ) && 'active' === $in['mode'] ? 'active' : 'sold';
+		$start = self::ymd( isset( $in['coverageStart'] ) ? $in['coverageStart'] : '' );
 		return array(
 			'date'     => $date,
-			'mode'     => isset( $in['mode'] ) && 'active' === $in['mode'] ? 'active' : 'sold',
+			'mode'     => $mode,
 			'capped'   => ! empty( $in['capped'] ),
+			// The feed stopped before the whole count: the count, pace and days would be wrong, so they aren't shown.
+			'partial'  => 'active' === $mode ? self::n( $in, 'listings' ) >= self::PAGE_CAP : '' !== $start && $start > gmdate( 'Y-m-d', strtotime( $date . ' 12:00:00 UTC' ) - 30 * DAY_IN_SECONDS ),
+			'zips'     => self::groups( $in, 'zips', 'zip', '/^\d{5}$/', self::ZIPS ),
+			'beds'     => self::groups( $in, 'beds', 'beds', '/^(1-2|3|4|5\+)$/', 4 ),
 			'summary'  => $summary,
 			'buckets'  => $buckets,
 			'prev'     => null,
 			'received' => 0,
+		);
+	}
+
+	/** Median price by ZIP or bedrooms. A price far from its own size times price per sq ft is bad data. */
+	private static function groups( array $in, $list, $key, $pattern, $max ) {
+		$out = array();
+		foreach ( isset( $in[ $list ] ) && is_array( $in[ $list ] ) ? $in[ $list ] : array() as $g ) {
+			$name   = is_array( $g ) && isset( $g[ $key ] ) && is_scalar( $g[ $key ] ) ? (string) $g[ $key ] : '';
+			$price  = self::n( $g, 'medianPrice' );
+			$expect = self::n( $g, 'medianSqft' ) * self::n( $g, 'medianPpsf' );
+			if ( ! preg_match( $pattern, $name ) || ! $price || self::n( $g, 'count' ) < 5 || ( $expect && ( $price < $expect / 2 || $price > $expect * 2 ) ) ) {
+				continue;
+			}
+			$out[] = array(
+				'name'   => $name,
+				'count'  => (int) self::n( $g, 'count' ),
+				'median' => (int) round( $price ),
+				'ppsf'   => (int) round( self::n( $g, 'medianPpsf' ) ),
+				'sqft'   => (int) round( self::n( $g, 'medianSqft' ) ),
+			);
+			if ( count( $out ) === $max ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Leaves out months the feed only partly covered, and a median far from the city's current one,
+	 * which comes from transfers recorded at a token price.
+	 */
+	public static function whole_months( array $rows, $snapshot, $start ) {
+		$now = $snapshot ? $snapshot['summary']['All']['median'] : 0;
+		return array_filter(
+			$rows,
+			static function ( $row ) use ( $now, $start, $snapshot ) {
+				$median = self::n( $row, 'medianSalePrice' );
+				$month  = is_array( $row ) && isset( $row['month'] ) && is_string( $row['month'] ) ? $row['month'] : '';
+				// Only this pull's own months can be cut short by where this pull started.
+				$cut = $start && $snapshot && 'sold' === $snapshot['mode'] && isset( $row['source'] ) && 'pull' === $row['source'] && $month . '-01' < $start;
+				return ! $cut && ( ! $now || ( $median >= $now / 3 && $median <= $now * 3 ) );
+			}
 		);
 	}
 

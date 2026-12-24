@@ -100,7 +100,6 @@ namespace REVNM_Members {
 	$is( 'faster closings alone is rising', Market::trend( array( 10, 10, 10 ), array( 60, 50, 40 ), false ), 'rising' );
 
 	// Wording.
-	$is( 'pace', array( Market::pace( 0.34 ), Market::pace( 3.1 ), Market::pace( 1 ) ), array( '1 home every 3 days', '3.1 homes a day', '1 home a day' ) );
 	$is( 'possessive', 0 === strpos( Market::sentence( $snap, 'Dallas' ), "Dallas' median" ), true );
 
 	// City pages.
@@ -113,6 +112,27 @@ namespace REVNM_Members {
 	$h = City_Data::merge_history( array( array( 'month' => '2026-10', 'median' => 1, 'ppsf' => 1, 'count' => 1 ) ), array( array( 'month' => '2026-10', 'medianSalePrice' => 5 ), array( 'month' => '2026-09', 'medianSalePrice' => 4 ), array( 'month' => '2026-13', 'medianSalePrice' => 9 ) ) );
 	$is( 'history merges by month, in order', array_column( $h, 'median', 'month' ), array( '2026-09' => 4, '2026-10' => 5 ) );
 	$is( 'rows are cleaned', City_Data::clean_rows( array( array( '9933x', 'z', '1,2', -1, '2026-12-01T00:00:00Z', 4, 5, 6 ), array( '99336', 's', 1, 1, 'soon', 1, 1, 1 ), 'x' ) ), array( array( '', 'o', 0, 0, '2026-12-01', 4, 5, 6 ) ) );
+
+	// What the feed cut off or got wrong stays out.
+	$zip = static function ( $name, $price, $count = 9 ) {
+		return array( 'zip' => $name, 'count' => $count, 'medianPrice' => $price, 'medianPpsf' => 230, 'medianSqft' => 1800 );
+	};
+	$c = City_Data::clean_snapshot( $raw( array( 'zips' => array( $zip( '99336', 400000 ), $zip( '93560', 85000 ), $zip( '99337', 410000, 4 ), $zip( '<b>', 400000 ) ), 'beds' => array( array( 'beds' => '5+', 'count' => 7, 'medianPrice' => 600000 ) ) ) ) );
+	$is( 'only ZIPs with a price that fits', array_column( $c['zips'], 'name' ), array( '99336' ) );
+	$is( 'bedrooms', $c['beds'], array( array( 'name' => '5+', 'count' => 7, 'median' => 600000, 'ppsf' => 0, 'sqft' => 0 ) ) );
+	$is( 'at most 12 ZIPs', count( City_Data::clean_snapshot( $raw( array( 'zips' => array_fill( 0, 30, $zip( '99336', 400000 ) ) ) ) )['zips'] ), 12 );
+	$is( 'without the new fields', array( $snap['zips'], $snap['beds'], $snap['partial'] ), array( array(), array(), false ) );
+	$partial = static function ( $over ) use ( $raw ) {
+		return City_Data::clean_snapshot( $raw( $over ) )['partial'];
+	};
+	$is( 'cut off inside 30 days', array( $partial( array( 'coverageStart' => '2026-11-30' ) ), $partial( array( 'coverageStart' => '2026-11-20' ) ) ), array( true, false ) );
+	$is( 'a full page of homes for sale', array( $partial( array( 'mode' => 'active', 'listings' => 3000 ) ), $partial( array( 'mode' => 'active', 'listings' => 300 ) ), $partial( array( 'listings' => 3000 ) ) ), array( true, false, false ) );
+	$is( 'no change for a cut-off count', Market::change( array( 'partial' => true, 'summary' => array( 'All' => array( 'count' => 5 ) ), 'prev' => array( 'All' => array( 'count' => 9 ) ) ), 'count' ), null );
+	$month = static function ( $m, $price, $source = 'pull' ) {
+		return array( 'month' => $m, 'medianSalePrice' => $price, 'source' => $source );
+	};
+	$kept = City_Data::whole_months( array( $month( '2026-09', 400000, 'archive' ), $month( '2026-10', 400000 ), $month( '2026-11', 850 ), $month( '2026-12', 410000 ) ), $snap, '2026-10-17' );
+	$is( 'part months and token prices are left out', array_column( $kept, 'month' ), array( '2026-09', '2026-12' ) );
 
 	// Questions.
 	$now = 1800000000;

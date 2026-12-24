@@ -140,21 +140,12 @@ final class Market {
 
 	/** Percent change of one figure since the city's previous refresh, or null. */
 	public static function change( $snapshot, $field ) {
+		if ( ! empty( $snapshot['partial'] ) && in_array( $field, array( 'count', 'days' ), true ) ) {
+			return null;
+		}
 		$now = isset( $snapshot['summary']['All'][ $field ] ) ? $snapshot['summary']['All'][ $field ] : 0;
 		$was = isset( $snapshot['prev']['All'][ $field ] ) ? $snapshot['prev']['All'][ $field ] : 0;
 		return $now > 0 && $was > 0 ? (int) round( ( $now - $was ) / $was * 100 ) : null;
-	}
-
-	/** "1 home every 3 days" or "2.4 homes a day". */
-	public static function pace( $per_day ) {
-		if ( $per_day <= 0 ) {
-			return '';
-		}
-		if ( $per_day > 1 ) {
-			return rtrim( rtrim( number_format( $per_day, 1 ), '0' ), '.' ) . ' homes a day';
-		}
-		$n = (int) round( 1 / $per_day );
-		return 1 === $n ? '1 home a day' : sprintf( '1 home every %d days', $n );
 	}
 
 	/** One plain sentence about a city. */

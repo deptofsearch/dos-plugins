@@ -160,6 +160,23 @@
 .rm-over__tile strong,
 .rm-spark b { font-weight: 700; }
 .rm-hero__name { font-size: 20px; }
+/* A followed city's line: the same pieces as its Overview card, side by side. */
+.dos-acct .rm-city > summary { grid-template-columns: 10px minmax(0, 1fr) minmax(170px, auto) 92px minmax(300px, 340px); padding: 18px 20px; }
+.rm-city__name { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.dos-acct .rm-city__name h3 { margin: 0; font-size: 18px; }
+.rm-city .rm-over__median { font-size: 26px; }
+.rm-city[open] .rm-figure { background: var(--acct-paper); }
+.dos-acct .rm-city__none { grid-column: 3 / -1; margin: 0; }
+.dos-acct .rm-city__foot { margin-top: 20px; }
+.dos-acct .rm-city__foot select { width: auto; }
+.dos-acct .rm-basis { margin: 0; }
+.dos-acct .rm-parts { margin: 14px 0 0; padding: 0; list-style: none; }
+.dos-acct .rm-parts li { display: grid; grid-template-columns: 120px minmax(0, 1fr) 90px; gap: 0 14px; align-items: center; margin: 0; padding: 9px 0; list-style: none; }
+.rm-parts__bar i { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--acct-accent); }
+.rm-parts strong { font-weight: 700; }
+.rm-parts__price { text-align: right; font-variant-numeric: tabular-nums; }
+.dos-acct .rm-parts .rm-fine { grid-column: 2 / -1; margin: 2px 0 0; }
+
 /* The arrow that says a card opens. */
 .rm-hero__name::after,
 .rm-over__tile--home > strong::after,
@@ -200,15 +217,19 @@
 /* By the card's width, not the screen's: themes differ in how much room the page gets. */
 /* One of the site's own colors per kind of figure and per section, so they are easy to tell apart.
    --rm-hue is the color, --rm-tint the pale version behind it. Text uses the hue darkened to stay readable. */
-.rm-tile--count, .rm-figure--count, .rm-sales--zip { --rm-hue: var(--revnm-accent, #2563eb); --rm-tint: var(--revnm-accent-tint, #eff6ff); }
-.rm-tile--pace, .rm-sales--beds { --rm-hue: var(--revnm-condo, #0891b2); --rm-tint: var(--revnm-condo-tint, #ecfeff); }
-.rm-tile--days, .rm-figure--days, .rm-sales--type { --rm-hue: var(--revnm-warn, #92400e); --rm-tint: var(--revnm-warn-tint, #fffbeb); }
+.rm-tile--count, .rm-figure--count { --rm-hue: var(--revnm-accent, #2563eb); --rm-tint: var(--revnm-accent-tint, #eff6ff); }
+.rm-tile--pace { --rm-hue: var(--revnm-condo, #0891b2); --rm-tint: var(--revnm-condo-tint, #ecfeff); }
+.rm-tile--days, .rm-figure--days { --rm-hue: var(--revnm-warn, #92400e); --rm-tint: var(--revnm-warn-tint, #fffbeb); }
 .rm-tile--ppsf, .rm-figure--ppsf { --rm-hue: var(--revnm-buyer, #059669); --rm-tint: var(--revnm-buyer-tint, #ecfdf5); }
 .rm-tile[class*=rm-tile--] { border-left: 4px solid var(--rm-hue); background: var(--rm-tint); }
-.rm-tile[class*=rm-tile--] .rm-tile__value, .dos-acct .rm-sales[class*=rm-sales--] h4, .rm-sales[class*=rm-sales--] .rm-sale__top span strong { color: color-mix(in srgb, var(--rm-hue) 75%, #000); }
-.rm-sales[class*=rm-sales--] { background: var(--rm-tint); }
-.dos-acct .rm-sales[class*=rm-sales--] .rm-sale { border-color: color-mix(in srgb, var(--rm-hue) 25%, var(--acct-paper)); }
+.rm-tile[class*=rm-tile--] .rm-tile__value { color: color-mix(in srgb, var(--rm-hue) 75%, #000); }
 
+@container (max-width: 800px) {
+	.dos-acct .rm-city > summary { grid-template-columns: 10px minmax(0, 1fr) auto; }
+	.rm-city__name { flex-flow: row wrap; grid-column: 2 / -1; align-items: center; }
+	.rm-city > summary > span:nth-child(2) { grid-column: 2; }
+	.rm-city > summary > .rm-figures, .dos-acct .rm-city__none { grid-column: 2 / -1; }
+}
 @container (max-width: 640px) {
 	.rm-hero { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 18px; }
 	.rm-hero__range { font-size: clamp(20px, 7.6cqi, 34px); }
@@ -216,9 +237,13 @@
 	.rm-home__figures { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 	.rm-home__range { order: -1; }
 	.rm-home__body { padding: 14px 16px 18px; }
+	.dos-acct .rm-city > summary { grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; padding: 16px; }
+	.dos-acct .rm-parts li { grid-template-columns: 96px minmax(0, 1fr) 76px; gap: 0 10px; }
+	.dos-acct .rm-parts .rm-fine { grid-column: 1 / -1; }
 	.rm-band { grid-template-columns: minmax(0, 1fr); padding: 16px; }
 	.rm-band__why { padding: 10px 0 0; border: 0; border-top: 2px solid color-mix(in srgb, var(--acct-accent) 20%, transparent); }
 	.rm-sales { padding: 16px 12px; }
 	.rm-ranges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.rm-ranges--few { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.dos-acct .rm-range { padding: 6px 8px; }
 }

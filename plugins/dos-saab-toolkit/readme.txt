@@ -3,7 +3,7 @@ Contributors: departmentofsearch
 Requires at least: 6.6
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 0.10.0
+Stable tag: 0.10.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,6 +21,9 @@ Modules, each off until ticked under Settings → SAAB Toolkit:
 Formerly "SAAB Toolkit" (saab-toolkit). Settings and data carry over: deactivate the old plugin, then activate this one.
 
 == Changelog ==
+
+= 0.10.1 =
+* The restaurant-name archives (/restaurant/<name>/) load again, and the 93 redirects to restaurant pages work.
 
 = 0.10.0 =
 * New module, off until ticked: Thin pages. 89 listed restaurant pages, tags with fewer than three posts and other review archives with one are marked noindex and left out of the sitemap, and 93 restaurant-name archives redirect to the restaurant's page. Nothing is unpublished, and a page comes back by itself once it is reviewed or fills up.

@@ -176,8 +176,7 @@ final class Rest {
 		if ( ! Members::delete( $id ) ) {
 			return new \WP_Error( 'dos_delete', __( 'Your account could not be deleted. Please try again.', 'dos-accounts' ), array( 'status' => 500 ) );
 		}
-		wp_clear_auth_cookie();
-		Members::clear_hint();
+		Members::end_session();
 		return self::reply( array( 'ok' => true ) );
 	}
 
@@ -186,7 +185,7 @@ final class Rest {
 	}
 
 	public static function sign_out() {
-		wp_logout();
+		Members::end_session();
 		return self::reply( array( 'ok' => true ) );
 	}
 }

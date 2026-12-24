@@ -10,6 +10,8 @@ namespace {
 	define( 'YEAR_IN_SECONDS', 31536000 );
 	define( 'COOKIEPATH', '/' );
 	define( 'COOKIE_DOMAIN', '' );
+	define( 'COOKIEHASH', 'h' );
+	define( 'LOGGED_IN_COOKIE', 'wordpress_logged_in_h' );
 
 	$GLOBALS['t']    = array();
 	$GLOBALS['meta'] = array();
@@ -62,6 +64,9 @@ namespace {
 	function wp_specialchars_decode( $s ) { return $s; }
 	function get_bloginfo() { return 'Example'; }
 	function is_ssl() { return true; }
+	function is_admin() { return ! empty( $GLOBALS['is_admin'] ); }
+	function wp_doing_ajax() { return false; }
+	function wp_validate_auth_cookie( $c ) { return 0 === strpos( $c, 'good:' ) ? (int) substr( $c, 5 ) : false; }
 	function get_userdata( $id ) { return $GLOBALS['users'][ $id ] ?? false; }
 	function wp_get_current_user() { return new WP_User( 0, array(), array() ); }
 	function is_super_admin( $id ) { return 1 === $id; }
@@ -170,6 +175,29 @@ namespace DOS_Accounts {
 	$is( 'member with one extra capability', Members::is_member( new \WP_User( 7, array( $role ), array( 'read', 'upload_files' ) ) ), false );
 	$is( 'super admin', Members::is_member( new \WP_User( 1, array( $role ), array( 'read' ) ) ), false );
 	$is( 'subscriber', Members::is_member( new \WP_User( 8, array( 'subscriber' ), array( 'read' ) ) ), false );
+
+	// The member sign-in is apart from the WordPress login.
+	$name                        = Members::cookie_name();
+	$GLOBALS['users'][5]         = new \WP_User( 5, array( $role ), array( 'read' ) );
+	$GLOBALS['users'][6]         = new \WP_User( 6, array( 'editor' ), array( 'read', 'edit_posts' ) );
+	$_COOKIE                     = array( LOGGED_IN_COOKIE => 'good:6', $name => 'good:5' );
+	unset( $_SERVER[ Members::HEADER ] );
+	$is( 'a member cookie means nothing on other requests', Members::current_member( 6 ), 6 );
+	$_SERVER[ Members::HEADER ] = '1';
+	$is( 'our script runs as the member', Members::current_member( 6 ), 5 );
+	$is( 'nonces follow the member', $_COOKIE[ LOGGED_IN_COOKIE ], 'good:5' );
+	$_COOKIE = array( LOGGED_IN_COOKIE => 'good:6', $name => 'bad' );
+	$is( 'a bad member cookie never falls back to the WordPress login', Members::current_member( 6 ), 0 );
+	$_COOKIE[ $name ] = 'good:6';
+	$is( 'staff can not come in through the member cookie', Members::current_member( 0 ), 0 );
+	$_COOKIE[ $name ]       = 'good:5';
+	$GLOBALS['is_admin'] = true;
+	$is( 'never in wp-admin', Members::current_member( 6 ), 6 );
+	$GLOBALS['is_admin'] = false;
+	unset( $_COOKIE[ $name ] );
+	$is( 'no member cookie changes nothing', Members::current_member( 6 ), 6 );
+	unset( $_SERVER[ Members::HEADER ], $GLOBALS['users'][5], $GLOBALS['users'][6] );
+	$_COOKIE = array();
 
 	// Unsubscribe links.
 	$token = Lists::token( 5, 'news' );

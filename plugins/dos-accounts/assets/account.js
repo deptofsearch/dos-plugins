@@ -52,7 +52,7 @@
 		opts = opts || {};
 		// Sites without pretty permalinks have a rest root of "/?rest_route=/".
 		var url = cfg.rest + ( cfg.rest.indexOf( '?' ) > -1 ? path.replace( '?', '&' ) : path );
-		var headers = { Accept: 'application/json' };
+		var headers = { Accept: 'application/json', 'X-DoS-Member': '1' };
 		if ( session && session.nonce ) { headers[ 'X-WP-Nonce' ] = session.nonce; }
 		if ( opts.body ) { headers[ 'Content-Type' ] = 'application/json'; }
 		return fetch( url, { method: opts.method || 'GET', credentials: 'same-origin', cache: 'no-store', headers: headers, body: opts.body ? JSON.stringify( opts.body ) : undefined } )
@@ -167,7 +167,7 @@
 			fill( root, h( 'div', { class: 'dos-acct__signin' },
 				h( 'h2', {}, 'Sign in or open a free account' ),
 				h( 'p', {}, 'Enter your email and we’ll send you a 6-digit code. There is no password.' ),
-				s.staff ? h( 'p', { class: 'dos-acct__fine' }, 'You are signed in to WordPress with a staff account, which has no dashboard. Use another email to see what members see.' ) : null,
+				s.staff ? h( 'p', { class: 'dos-acct__fine' }, 'You are signed in to WordPress with a staff account, which has no dashboard. Use another email to see what members see. You will stay signed in to WordPress.' ) : null,
 				box
 			) );
 			signIn( box, { done: function () { return dashboard( root ); } } );

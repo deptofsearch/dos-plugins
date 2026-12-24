@@ -17,14 +17,19 @@ final class Members {
 	const PREV_VISIT   = 'dos_accounts_prev_visit';
 	/** Not a login: only tells cached pages to say "My account" instead of "Sign in". */
 	const HINT_COOKIE  = 'dos_member';
+	/** Our script sends this header with every call it makes for a member. */
+	const HEADER       = 'HTTP_X_DOS_MEMBER';
 
 	public static function hooks() {
+		add_filter( 'determine_current_user', array( __CLASS__, 'current_member' ), 99 );
+		// auth_redirect runs before WordPress builds the admin menu and refuses a page; admin_init is after.
+		add_action( 'auth_redirect', array( __CLASS__, 'keep_out_of_admin' ) );
 		add_action( 'admin_init', array( __CLASS__, 'keep_out_of_admin' ) );
 		add_filter( 'show_admin_bar', array( __CLASS__, 'hide_admin_bar' ) );
 		add_filter( 'auth_cookie_expiration', array( __CLASS__, 'session_length' ), 10, 2 );
 		add_filter( 'wp_is_application_passwords_available_for_user', array( __CLASS__, 'no_app_passwords' ), 10, 2 );
 		add_filter( 'allow_password_reset', array( __CLASS__, 'no_password_reset' ), 10, 2 );
-		add_action( 'wp_logout', array( __CLASS__, 'clear_hint' ) );
+		add_action( 'wp_logout', array( __CLASS__, 'logged_out' ) );
 		// Before WordPress removes the user, so other plugins can still read what they need.
 		add_action( 'delete_user', array( __CLASS__, 'announce_delete' ) );
 	}
@@ -51,13 +56,108 @@ final class Members {
 		return ! $extra;
 	}
 
+	/**
+	 * The member sign-in has its own cookie, apart from the WordPress login, so signing in as a member
+	 * never replaces an administrator's login in the same browser. The name starts like WordPress's own
+	 * because page caches use that to leave a signed-in visitor's requests alone.
+	 */
+	public static function cookie_name() {
+		return 'wordpress_logged_in_dos_member_' . COOKIEHASH;
+	}
+
+	private static function cookie() {
+		$name = self::cookie_name();
+		return isset( $_COOKIE[ $name ] ) && is_string( $_COOKIE[ $name ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $name ] ) ) : '';
+	}
+
+	/** Only our own script's calls run as the member. Everything else, wp-admin included, never sees that sign-in. */
+	private static function is_member_call() {
+		if ( isset( $_SERVER[ self::HEADER ] ) ) {
+			return ! is_admin();
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return wp_doing_ajax() && isset( $_REQUEST['action'] ) && 'dos_accounts_session' === $_REQUEST['action'];
+	}
+
+	/**
+	 * Who is making the call, from the member cookie. A bad one means nobody: falling back to a WordPress
+	 * login here would let WordPress skip its nonce check for that login.
+	 */
+	public static function current_member( $user_id ) {
+		$cookie = self::cookie();
+		if ( '' === $cookie || ! self::is_member_call() ) {
+			return $user_id;
+		}
+		$id = (int) wp_validate_auth_cookie( $cookie, 'logged_in' );
+		if ( ! $id || ! self::is_member( $id ) ) {
+			return 0;
+		}
+		// For this request only: nonces are tied to the member's session, not to a WordPress login beside it.
+		$_COOKIE[ LOGGED_IN_COOKIE ] = $cookie;
+		return $id;
+	}
+
+	private static function start_session( $user_id ) {
+		$expires = time() + self::SESSION_DAYS * DAY_IN_SECONDS;
+		$token   = \WP_Session_Tokens::get_instance( $user_id )->create( $expires );
+		self::set_session( wp_generate_auth_cookie( $user_id, $expires, 'logged_in', $token ), $expires );
+	}
+
+	/** End the member's sign-in in this browser. A WordPress login beside it stays. */
+	public static function end_session() {
+		$cookie = self::cookie();
+		if ( '' !== $cookie ) {
+			$parts = wp_parse_auth_cookie( $cookie, 'logged_in' );
+			$id    = get_current_user_id();
+			if ( $parts && $id && self::is_member( $id ) ) {
+				\WP_Session_Tokens::get_instance( $id )->destroy( $parts['token'] );
+			}
+			self::set_session( '', time() - YEAR_IN_SECONDS );
+		} else {
+			// Signed in before 0.2.0, when members used the WordPress login cookie.
+			wp_logout();
+		}
+		self::clear_hint();
+	}
+
+	private static function set_session( $value, $expires ) {
+		if ( headers_sent() ) {
+			return;
+		}
+		setcookie(
+			self::cookie_name(),
+			$value,
+			array(
+				'expires'  => $expires,
+				'path'     => COOKIEPATH ? COOKIEPATH : '/',
+				'domain'   => COOKIE_DOMAIN,
+				'secure'   => is_ssl(),
+				'httponly' => true,
+				'samesite' => 'Lax',
+			)
+		);
+	}
+
+	/**
+	 * A member in wp-admin holds a WordPress login from before 0.2.0. Drop it and show the login screen,
+	 * which goes on to the page asked for: whoever opens wp-admin on purpose has another account.
+	 */
 	public static function keep_out_of_admin() {
 		global $pagenow;
 		if ( wp_doing_ajax() || 'admin-post.php' === $pagenow || ! self::is_member() ) {
 			return;
 		}
-		wp_safe_redirect( Front::url() );
+		$to = isset( $_SERVER['HTTP_HOST'], $_SERVER['REQUEST_URI'] ) ? set_url_scheme( esc_url_raw( wp_unslash( 'http://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'] ) ) ) : admin_url();
+		wp_clear_auth_cookie();
+		wp_safe_redirect( wp_login_url( $to ) );
 		exit;
+	}
+
+	/** Leaving a WordPress account says nothing about the member sign-in beside it. */
+	public static function logged_out( $user_id = 0 ) {
+		if ( $user_id && self::is_member( (int) $user_id ) ) {
+			self::clear_hint();
+		}
 	}
 
 	public static function hide_admin_bar( $show ) {
@@ -112,7 +212,7 @@ final class Members {
 			return new \WP_Error( 'dos_not_member', __( 'This email belongs to a site account that signs in another way.', 'dos-accounts' ), array( 'status' => 403 ) );
 		}
 		wp_set_current_user( $user->ID );
-		wp_set_auth_cookie( $user->ID, true, is_ssl() );
+		self::start_session( $user->ID );
 		self::set_hint();
 		if ( $created ) {
 			do_action( 'dos_accounts_created', $user->ID );

@@ -361,12 +361,4 @@ final class City_Data {
 		}
 		return $out;
 	}
-
-	public static function state_hub( $state ) {
-		$page = get_page_by_path( sanitize_title( self::STATES[ $state ] ) );
-		return $page && 'publish' === $page->post_status ? array(
-			'title' => self::STATES[ $state ] . ' home values',
-			'url'   => get_permalink( $page ),
-		) : null;
-	}
 }

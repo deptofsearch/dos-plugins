@@ -26,6 +26,10 @@ final class Value {
 	const SITE_DAY = 60;
 	const PER_CRON = 10;
 	const COMPS    = 15;
+	/** From this share of the middle up, a range is wide enough to need explaining. It is never under 0.2. */
+	const WIDE     = 0.25;
+	/** Shown with every value, on the page and in the email. No agent or brokerage is ever named here. */
+	const ADVICE   = 'Before you buy or sell any property, get a comparative market analysis (CMA) from an experienced real estate professional. It gives you an up-to-date market value.';
 
 	public static function hooks() {
 		add_action( Monthly::HOOK, array( __CLASS__, 'refresh_due' ), 5 );
@@ -83,6 +87,10 @@ final class Value {
 			'low'  => self::round_price( max( $mid * 0.8, min( $mid * 0.9, $low ) ) ),
 			'high' => self::round_price( min( $mid * 1.2, max( $mid * 1.1, $high ) ) ),
 		);
+	}
+
+	public static function wide( $estimate ) {
+		return $estimate && $estimate['high'] - $estimate['low'] >= $estimate['mid'] * self::WIDE;
 	}
 
 	private static function num( $a, $key ) {
@@ -237,7 +245,7 @@ final class Value {
 		return array(
 			'low'  => $a['estimate']['low'],
 			'high' => $a['estimate']['high'],
-			'note' => sprintf( '%s confidence. From %d recent sales near the home, as of %s. Not an appraisal.', $a['estimate']['confidence'] ? $a['estimate']['confidence'] : 'Some', $a['estimate']['count'], wp_date( 'M j, Y', $home['analyzed'] ) ),
+			'note' => sprintf( '%s confidence. From %d recent sales near the home, as of %s. Not an appraisal. %s', $a['estimate']['confidence'] ? $a['estimate']['confidence'] : 'Some', $a['estimate']['count'], wp_date( 'M j, Y', $home['analyzed'] ), self::ADVICE ),
 		);
 	}
 
@@ -250,7 +258,9 @@ final class Value {
 		foreach ( $a['comps'] as $i => $c ) {
 			$a['comps'][ $i ]['sold'] = Market::date( $c['sold'], 'M Y' );
 		}
-		$a['date'] = wp_date( 'F j, Y', $home['analyzed'] );
+		$a['date']   = wp_date( 'F j, Y', $home['analyzed'] );
+		$a['wide']   = self::wide( $a['estimate'] );
+		$a['advice'] = self::ADVICE;
 		// Where sale prices aren't public there is nothing to estimate from, and the card says why.
 		$s            = City_Data::snapshot( $home['page_id'] );
 		$a['private'] = ! $a['estimate'] && $s && 'active' === $s['mode'] && $city ? City_Data::STATES[ $city['state'] ] : '';

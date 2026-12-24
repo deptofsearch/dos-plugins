@@ -5,6 +5,18 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.4.1
+
+Says what a value range can't see, and what to do about it.
+
+- **Wide ranges are explained.** When the range spans 25% or more of its middle, the card lists what
+  records don't show: the exterior, the interior, the yard, and the setting (a busy road or a
+  cul-de-sac, a highway or freeway next door). The owner asked for it. The setting stays about the road
+  and the property, never the neighborhood or the people in it.
+- **Every value comes with the same advice:** get a comparative market analysis from an experienced real
+  estate professional before buying or selling. On the card (also when there is no range), on Overview
+  and in the monthly email. It names no agent.
+
 ## 0.4.0
 
 A home's value comes from sales like it, and shows the sales behind it.

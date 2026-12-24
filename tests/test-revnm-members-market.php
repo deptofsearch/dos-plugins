@@ -73,6 +73,7 @@ namespace REVNM_Members {
 	$is( 'no address, listing ID or feed estimate is kept', preg_match( '/secret|example|zpid|zestimate|weight/i', json_encode( $v ) ), 0 );
 	$is( 'odd fields are empty', array( $v['speed']['soldPerDay'], $v['speed']['supply'], $v['speed']['basis'], $v['speed']['broad'] ), array( null, '', 'homes like this', true ) );
 	$is( 'a drop still filling in is not cooling here either', $v['speed']['trend']['word'], 'steady' );
+	$is( 'wide from 25% of the middle', array( Value::wide( array( 'low' => 480000, 'mid' => 580000, 'high' => 675000 ) ), Value::wide( array( 'low' => 450000, 'mid' => 500000, 'high' => 550000 ) ), Value::wide( null ) ), array( true, false, false ) );
 	$is( 'below the asking prices', Value::placing( $v ), 'below' );
 	$got['cma']['comps'] = array_slice( $got['cma']['comps'], 0, 2 );
 	$v                   = Value::clean( $got );

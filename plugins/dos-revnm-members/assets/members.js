@@ -168,6 +168,23 @@
 		);
 	}
 
+	/* What records can't see, when the range is wide, and the advice that goes with every value. */
+	function notes( v ) {
+		return h( 'div', { class: 'rm-notes' },
+			v.wide ? [
+				h( 'h4', {}, 'Why is this range so wide?' ),
+				h( 'p', {}, 'Records and past sales don’t show everything that moves a price. Any of these can put a home nearer the top or the bottom of its range:' ),
+				h( 'ul', {}, [
+					[ 'Outside', 'the condition of the home’s exterior' ],
+					[ 'Inside', 'the condition of the interior, and any updates' ],
+					[ 'Yard', 'the landscaping and the condition of the yard' ],
+					[ 'Setting', 'a busy road or a cul-de-sac, or being next to a highway or freeway' ]
+				].map( function ( n ) { return h( 'li', {}, h( 'strong', {}, n[ 0 ] + ': ' ), n[ 1 ] ); } ) )
+			] : null,
+			h( 'p', { class: 'rm-notes__advice' }, v.advice )
+		);
+	}
+
 	function chips( f, ctx ) {
 		var list = [ [ f.beds, '', f.beds === 1 ? 'bed' : 'beds' ], [ f.baths, '', f.baths === 1 ? 'bath' : 'baths' ], [ f.sqft && ctx.num( f.sqft ), '', 'sq ft' ], [ f.built, 'built', '' ], [ f.lot && ctx.num( f.lot ), 'lot', 'sq ft' ] ];
 		return h( 'div', { class: 'rm-chips' }, h( 'strong', {}, 'Home facts used' ), list.filter( function ( c ) { return c[ 0 ]; } ).map( function ( c ) {
@@ -258,7 +275,7 @@
 		function draw( home ) {
 			var v = home.value;
 			fill( box, v ? [
-				band( v, ctx ), v.estimate ? chips( v.facts, ctx ) : null, pace( v.speed, v.zip, ctx ), sales( v.comps, ctx ), home.owned ? listing( home, ctx ) : null,
+				band( v, ctx ), v.estimate ? chips( v.facts, ctx ) : null, notes( v ), pace( v.speed, v.zip, ctx ), sales( v.comps, ctx ), home.owned ? listing( home, ctx ) : null,
 				h( 'p', { class: 'rm-fine rm-after' }, 'This is an automated estimate from public records and recent sales. We haven’t seen the inside of the home, so its condition and updates aren’t reflected. It is not an appraisal or a price opinion from a licensed agent. As of ' + v.date + '.' )
 			] : h( 'p', { class: 'rm-fine' }, 'This home was added without an address lookup, so we can’t find the sales near it. Remove it and add it by its address to see its value range.' ) );
 		}

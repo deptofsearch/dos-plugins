@@ -3,7 +3,7 @@
  * Plugin Name: DoS - Agents
  * Plugin URI: https://github.com/deptofsearch/dos-plugins
  * Description: Filterable real-estate agent cards for a city page on Best Real Estate Agents Near Me, plus the homepage city search and "Browse by state" carousel and the site's brand layer. Agent data is pushed to a REST endpoint and stored per city; [breanm_agents city="boise-id"] renders the cards, search, filters and sort.
- * Version: 0.4.1
+ * Version: 0.4.2
  * Author: Department of Search
  * Text Domain: dos-agents
  * Update URI: https://github.com/deptofsearch/dos-plugins
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOS_AGENTS_VERSION', '0.4.1' );
+define( 'DOS_AGENTS_VERSION', '0.4.2' );
 define( 'DOS_AGENTS_FILE', __FILE__ );
 // One option per city, never autoloaded: a city holds up to 500 agents and only its own page reads it.
 define( 'DOS_AGENTS_OPTION_PREFIX', 'breanm_agents_' );
@@ -42,6 +42,7 @@ require_once __DIR__ . '/includes/brand.php';
 require_once __DIR__ . '/includes/layout.php';
 require_once __DIR__ . '/includes/head-meta.php';
 require_once __DIR__ . '/includes/old-slugs.php';
+require_once __DIR__ . '/includes/duplicates.php';
 require_once __DIR__ . '/includes/empty-cities.php';
 require_once __DIR__ . '/includes/sitemap-tidy.php';
 
@@ -85,6 +86,10 @@ add_action( 'template_redirect', 'dos_agents_search_fallback', 1 );
 
 // The renamed __trashed-NN city pages. Priority 1 so it answers before redirect_canonical's 404 guess.
 add_action( 'template_redirect', 'dos_agents_old_slug_redirect', 1 );
+
+// Ten places had two city pages: the second address goes to the one kept (includes/duplicates.php).
+add_action( 'template_redirect', 'dos_agents_duplicate_redirect', 1 );
+add_filter( 'wp_sitemaps_posts_query_args', 'dos_agents_duplicates_sitemap_args', 10, 2 );
 
 // The blog index gets an H1 and a description, put in after Themify has built the page (includes/hub-copy.php).
 add_action( 'template_redirect', 'dos_agents_blog_start_buffer', 2 );

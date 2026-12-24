@@ -63,10 +63,18 @@ function dos_agents_index_row( $slug ) {
 	);
 }
 
-/** The whole index: city slug => {c: city, s: ST, u: url, n: agents}, ordered by state then city. */
-function dos_agents_index() {
+/** The index as stored, duplicates included. Only what writes the index reads this. */
+function dos_agents_index_stored() {
 	$index = get_option( DOS_AGENTS_INDEX_OPTION, array() );
 	return is_array( $index ) ? $index : array();
+}
+
+/**
+ * The whole index: city slug => {c: city, s: ST, u: url, n: agents}, ordered by state then city. A place with
+ * two pages is in it once (includes/duplicates.php).
+ */
+function dos_agents_index() {
+	return dos_agents_duplicates_drop( dos_agents_index_stored() );
 }
 
 /**
@@ -93,7 +101,7 @@ function dos_agents_index_put( array $index ) {
 			return array( $a['s'], $a['c'] ) <=> array( $b['s'], $b['c'] );
 		}
 	);
-	if ( $index === dos_agents_index() ) {
+	if ( $index === dos_agents_index_stored() ) {
 		return;
 	}
 	update_option( DOS_AGENTS_INDEX_OPTION, $index, false );
@@ -109,7 +117,7 @@ function dos_agents_index_touch( $slug ) {
 	if ( '' === $slug ) {
 		return;
 	}
-	$index = dos_agents_index();
+	$index = dos_agents_index_stored();
 	$row   = dos_agents_index_row( $slug );
 	if ( null === $row ) {
 		if ( ! isset( $index[ $slug ] ) ) {

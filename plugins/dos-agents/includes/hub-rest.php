@@ -55,7 +55,8 @@ function dos_agents_hub_rest_list( $content, $state, &$remaining = null ) {
 	}
 	$rest = array();
 	foreach ( $links as $i => $l ) {
-		if ( isset( $carded[ dos_agents_hub_href_slug( $l[2] ) ] ) ) {
+		$slug = dos_agents_hub_href_slug( $l[2] );
+		if ( isset( $carded[ $slug ] ) || null !== dos_agents_duplicate_target( $slug ) ) { // A duplicate's place is listed under the page kept.
 			continue;
 		}
 		$rest[] = array( trim( html_entity_decode( wp_strip_all_tags( $l[3] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ), $l[2], $i );

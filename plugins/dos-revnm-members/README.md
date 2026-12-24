@@ -1,0 +1,36 @@
+# DoS REVNM Members
+
+Real Estate Values Near Me: the member dashboard. Needs DoS Accounts.
+
+## Set up, in this order
+
+1. Install DoS Accounts, then this plugin, and set up DoS Accounts (see its
+   README). Nothing on the public site changes yet.
+2. Send city data from n8n (below) and check the dashboard.
+3. Publish the account page, then turn on the two switches under
+   **Tools → REVNM Members**: the "Track home values" box and the monthly email.
+
+## City data
+
+`POST /wp-json/revnm/v1/city-data`, with an application password that can edit
+others' pages, up to 50 cities a call:
+
+```json
+{ "items": [ { "pageId": 104, "snapshot": {}, "history": [], "sales90": [] } ] }
+```
+
+- `snapshot`: the pipeline's aggregates object (`reportDate`, `mode`, `capped`,
+  `summary`, `sales90Buckets`).
+- `history`: rows of `month`, `medianSalePrice`, `medianPricePerSqFt`,
+  `countSold`. Merged by month, 24 kept.
+- `sales90`: one list per sale: ZIP, type (`s`, `c` or `o`), sq ft, beds, date
+  sold, days from listing to closing, price, last list price. No addresses.
+
+Each part is optional. The answer says how many were saved and what was wrong
+with the rest.
+
+The numbers are in `includes/class-market.php` and tested in
+`tests/test-revnm-members-market.php`.
+
+Releases are tagged `dos-revnm-members-v<version>` and publish `dos-revnm-members-<version>.zip`. The plugin
+updates itself from them; see the repository README's Rollout section.

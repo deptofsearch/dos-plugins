@@ -326,8 +326,11 @@ below are made.
 ## Decisions (made 2026-12-15)
 
 1. **DoS Accounts:** build one shared accounts plugin that the REVNM
-   dashboard, OHI planner and FSBO all use? **Ryan: yes (2026-12-15).** Not
-   built yet.
+   dashboard, OHI planner and FSBO all use? **Ryan: yes (2026-12-15).** 0.1.0
+   built 2026-12-24 with the REVNM dashboard (`dos-revnm-members`). It signs
+   in by emailed code only; password sign-in waits for the FSBO move (phase 6).
+   It sends no `dos_lead()` events: REVNM members are told their details
+   aren't shared, so it only fires `dos_accounts_created` for a site to use.
 2. **SAAB:** merge SAAB Home, SAAB Food Trucks and SAAB Toolkit's restaurant
    code into one DoS SAAB plugin? **Ryan: yes (2026-12-15).** Not built yet.
 3. **OHI repository:** keep `openhousesin-plugins` separate and private with

@@ -5,6 +5,14 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-market-images-v<version>`.
 
+## 1.11.0
+
+The site must not name an individual, and two things still did. Department of Search LLC approved fixing both on 2026-12-24 (`includes/brand-only.php`).
+
+**Accounts.** WordPress lists its authors in a users sitemap and at `/wp/v2/users`. The sitemap is gone, and the route answers only signed-in users. The filter `dos_mi_hide_accounts` (false) brings both back.
+
+**Image filenames.** 282 generated images were uploaded with their creator's name in front. `POST revnm/v1/media-prefix` renames the files, updates every reference in the database, and redirects the old addresses. The old and new prefixes must be the same length, because builder and widget data is serialized with string lengths. That makes a direct SQL replace safe, and running it again with the prefixes swapped undoes it. The prefixes are parameters, not written in this public file. Every step is a dry run unless `dry_run` is literally `false`.
+
 ## 1.10.0
 
 One URL per state search. `/washington-home-values-by-city/` and `/washington/` target the same searches, as do Oregon's and California's, so they compete with each other in Google. Department of Search LLC decided (2026-12-15) to redirect each roundup post to its state hub and have the hub carry the roundup.

@@ -31,11 +31,12 @@ with the rest.
 
 ## Adding a home by address
 
-Needs DoS City Search with a Google browser key, and the n8n workflow
-`REVNM v2 - Home Lookup`. Publish the workflow, then run its "Connect Site By
+Members type an address or paste a link to a listing (`includes/class-link.php`).
+Needs DoS City Search, with a Google browser key for suggestions, and the n8n
+workflow `REVNM v2 - Home Lookup`. Publish the workflow, then run its "Connect Site By
 Hand" trigger once: it posts its webhook address to `revnm/v1/home-lookup`.
 **Tools → REVNM Members** says whether it is on. Post an empty `url` to turn it
-off; members then type the details in.
+off; members then can't add a home until it is back.
 
 The numbers are in `includes/class-market.php` and tested in
 `tests/test-revnm-members-market.php`.

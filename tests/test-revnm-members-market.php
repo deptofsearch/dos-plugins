@@ -1,7 +1,7 @@
 <?php
 /**
  * DoS REVNM Members: the numbers and rules that need no database. Value range, market speed,
- * "If you listed today", equity, city names, stored-data cleaning, questions, stages, CSV cells.
+ * "If you listed today", city names, stored-data cleaning, questions, stages, CSV cells.
  */
 
 namespace {
@@ -9,7 +9,7 @@ namespace {
 	define( 'DAY_IN_SECONDS', 86400 );
 	function wp_strip_all_tags( $s ) { return strip_tags( $s ); }
 	$inc = dirname( __DIR__ ) . '/plugins/dos-revnm-members/includes/';
-	foreach ( array( 'market', 'city-data', 'questions', 'lookup', 'admin' ) as $f ) {
+	foreach ( array( 'market', 'city-data', 'questions', 'lookup', 'link', 'admin' ) as $f ) {
 		require $inc . "class-$f.php";
 	}
 }
@@ -77,12 +77,11 @@ namespace REVNM_Members {
 	$is( 'more sales but slower is mixed', Market::trend( array( 10, 10, 20 ), array( 30, 30, 60 ), false ), 'mixed' );
 	$is( 'faster closings alone is rising', Market::trend( array( 10, 10, 10 ), array( 60, 50, 40 ), false ), 'rising' );
 
-	// If you listed today, similar sales, equity, wording.
+	// If you listed today, similar sales, wording.
 	$l = Market::if_listed( $home, $snap, $rows, 'Kennewick' );
 	$is( 'time to close', array( $l['days']['median'], $l['ratio']['percent'] ), array( 60, 100 ) );
 	$sales = Market::similar_sales( $home, $rows, 'Kennewick' );
 	$is( 'five sales, no address or ZIP fields', array( count( $sales ), array_keys( $sales[0] ) ), array( 5, array( 'beds', 'sqft', 'price', 'ppsf', 'date' ) ) );
-	$is( 'equity', Market::equity( array( 'bought_price' => 200000, 'loan' => 150000, 'rent' => 2000 ), array( 'mid' => 300000 ) ), array( 'gain' => 100000, 'gainPercent' => 50, 'equity' => 150000, 'yield' => 8.0 ) );
 	$is( 'pace', array( Market::pace( 0.34 ), Market::pace( 3.1 ), Market::pace( 1 ) ), array( '1 home every 3 days', '3.1 homes a day', '1 home a day' ) );
 	$is( 'possessive', 0 === strpos( Market::sentence( $snap, 'Dallas' ), "Dallas' median" ), true );
 
@@ -130,12 +129,65 @@ namespace REVNM_Members {
 	$is( 'other ZIP', Lookup::mismatch( $ask(), $rec( array( 'zip' => '99337' ) ) ), 'none' );
 	$is( 'other house number', Lookup::mismatch( $ask(), $rec( array( 'street' => '122 Example St' ) ) ), 'none' );
 	$is( 'no record', Lookup::mismatch( $ask(), array( 'found' => false ) ), 'none' );
+	$is( 'no ZIP in the link: the state has to match', array( Lookup::mismatch( $ask( array( 'zip' => '', 'state' => 'WA' ) ), $rec( array( 'state' => 'WA' ) ) ), Lookup::mismatch( $ask( array( 'zip' => '', 'state' => 'OR' ) ), $rec( array( 'state' => 'WA' ) ) ) ), array( '', 'none' ) );
 	$is( 'facts', Lookup::facts( $rec() ), array( 'type' => 'house', 'sqft' => 1850, 'beds' => 3, 'baths' => 2.5, 'built' => 1998, 'zip' => '99336' ) );
 	$is( 'odd facts are left empty', Lookup::facts( $rec( array( 'homeType' => 'TOWNHOUSE', 'sqft' => 12, 'beds' => null, 'baths' => 90, 'built' => 0 ) ) ), array( 'type' => 'condo', 'sqft' => 0, 'beds' => 0, 'baths' => 0.0, 'built' => 0, 'zip' => '99336' ) );
 	$is( 'manufactured gets a note', '' !== Lookup::note( $rec( array( 'homeType' => 'MANUFACTURED' ) ) ), true );
 	$is( '5 lookups a day', array( Lookup::over( array_fill( 0, 4, 1000000 ), 1000100 ), '' !== Lookup::over( array_fill( 0, 5, 1000000 ), 1000100 ), Lookup::over( array_fill( 0, 5, 1000000 ), 1000001 + 86400 ) ), array( '', true, '' ) );
 	$is( '20 lookups in 30 days', '' !== Lookup::over( array_fill( 0, 20, 1000000 ), 1000001 + 86400 ), true );
 	$is( 'the feed\'s estimate is never read', 0, preg_match( '/zestimate/i', file_get_contents( dirname( __DIR__ ) . '/plugins/dos-revnm-members/includes/class-lookup.php' ) ) );
+
+	// Listing links and typed addresses.
+	$url = static function ( $u ) {
+		$a = Link::from_url( $u );
+		return $a ? ( $a['zpid'] ? $a['zpid'] : $a['address'] ) . ( $a['unit'] ? ' [' . $a['unit'] . ']' : '' ) : null;
+	};
+	foreach ( array(
+		'https://www.zillow.com/homedetails/120-Example-St-Kennewick-WA-99336/23456789_zpid/?utm_source=x' => '23456789',
+		'https://www.zillow.com/homedetails/23456789_zpid/' => '23456789',
+		'https://zillow.com.evil.example/homedetails/23456789_zpid/' => null,
+		'https://www.redfin.com/WA/Kennewick/120-Example-St-99336/home/12345678' => '120 Example St, Kennewick, WA 99336',
+		'https://www.redfin.com/WA/Seattle/500-Condo-Way-98101/unit-4B/home/123456' => '500 Condo Way unit 4B, Seattle, WA 98101 [4B]',
+		'https://www.homes.com/property/120-example-st-kennewick-wa/abc12de3f4g5h/' => '120 example st kennewick, WA',
+		'https://www.homes.com/property/500-condo-way-seattle-wa-unit-4b/abc12de3f4g5h/' => '500 condo way seattle UNIT 4b, WA [4b]',
+		'https://www.realtor.com/realestateandhomes-detail/120-Example-St_Kennewick_WA_99336_M12345-67890' => '120 Example St Kennewick, WA 99336',
+		'https://www.trulia.com/home/120-example-st-kennewick-wa-99336-12345678' => '120 example st kennewick, WA 99336',
+		'https://www.remax.com/wa/kennewick/home-details/120-example-st-kennewick-wa-99336/4405/M00000/296' => '120 example st kennewick, WA 99336',
+		'https://www.coldwellbanker.com/wa/kennewick/120-example-st/lid-P008000' => '120 example st, kennewick, WA',
+		'https://local.example/property/163-297977-120-example-kennewick-WA-99336' => '120 example kennewick, WA 99336',
+		'https://local.example/property-search/detail/479/293040/120-example-st-kennewick-wa-99336/' => '120 example st kennewick, WA 99336',
+		'https://local.example/homes/120-Example-St/Kennewick/WA/99336/' => '120 Example St Kennewick, WA 99336',
+		'https://local.example/listing/293040' => null,
+		'https://www.redfin.com/city/9148/WA/Kennewick' => null,
+		'https://www.zillow.com/kennewick-wa-99336/' => null,
+	) as $u => $want ) {
+		$is( $u, $url( $u ), $want );
+	}
+	$text = static function ( $t ) {
+		$a = Link::from_text( $t );
+		return $a ? $a['address'] . ( $a['unit'] ? ' [' . $a['unit'] . ']' : '' ) : null;
+	};
+	$is( 'typed in full', $text( '120 E. 1st Ave, Kennewick, wa 99336' ), '120 E 1st Ave Kennewick, WA 99336' );
+	$is( 'typed with a unit', $text( '500 Condo Way #4B, Seattle, WA 98101-1234' ), '500 Condo Way unit 4B Seattle, WA 98101 [4B]' );
+	$is( 'no state, no address', array( $text( '120 Example St' ), $text( 'Kennewick WA 99336' ), $text( '' ) ), array( null, null, null ) );
+	$page = static function ( $h ) {
+		$a = Link::from_html( $h );
+		return $a ? $a['address'] : null;
+	};
+	$ld = static function ( $d ) {
+		return '<script type="application/ld+json">' . json_encode( $d ) . '</script>';
+	};
+	$at = static function ( $s ) {
+		return array( 'streetAddress' => $s, 'addressLocality' => 'Kennewick', 'addressRegion' => 'Washington', 'postalCode' => '99336' );
+	};
+	$is( 'structured data, not the brokerage\'s office', $page( $ld( array( '@graph' => array( array( '@type' => 'RealEstateAgent', 'address' => $at( '9 Office Rd' ) ), array( '@type' => 'SingleFamilyResidence', 'address' => $at( '120 Example St' ) ) ) ) ) ), '120 Example St Kennewick, WA 99336' );
+	$is( 'title', $page( '<title>3 bed 2 bath home at 120 Example St, Kennewick, WA 99336 - MLS# 294856</title>' ), '120 Example St Kennewick, WA 99336' );
+	$is( 'og:title', $page( '<title>Listing</title><meta content="120 Example St, Kennewick, WA 99336 | Homes" property="og:title">' ), '120 Example St Kennewick, WA 99336' );
+	$is( 'a page without an address', $page( '<title>Homes for sale</title><p>120 Example St, Kennewick, WA 99336</p>' ), null );
+	$is( 'public servers only', array_map( static function ( $ip ) {
+		return Link::is_public( array( '93.184.216.34', $ip ) );
+	}, array( '8.8.8.8', '127.0.0.1', '10.0.0.5', '172.16.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '::1' ) ), array( true, false, false, false, false, false, false, false, false, false ) );
+	$is( 'an unknown host is not public', Link::is_public( array() ), false );
 
 	echo "$pass passed, $fail failed\n";
 	exit( $fail > 0 ? 1 : 0 );

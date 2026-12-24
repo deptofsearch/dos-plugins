@@ -28,6 +28,7 @@ final class Market {
 	const LIST  = 7;
 
 	const MIN_LEVEL = 8;
+	const MIN_RANGE = 5;
 
 	public static function median( array $n ) {
 		$n = array_values( $n );
@@ -84,7 +85,12 @@ final class Market {
 			$counts = array_column( $snapshot['buckets'], 'count' );
 			$days   = array_column( $snapshot['buckets'], 'days' );
 		}
-		if ( ! $counts || array_sum( $counts ) < self::MIN_LEVEL ) {
+		return self::pace( (array) $counts, $days, $label, $snapshot, $today );
+	}
+
+	/** Three windows, oldest first, with the word for where they are heading. */
+	private static function pace( array $counts, array $days, $label, $snapshot, $today ) {
+		if ( array_sum( $counts ) < self::MIN_LEVEL ) {
 			return array(
 				'label'  => $label,
 				'counts' => array(),
@@ -94,7 +100,7 @@ final class Market {
 				'filling' => false,
 			);
 		}
-		$filling = strtotime( $today . ' 12:00:00 UTC' ) - $end < 14 * DAY_IN_SECONDS;
+		$filling = strtotime( $today . ' 12:00:00 UTC' ) - strtotime( $snapshot['date'] . ' 12:00:00 UTC' ) < 14 * DAY_IN_SECONDS;
 		$word    = self::trend( $counts, $days, $filling );
 		return array(
 			'label'   => $label,
@@ -108,6 +114,53 @@ final class Market {
 				'steady'  => 'Steady',
 			)[ $word ],
 			'filling' => $filling,
+		);
+	}
+
+	/**
+	 * The city's speed by price range, all prices first. A range with fewer than five sales keeps only
+	 * its count: a pace or days from two or three homes says nothing.
+	 *
+	 * @return array|null days covered and the groups. Null without ranges, or when the feed cut the city off.
+	 */
+	public static function ranges( $snapshot, $city, $today ) {
+		if ( empty( $snapshot['prices'] ) || ! empty( $snapshot['partial'] ) ) {
+			return null;
+		}
+		$p      = $snapshot['prices'];
+		$active = 'active' === $snapshot['mode'];
+		$out    = array();
+		foreach ( array_merge( array( $p['all'] ), $p['ranges'] ) as $i => $g ) {
+			// The open range at the top is there for homes above the set. With none, it is noise.
+			if ( $i && ! $g['hi'] && ! $g['count'] ) {
+				continue;
+			}
+			$name  = ! $i ? 'All prices' : self::money( $g['lo'] ) . ( $g['hi'] ? ' to ' . self::money( $g['hi'] ) : ' and up' );
+			$few   = $g['count'] < self::MIN_RANGE;
+			$out[] = array(
+				'name'   => $name,
+				'count'  => $g['count'],
+				'few'    => $few,
+				'perDay' => $few || $active ? 0 : round( $g['count'] / $p['days'], 3 ),
+				'days'   => $few ? 0 : $g['days'],
+				'ppsf'   => $few ? 0 : $g['ppsf'],
+				'speed'  => $few || $active || 3 !== count( $g['buckets'] ) ? null : self::pace(
+					array_column( $g['buckets'], 0 ),
+					array_map(
+						static function ( $b ) {
+							return $b[1] ? $b[1] : null;
+						},
+						$g['buckets']
+					),
+					$i ? $name : 'all homes in ' . $city,
+					$snapshot,
+					$today
+				),
+			);
+		}
+		return array(
+			'days'   => $p['days'],
+			'groups' => $out,
 		);
 	}
 

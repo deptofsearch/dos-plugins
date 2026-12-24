@@ -142,8 +142,7 @@
 	function rate( n ) {
 		if ( ! n ) { return 'None'; }
 		if ( n >= 1 ) { return tenth( n ) + ' a day'; }
-		var d = Math.round( 1 / n );
-		return d <= 1 ? '1 a day' : '1 every ' + d + ' days';
+		return n * 7 >= 1 ? tenth( n * 7 ) + ' a week' : '1 every ' + Math.round( 1 / n ) + ' days';
 	}
 
 	/* The range by itself, on the Overview tab. */
@@ -205,6 +204,38 @@
 		);
 	}
 
+	/* Market speed for the price range picked, all prices to start with. */
+	function byPrice( c, ctx ) {
+		var active = c.mode === 'active';
+		var list = c.prices.groups, all = list[ 0 ], when = 'in the last ' + c.prices.days + ' days';
+		var body = h( 'div', { 'aria-live': 'polite' } );
+		var buttons = list.map( function ( g, i ) { return h( 'button', { type: 'button', class: 'rm-range', onclick: function () { show( i ); } }, g.name ); } );
+		function show( i ) {
+			var g = list[ i ];
+			buttons.forEach( function ( b, n ) { b.setAttribute( 'aria-pressed', n === i ? 'true' : 'false' ); } );
+			if ( g.few ) {
+				fill( body, h( 'p', { class: 'rm-few' }, active ? ( g.count ? 'Only ' + some( g.count, 'home is', 'homes are' ) : 'No homes are' ) + ' for sale in this range right now.'
+					: ( g.count ? 'Only ' + some( g.count, 'home', 'homes' ) : 'No homes' ) + ' sold in this range ' + when + ( g.count ? ', too few to say how fast it moves.' : '.' ) ) );
+				return;
+			}
+			var trend = g.speed && g.speed.counts.length;
+			fill( body, h( 'div', { class: trend ? 'rm-pace' : 'rm-flat' }, trend ? speed( g.speed ) : null, h( 'div', { class: 'rm-tiles' },
+				tile( active ? 'Homes for sale' : 'Sold in ' + c.prices.days + ' days', ctx.num( g.count ), i ? h( 'span', { class: 'rm-change' }, Math.max( 1, Math.round( g.count / all.count * 100 ) ) + '% of all homes' ) : null ),
+				g.perDay ? tile( 'Selling', rate( g.perDay ) ) : null,
+				g.days ? tile( active ? 'Median days listed' : 'Days to close', ctx.num( g.days ), i && all.days ? h( 'span', { class: 'rm-change' }, 'All prices: ' + ctx.num( all.days ) ) : null ) : null,
+				g.ppsf ? tile( 'Per square foot', ctx.money( g.ppsf ), i && all.ppsf ? h( 'span', { class: 'rm-change' }, 'All prices: ' + ctx.money( all.ppsf ) ) : null ) : null
+			) ), g.speed && ! trend ? h( 'p', { class: 'rm-fine' }, g.speed.text ) : null );
+		}
+		show( 0 );
+		return h( 'section', { class: 'rm-part' }, h( 'h4', {}, active ? 'What’s for sale by price range' : 'Market speed by price range' ),
+			h( 'div', { class: 'rm-ranges', role: 'group', 'aria-label': 'Price range' }, buttons ), body,
+			h( 'details', { class: 'rm-more' }, h( 'summary', {}, 'Compare all price ranges' ), table( active ? [ 'Price range', 'For sale', 'Days listed' ] : [ 'Price range', 'Sold', 'Selling', 'Days to close' ], list.map( function ( g ) {
+				var days = g.days ? ctx.num( g.days ) : '–';
+				return active ? [ g.name, ctx.num( g.count ), days ] : [ g.name, ctx.num( g.count ), g.perDay ? rate( g.perDay ) : '–', days ];
+			} ) ), h( 'p', { class: 'rm-fine' }, ( active ? 'Homes for sale as of ' + c.date + '.' : 'Homes sold ' + when + ' to ' + c.date + '.' ) + ' A dash means too few homes to say.' ) )
+		);
+	}
+
 	function city( c, ctx ) {
 		var active = c.mode === 'active';
 		var when = active ? ( c.partial ? 'the newest listings' : 'homes for sale' ) : c.capped ? 'the most recent sales' : 'sales in the last 90 days';
@@ -213,7 +244,7 @@
 		return h( 'div', { class: 'rm-value' },
 			c.all.median ? cityBand( c, ctx ) : null,
 			cityChips( c, ctx ),
-			h( 'section', { class: 'rm-part' }, h( 'h4', {}, active ? 'What’s for sale' : 'How fast homes are selling' ), h( 'div', { class: c.speed ? 'rm-pace' : '' }, speed( c.speed ), tiles( c, ctx ) ) ),
+			c.prices ? byPrice( c, ctx ) : h( 'section', { class: 'rm-part' }, h( 'h4', {}, active ? 'What’s for sale' : 'How fast homes are selling' ), h( 'div', { class: c.speed ? 'rm-pace' : '' }, speed( c.speed ), tiles( c, ctx ) ) ),
 			trend( c.history, active ? 'Median asking price' : 'Median sale price', ctx ),
 			groups( 'Prices by ZIP code', 'Median price and size from ' + when + ', busiest ZIP codes first.', c.zips, c, ctx ),
 			groups( 'Prices by number of bedrooms', 'Median price and size from ' + when + '.', beds, c, ctx ),

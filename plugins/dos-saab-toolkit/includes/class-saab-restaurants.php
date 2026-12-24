@@ -116,6 +116,9 @@ class SAAB_Restaurants {
 
 		require_once __DIR__ . '/class-saab-restaurant-image.php';
 		SAAB_Restaurant_Image::init();
+
+		require_once __DIR__ . '/class-saab-been-there.php';
+		SAAB_Been_There::init();
 	}
 
 	/* ---------------------------------------------------------------------
@@ -454,6 +457,13 @@ class SAAB_Restaurants {
 		return $item;
 	}
 
+	/** Has the reviewer eaten here: a linked review, a dish of theirs, or a written take. */
+	public static function is_reviewed( $post_id ) {
+		return self::get_json_meta( $post_id, 'saab_linked_posts' )
+			|| self::get_json_meta( $post_id, 'saab_ryan_dishes' )
+			|| '' !== trim( wp_strip_all_tags( (string) get_post_field( 'post_content', $post_id ) ) );
+	}
+
 	private static function get_bool_meta( $post_id, $key ) {
 		return (bool) get_post_meta( $post_id, $key, true );
 	}
@@ -610,8 +620,9 @@ class SAAB_Restaurants {
 
 		// Full-width, single-column layout: header, photo strip, take,
 		// predicted pick, the merged dish board, a "Visit" panel (today's
-		// status/address, hours, good-to-know), the menu, visit history, then
-		// similar spots. No sidebar/aside — see filter_body_class() and
+		// status/address, hours, good-to-know), reviews of similar places (only
+		// where the reviewer hasn't eaten), the menu, visit history, then similar
+		// spots. No sidebar/aside — see filter_body_class() and
 		// restaurants.css for how the theme's own sidebar is removed.
 		$sections   = array();
 		$sections[] = self::render_header( $post_id );
@@ -620,6 +631,7 @@ class SAAB_Restaurants {
 		$sections[] = self::render_predicted_pick( $post_id );
 		$sections[] = self::render_dishes_board( $post_id, $photo_map );
 		$sections[] = self::render_visit( $post_id );
+		$sections[] = SAAB_Been_There::render( $post_id );
 		$sections[] = self::render_menu( $post_id );
 		$sections[] = self::render_visits( $post_id );
 		$sections[] = self::render_similar( $post_id );

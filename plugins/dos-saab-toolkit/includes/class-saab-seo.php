@@ -205,6 +205,9 @@ class SAAB_SEO {
 			$ctx['image'] = self::fallback_image();
 		}
 
+		// The thin pages module answers here.
+		$ctx['noindex'] = (bool) apply_filters( 'saab_seo_noindex', $ctx['noindex'] );
+
 		// Never ship an empty description. Page-builder pages hold their text
 		// in post meta, so stripping shortcodes out of post_content can leave
 		// nothing at all — the title plus the tagline is the floor.

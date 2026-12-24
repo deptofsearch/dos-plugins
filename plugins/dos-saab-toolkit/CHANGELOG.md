@@ -5,6 +5,38 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-toolkit-v<version>`.
 
+## 0.10.0
+
+**Thin pages, a new module (off until switched on).** Most restaurant pages are
+built from Google data alone, and hundreds of tag and review archives hold one
+or two posts. A dry run on 2026-12-16 listed them; joining it with 90 days of
+Search Console data on 2026-12-24 changed the plan. The rule on page data alone
+(no menu, no dish list, or under 20 Google reviews) would have hidden 222
+restaurant pages, including the page that brings in the most search clicks on
+the site. So the module hides only:
+
+- 89 restaurant pages, listed in `data/thin-pages.json`: weak data, no review,
+  no clicks and under 100 impressions in 90 days. The list is needed because the
+  plugin can't see search data. Being listed is not enough: the page must still
+  be unreviewed and weak, so a listed page comes back by itself. New pages are
+  never hidden automatically.
+- Tags with fewer than three posts, and restaurant, city, cuisine, dish, meal,
+  venue and chain archives with one (435 on the day). Counted live.
+
+Hidden means `noindex, follow` (the SEO tag, core's tag and an `X-Robots-Tag`
+header) and out of the sitemap. The pages stay published.
+
+It also sends 93 restaurant-name archives (`/restaurant/<name>/`) to that
+restaurant's page with a 301, from the same file. A target that isn't published
+is not redirected to. The "Search engines" box on a restaurant overrides the
+rules for that page.
+
+**"Where I've Been That's Similar" on pages without a review.** The reviewer
+asked for suggestions of places they have been "in the same genre". Up to four
+cards link to their reviews: shared cuisine first, then distance in 10-mile
+bands, then dishes in common. With nothing in common the section is left out.
+This one is part of Restaurant pages and shows as soon as the update installs.
+
 ## 0.9.8
 
 No personal names in the plugin's files. A plugin's changelog, readme and

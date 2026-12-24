@@ -37,6 +37,12 @@ class SAAB_Toolkit {
 			'label' => 'Restaurant pages',
 			'blurb' => 'Adds a "Restaurants" post type with root-level permalinks, region/cuisine archives, synced Google data and menu, and a built front-end page. Meant to be filled by n8n over the REST API, with a "Ryan\'s Take" written by hand.',
 		),
+		'thin'        => array(
+			'class' => 'SAAB_Thin_Pages',
+			'file'  => 'class-saab-thin-pages.php',
+			'label' => 'Thin pages',
+			'blurb' => 'Asks search engines to skip listed restaurant pages with little on them, tags with fewer than three posts and other review archives with one, and leaves them out of the sitemap. Redirects restaurant-name archives to the restaurant\'s page. Nothing is unpublished. A page comes back by itself once it is reviewed or fills up.',
+		),
 	);
 
 	/**

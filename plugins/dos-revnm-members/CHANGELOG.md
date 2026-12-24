@@ -5,6 +5,25 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.5.0
+
+A followed city looks like a home's value card.
+
+- **Why:** the owner asked for the city numbers to be styled like the address reports. The typical price
+  sits in the same band, with the typical home as chips, market speed beside the figures, and prices by
+  ZIP code, bedrooms and type as cards. The Overview card uses the same band.
+- **No fast, balanced or slow gauge for a city.** It needs months of supply, which needs both sales and
+  homes for sale. The stored city numbers hold only one of the two, so the card shows the sales trend
+  instead of guessing.
+- **Figures the feed cut off are left out.** The feed stops at a set number of homes. For the biggest
+  cities the count, pace and days would be wrong, so they are hidden and the card says what the price is
+  based on. Months only partly covered are not added to the history.
+- **Token prices are dropped.** Transfers recorded at a few dollars can pull a ZIP code's or a month's
+  median far from what homes there sell for. A median that disagrees with its own size and price per
+  square foot by more than double is not stored.
+- `POST revnm/v1/city-data` reads four more snapshot fields: `zips`, `beds`, `listings` and
+  `coverageStart`. All are optional.
+
 ## 0.4.1
 
 Says what a value range can't see, and what to do about it.

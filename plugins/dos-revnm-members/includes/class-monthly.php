@@ -152,8 +152,11 @@ final class Monthly {
 		if ( $all['ppsf'] ) {
 			$out['Price per sq ft'] = $with( Market::money( $all['ppsf'] ), 'ppsf' );
 		}
-		$out[ $active ? 'Homes for sale' : 'Homes sold in 30 days' ] = $with( number_format( $all['count'] ), 'count' );
-		if ( $all['days'] ) {
+		$whole = empty( $s['partial'] );
+		if ( $whole ) {
+			$out[ $active ? 'Homes for sale' : 'Homes sold in 30 days' ] = $with( number_format( $all['count'] ), 'count' );
+		}
+		if ( $all['days'] && $whole ) {
 			$out[ $active ? 'Median days listed' : 'Days from listing to closing' ] = $with( number_format( $all['days'] ), 'days' );
 		}
 		$out['Data as of'] = Market::date( $s['date'], 'F j, Y' );

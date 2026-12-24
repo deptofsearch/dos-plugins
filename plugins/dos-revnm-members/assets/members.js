@@ -32,14 +32,15 @@
 		return h( 'div', { class: 'rm-tile' }, h( 'span', { class: 'rm-tile__label' }, label ), h( 'span', { class: 'rm-tile__value' }, value ), note );
 	}
 
+	/* A partial city's count and days come from a list that was cut off, so they are left out. */
 	function tiles( c, ctx ) {
 		var active = c.mode === 'active';
 		var a = c.all;
 		return h( 'div', { class: 'rm-tiles' },
-			a.median ? tile( active ? 'Median asking price' : 'Median sale price', ctx.money( a.median ), change( c.change.median, c.prev ) ) : null,
 			a.ppsf ? tile( 'Per square foot', ctx.money( a.ppsf ), change( c.change.ppsf, c.prev ) ) : null,
-			tile( active ? 'Homes for sale' : 'Sold in 30 days', ctx.num( a.count ), change( c.change.count, c.prev ) ),
-			a.days ? tile( active ? 'Median days listed' : 'Days to close', ctx.num( a.days ), change( c.change.days, c.prev ) ) : null
+			c.partial ? null : tile( active ? 'Homes for sale' : 'Sold in 30 days', ctx.num( a.count ), change( c.change.count, c.prev ) ),
+			a.perDay && ! active && ! c.partial ? tile( 'Selling', rate( a.perDay ) ) : null,
+			a.days && ! c.partial ? tile( active ? 'Median days listed' : 'Days to close', ctx.num( a.days ), change( c.change.days, c.prev ) ) : null
 		);
 	}
 
@@ -165,6 +166,60 @@
 				e.confidence ? h( 'p', {}, h( 'strong', {}, e.confidence + ' confidence' ), e.reasons.length ? ': ' + e.reasons.join( ', ' ) + '.' : '.' ) : null,
 				h( 'p', {}, 'Based on ' + e.count + ' recent sales nearby, adjusted for size, bathrooms, age, lot size and the market’s direction since each sale.' )
 			)
+		);
+	}
+
+	/* A city's typical price in the same band as a home's range. */
+	function cityBand( c, ctx ) {
+		var active = c.mode === 'active';
+		var a = c.all;
+		var many = ctx.num( a.count );
+		return h( 'div', { class: 'rm-band' },
+			h( 'div', { class: 'rm-band__range' }, h( 'h4', {}, active ? 'Median asking price' : 'Median sale price' ), h( 'p', { class: 'rm-range__value' }, ctx.money( a.median ) ), change( c.change.median, c.prev ) || h( 'p', {}, 'As of ' + c.date ) ),
+			h( 'div', { class: 'rm-band__why' },
+				h( 'p', {}, h( 'strong', {}, 'Half ' + ( active ? 'are listed' : 'sold' ) + ' for more, half for less.' ) ),
+				h( 'p', {}, active ? 'Based on ' + ( c.partial ? 'the ' + many + ' newest listings' : many + ' homes for sale' ) + ' as of ' + c.date + '. This state doesn’t make sale prices public, so these are asking prices.'
+					: 'Based on ' + ( c.partial ? 'the ' + many + ' most recent sales' : many + ' homes sold in the 30 days' ) + ' to ' + c.date + '.' )
+			)
+		);
+	}
+
+	function cityChips( c, ctx ) {
+		var a = c.all;
+		return a.sqft || a.built ? h( 'div', { class: 'rm-chips' }, h( 'strong', {}, c.mode === 'active' ? 'Typical home for sale' : 'Typical home sold' ),
+			a.sqft ? h( 'span', { class: 'rm-chip' }, h( 'b', {}, ctx.num( a.sqft ) ), ' sq ft' ) : null,
+			a.built ? h( 'span', { class: 'rm-chip' }, 'built ', h( 'b', {}, a.built ) ) : null
+		) : null;
+	}
+
+	/* Median prices of the city's parts, as the same cards a home's nearby sales use. */
+	function groups( title, note, list, c, ctx ) {
+		if ( ! list.length ) { return null; }
+		return h( 'section', { class: 'rm-part rm-sales' }, h( 'h4', {}, title ), h( 'p', { class: 'rm-fine' }, note ),
+			h( 'ol', {}, list.map( function ( g ) {
+				return h( 'li', { class: 'rm-sale' },
+					h( 'div', { class: 'rm-sale__top' }, h( 'strong', {}, g.name ), h( 'span', {}, h( 'strong', {}, ctx.money( g.median ) ), h( 'small', {}, ctx.num( g.count ) + ( c.mode === 'active' ? ' listed' : ' sold' ) ) ) ),
+					h( 'p', {}, [ g.sqft ? ctx.num( g.sqft ) + ' sq ft' : '', g.ppsf ? ctx.money( g.ppsf ) + ' per sq ft' : '' ].filter( Boolean ).join( ' · ' ) )
+				);
+			} ) )
+		);
+	}
+
+	function city( c, ctx ) {
+		var active = c.mode === 'active';
+		var when = active ? ( c.partial ? 'the newest listings' : 'homes for sale' ) : c.capped ? 'the most recent sales' : 'sales in the last 90 days';
+		var types = c.partial ? [] : [ [ 'Houses', c.house ], [ 'Condos and townhomes', c.condo ] ].filter( function ( t ) { return t[ 1 ] && t[ 1 ].count >= 5 && t[ 1 ].median; } ).map( function ( t ) { return Object.assign( { name: t[ 0 ] }, t[ 1 ] ); } );
+		var beds = c.beds.map( function ( b ) { return Object.assign( {}, b, { name: b.name.replace( '-', ' to ' ).replace( '5+', '5 or more' ) + ' bedrooms' } ); } );
+		return h( 'div', { class: 'rm-value' },
+			c.all.median ? cityBand( c, ctx ) : null,
+			cityChips( c, ctx ),
+			h( 'section', { class: 'rm-part' }, h( 'h4', {}, active ? 'What’s for sale' : 'How fast homes are selling' ), h( 'div', { class: c.speed ? 'rm-pace' : '' }, speed( c.speed ), tiles( c, ctx ) ) ),
+			trend( c.history, active ? 'Median asking price' : 'Median sale price', ctx ),
+			groups( 'Prices by ZIP code', 'Median price and size from ' + when + ', busiest ZIP codes first.', c.zips, c, ctx ),
+			groups( 'Prices by number of bedrooms', 'Median price and size from ' + when + '.', beds, c, ctx ),
+			groups( 'Houses and condos', 'Median price and size from ' + ( active ? when : 'sales in the last 30 days' ) + '.', types, c, ctx ),
+			h( 'div', { class: 'rm-notes' }, h( 'p', {}, 'These are city-wide figures. A home’s own value depends on its size, condition, yard and setting.' ), h( 'p', { class: 'rm-notes__advice' }, c.advice ) ),
+			h( 'p', { class: 'rm-fine rm-after' }, 'Data as of ' + c.date + '.' )
 		);
 	}
 
@@ -465,7 +520,7 @@
 				h( 'h2', {}, ctx.user.first ? 'Hi, ' + ctx.user.first : 'Your home values' ),
 				o.city ? h( 'p', { class: 'rm-lede' }, o.city.sentence ) : h( 'p', { class: 'rm-lede' }, 'Follow a city to see its latest numbers here.' ),
 				o.home ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, o.home.title + ' in ' + o.home.city ), o.home.range ? range( o.home.range, ctx ) : null, h( 'p', { class: 'rm-after' }, h( 'a', { href: '#homes' }, o.home.range ? 'See the sales behind it' : 'See its value range and the market around it' ) ) ) : null,
-				o.city && o.city.hasData ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, o.city.name ), tiles( o.city, ctx ), h( 'p', { class: 'rm-fine' }, 'Data as of ' + o.city.date + ( o.city.all.pace && o.city.mode !== 'active' ? '. Pace: ' + o.city.all.pace + ' sold' : '' ) + '.' ) ) : null,
+				o.city && o.city.hasData ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, o.city.name ), h( 'div', { class: 'rm-value' }, o.city.all.median ? cityBand( o.city, ctx ) : null, tiles( o.city, ctx ) ), h( 'p', { class: 'rm-after' }, h( 'a', { href: '#cities' }, 'See more ' + o.city.name + ' numbers' ) ) ) : null,
 				o.question ? question( o.question, ctx ) : null,
 				o.todo.length ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, 'Next for you' ), h( 'ul', { class: 'rm-list' }, o.todo.map( function ( t ) { return h( 'li', {}, h( 'a', { href: '#' + t.tab }, t.text ) ); } ) ) ) : null,
 				o.news.length ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, 'News for your cities' ), h( 'ul', { class: 'rm-list' }, o.news.map( function ( n ) { return h( 'li', {}, link( n ), h( 'span', { class: 'rm-fine' }, [ n.source, n.date ].filter( Boolean ).join( ', ' ) ) ); } ) ) ) : null,
@@ -482,9 +537,6 @@
 			var withData = d.cities.filter( function ( c ) { return c.hasData; } );
 
 			function card( c ) {
-				var active = c.mode === 'active';
-				function split( name, s ) { return s && s.count ? [ name, ctx.num( s.count ), s.median ? ctx.money( s.median ) : '–', s.ppsf ? ctx.money( s.ppsf ) : '–', s.days ? ctx.num( s.days ) : '–' ] : null; }
-				var rows = c.hasData ? [ split( 'Houses', c.house ), split( 'Condos and townhomes', c.condo ) ].filter( Boolean ) : [];
 				return h( 'article', { class: 'dos-acct-card' },
 					h( 'div', { class: 'rm-head' },
 						h( 'h3', {}, c.url ? h( 'a', { href: c.url }, c.name ) : c.name ),
@@ -492,13 +544,7 @@
 							ctx.api( api + 'cities', { method: 'POST', body: { id: c.id, tag: ev.target.value } } ).then( function () { ctx.say( 'Saved.' ); } ).catch( fail( ctx ) );
 						} } )
 					),
-					c.hasData ? [
-						tiles( c, ctx ),
-						h( 'p', { class: 'rm-fine' }, 'Data as of ' + c.date + ( c.all.pace && ! active ? '. Pace: ' + c.all.pace + ' sold' : '' ) + '.' ),
-						trend( c.history, active ? 'Median asking price' : 'Median sale price', ctx ),
-						speed( c.speed ),
-						rows.length ? h( 'details', { class: 'rm-more' }, h( 'summary', {}, 'Houses and condos' ), table( [ 'Type', active ? 'Listed' : 'Sold', 'Median', 'Per sq ft', active ? 'Days listed' : 'Days to close' ], rows ) ) : null
-					] : h( 'p', {}, c.gone ? 'This page was removed. You can stop following it.' : 'No market data right now. It will show here when it’s back.' ),
+					c.hasData ? city( c, ctx ) : h( 'p', {}, c.gone ? 'This page was removed. You can stop following it.' : 'No market data right now. It will show here when it’s back.' ),
 					h( 'button', { type: 'button', class: 'dos-acct-link', onclick: function () {
 						ctx.api( api + 'cities/' + c.id, { method: 'DELETE' } ).then( function ( n ) { ctx.say( 'Removed ' + c.name + '.' ); draw( n ); } ).catch( fail( ctx ) );
 					} }, 'Stop following ' + c.name )
@@ -511,8 +557,8 @@
 				return h( 'div', { class: 'dos-acct-card' }, table( [ '' ].concat( set.map( function ( c ) { return c.name; } ) ), [
 					row( 'Median price', function ( c ) { return ctx.money( c.all.median ) + ( c.mode === 'active' ? ' asking' : '' ); } ),
 					row( 'Per square foot', function ( c ) { return c.all.ppsf ? ctx.money( c.all.ppsf ) : '–'; } ),
-					row( 'Homes in 30 days', function ( c ) { return ctx.num( c.all.count ) + ( c.mode === 'active' ? ' for sale' : ' sold' ); } ),
-					row( 'Median days', function ( c ) { return c.all.days ? ctx.num( c.all.days ) + ( c.mode === 'active' ? ' listed' : ' to close' ) : '–'; } ),
+					row( 'Homes in 30 days', function ( c ) { return c.partial ? '–' : ctx.num( c.all.count ) + ( c.mode === 'active' ? ' for sale' : ' sold' ); } ),
+					row( 'Median days', function ( c ) { return c.all.days && ! c.partial ? ctx.num( c.all.days ) + ( c.mode === 'active' ? ' listed' : ' to close' ) : '–'; } ),
 					row( 'Demand', function ( c ) { return c.speed && c.speed.word ? c.speed.text.replace( 'Demand ', '' ) : '–'; } ),
 					row( 'Data as of', function ( c ) { return c.date; } )
 				] ), withData.length > 4 ? h( 'p', { class: 'rm-fine' }, 'Showing your first four cities.' ) : null );

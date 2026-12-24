@@ -111,11 +111,16 @@ final class Dashboard {
 		$card['mode'] = $s['mode'];
 		$card['date'] = Market::date( $s['date'], 'M j, Y' );
 		$card['prev'] = $s['prev'] ? Market::date( $s['prev']['date'] ) : '';
-		$card['all']  = $all + array( 'pace' => Market::pace( $all['perDay'] ) );
+		$card['all']  = $all;
 		$card['change'] = array();
 		foreach ( array( 'median', 'ppsf', 'count', 'days' ) as $field ) {
 			$card['change'][ $field ] = Market::change( $s, $field );
 		}
+		$card['partial'] = ! empty( $s['partial'] );
+		$card['capped']  = $card['partial'] || ! empty( $s['capped'] );
+		$card['zips']    = isset( $s['zips'] ) ? $s['zips'] : array();
+		$card['beds']    = isset( $s['beds'] ) ? $s['beds'] : array();
+		$card['advice']  = Value::ADVICE;
 		$card['house']   = $s['summary']['singleFamily'];
 		$card['condo']   = $s['summary']['condoTownhome'];
 		$card['history'] = array_slice( City_Data::history( $id ), -12 );

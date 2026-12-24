@@ -97,6 +97,9 @@
 .dos-acct .rm-part h4 { margin: 0 0 8px; }
 .rm-pace { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; margin-top: 14px; }
 .rm-pace .rm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.rm-pace .rm-speed { padding: 16px 18px; border: 1px solid var(--acct-border); border-radius: 10px; }
+.dos-acct .rm-pace .rm-speed h4 { margin-top: 0; font-size: 15px; }
+.rm-pace .rm-speed + .rm-tiles .rm-tile { justify-content: center; }
 .rm-pill--fast { background: var(--revnm-buyer-tint, #ecfdf5); color: color-mix(in srgb, var(--revnm-buyer, #059669) 75%, #000); }
 .rm-pill--balanced { background: var(--revnm-warn-tint, #fffbeb); color: var(--revnm-warn, #92400e); }
 .rm-pill--slow { background: var(--revnm-seller-tint, #fff7ed); color: var(--revnm-seller, #c2410c); }

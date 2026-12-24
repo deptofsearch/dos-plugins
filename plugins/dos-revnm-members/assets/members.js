@@ -219,21 +219,73 @@
 		return h( 'div', { class: 'rm-picker' }, h( 'label', { for: id }, text ), input, list, none );
 	}
 
+	function factLine( f, ctx ) {
+		return [ f.type === 'condo' ? 'a condo or townhome' : 'a house', ctx.num( f.sqft ) + ' sq ft', f.beds ? f.beds + ' bed' : '', f.baths ? f.baths + ' bath' : '', f.built ? 'built ' + f.built : '' ].filter( Boolean ).join( ', ' );
+	}
+
 	function field( label, input, hint ) {
 		input.id = 'rm-f-' + ( ++uid );
 		return h( 'div', { class: 'rm-field' }, h( 'label', { for: input.id }, label ), input, hint ? h( 'span', { class: 'rm-fine' }, hint ) : null );
 	}
 
-	function homeForm( home, data, ctx, done, cancel ) {
-		var f = home ? home.facts : {};
-		var page = home ? f.page_id : 0;
+	/* Type an address, pick it from Google's list, and the lookup fills in the rest. next( found ) opens the form. */
+	function addressForm( ctx, next, byHand, cancel ) {
+		var place = null, busy = false, asked = 0;
+		var note = h( 'p', { class: 'rm-fine', role: 'status' } );
+		var problem = h( 'p', { class: 'dos-acct__error', role: 'alert' } );
+		var address = h( 'input', { type: 'text', placeholder: 'Start typing your address', oninput: function () { place = null; asked++; note.textContent = problem.textContent = ''; unitRow.hidden = true; } } );
+		var unit = h( 'input', { type: 'text', maxlength: '12', autocomplete: 'off' } );
+		var unitRow = h( 'div', { class: 'rm-unit' }, field( 'Unit or apartment number', unit ), h( 'button', { type: 'submit', class: 'dos-acct-btn' }, 'Look it up' ) );
+		unitRow.hidden = true;
+		function look() {
+			if ( busy ) { return; }
+			if ( ! place ) { problem.textContent = 'Pick your address from the list.'; address.focus(); return; }
+			var mine = ++asked;
+			var body = Object.assign( {}, place, { unit: unitRow.hidden ? place.unit : unit.value } );
+			busy = true;
+			problem.textContent = '';
+			note.textContent = 'Looking up this home…';
+			ctx.api( api + 'homes/lookup', { method: 'POST', body: body } ).then( function ( r ) {
+				busy = false;
+				if ( mine !== asked ) { return; }
+				note.textContent = '';
+				if ( r.found ) { next( r ); return; }
+				var again = ! unitRow.hidden;
+				unitRow.hidden = false;
+				problem.textContent = r.reason === 'unit' && ! again ? 'This address has more than one home. Which unit is it?' : 'We couldn’t find that home’s records. Check the unit number if it has one, or enter the details by hand.';
+				byHandWith = { page: r.page, city: r.city, zip: r.zip };
+				unit.focus();
+			} ).catch( function ( e ) { busy = false; if ( mine === asked ) { note.textContent = ''; problem.textContent = e.message; } } );
+		}
+		var byHandWith = null;
+		var form = h( 'form', { class: 'dos-acct-card rm-form', onsubmit: function ( ev ) { ev.preventDefault(); look(); } },
+			h( 'h3', {}, 'Add a home' ),
+			field( 'Address', address, 'Pick it from the list and we’ll fill in the size, bedrooms and year.' ),
+			unitRow, note, problem,
+			h( 'div', { class: 'dos-acct__row' },
+				h( 'button', { type: 'button', class: 'dos-acct-link', onclick: function () { byHand( byHandWith ); } }, 'Enter the details by hand' ),
+				cancel ? h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: cancel }, 'Cancel' ) : null
+			)
+		);
+		// Null without a Google key. If Google fails later, the box is a plain field and "by hand" is the way on.
+		return window.dosCitySearch && window.dosCitySearch.attach( address, function ( d ) { place = d; busy = false; unit.value = ''; unitRow.hidden = true; look(); } ) ? form : null;
+	}
+
+	/* found: a finished lookup. start: the city and ZIP of an address the lookup didn't know. */
+	function homeForm( home, data, ctx, done, cancel, found, start ) {
+		var f = home ? home.facts : ( found ? found.facts : ( start ? { zip: start.zip } : {} ) );
+		var known = found ? found.address : f.address;
+		var page = home ? f.page_id : ( found ? found.page : ( start ? start.page : 0 ) );
 		var problem = h( 'p', { class: 'dos-acct__error', role: 'alert' } );
 		function number( key, extra ) { return h( 'input', Object.assign( { name: key, type: 'text', inputmode: 'decimal', value: f[ key ] ? ( extra && extra.plain ? f[ key ] : Number( f[ key ] ).toLocaleString( 'en-US' ) ) : '' }, extra && extra.attrs ) ); }
 		var plain = { plain: true, attrs: { inputmode: 'numeric', maxlength: '5' } };
 		var tag = select( data.tags, home ? f.tag : ( data.homes.some( function ( x ) { return x.facts.tag === 'home'; } ) ? 'watching' : 'home' ), { name: 'tag' } );
 		var picker, city;
-		if ( data.cities.length ) {
+		if ( known ) {
+			city = null;
+		} else if ( data.cities.length || start ) {
 			var options = {};
+			if ( start ) { options[ start.page ] = start.city; }
 			data.cities.forEach( function ( c ) { options[ c.id ] = c.name; } );
 			options.other = 'Another city';
 			city = select( options, page || data.cities[ 0 ].id, { onchange: function () {
@@ -243,7 +295,7 @@
 			page = page || data.cities[ 0 ].id;
 		}
 		picker = cityPicker( ctx, function ( c ) { page = c ? c.id : 0; }, 'City' );
-		picker.hidden = !! city;
+		picker.hidden = !! city || !! known;
 		var money = h( 'div', { class: 'rm-fields' },
 			field( 'Year you bought it', number( 'bought_year', plain ) ),
 			field( 'Price you paid', number( 'bought_price' ) ),
@@ -254,31 +306,36 @@
 		function owned() { more.hidden = tag.value === 'watching'; }
 		tag.addEventListener( 'change', owned );
 		owned();
+		var inputs = h( 'div', { class: 'rm-fields' },
+			field( 'Home type', select( { house: 'Single-family house', condo: 'Condo or townhome' }, f.type || 'house', { name: 'type' } ) ),
+			field( 'Living area, sq ft', number( 'sqft' ) ),
+			field( 'Bedrooms', number( 'beds' ) ),
+			field( 'Bathrooms', number( 'baths' ) ),
+			field( 'Year built', number( 'built', plain ) ),
+			field( 'ZIP code', number( 'zip', plain ), 'Makes the numbers more local' )
+		);
+		// After a lookup the facts are folded away: most members only pick what the home is to them.
+		var facts = found && f.sqft ? h( 'details', { class: 'rm-more rm-facts' }, h( 'summary', {}, 'Something’s not right? Change the details' ), inputs ) : inputs;
 		return h( 'form', { class: 'dos-acct-card rm-form', onsubmit: function ( ev ) {
 			ev.preventDefault();
 			problem.textContent = '';
 			if ( ! page ) { problem.textContent = 'Pick a city from the list.'; return; }
-			var body = { id: home ? home.id : 0, page_id: page };
+			var body = { id: home ? home.id : 0, page_id: page, lookup: found ? found.token : '' };
 			ev.target.querySelectorAll( '[name]' ).forEach( function ( i ) { body[ i.name ] = i.value; } );
 			var button = ev.target.querySelector( '[type=submit]' );
 			button.disabled = true;
-			ctx.api( api + 'homes', { method: 'POST', body: body } ).then( function ( d ) { ctx.say( 'Saved.' ); done( d ); } ).catch( function ( e ) { problem.textContent = e.message; button.disabled = false; } );
+			ctx.api( api + 'homes', { method: 'POST', body: body } ).then( function ( d ) { ctx.say( 'Saved.' ); done( d ); } ).catch( function ( e ) { problem.textContent = e.message; button.disabled = false; if ( facts.tagName === 'DETAILS' ) { facts.open = true; } } );
 		} },
-			h( 'h3', {}, home ? 'Change ' + home.title : 'Add a home' ),
+			h( 'h3', {}, home ? 'Change ' + home.title : ( known || 'Add a home' ) ),
+			found ? h( 'p', {}, found.city + '. ' + ( f.sqft ? 'We found ' + factLine( f, ctx ) + '.' : 'We found this home, but not its size. Please add it below.' ) ) : null,
+			found && found.note ? h( 'p', { class: 'rm-fine' }, found.note ) : null,
 			h( 'div', { class: 'rm-fields' },
 				field( 'What is it to you?', tag ),
 				field( 'Name (optional)', h( 'input', { name: 'label', type: 'text', maxlength: '60', value: f.label || '', placeholder: 'Oak Street house' } ) ),
 				city ? field( 'City', city ) : null
 			),
 			picker,
-			h( 'div', { class: 'rm-fields' },
-				field( 'Home type', select( { house: 'Single-family house', condo: 'Condo or townhome' }, f.type || 'house', { name: 'type' } ) ),
-				field( 'Living area, sq ft', number( 'sqft', { attrs: { required: 'required' } } ) ),
-				field( 'Bedrooms', number( 'beds' ) ),
-				field( 'Bathrooms', number( 'baths' ) ),
-				field( 'Year built', number( 'built', plain ) ),
-				field( 'ZIP code', number( 'zip', plain ), 'Makes the numbers more local' )
-			),
+			facts,
 			more, problem,
 			h( 'div', { class: 'dos-acct__row' }, h( 'button', { type: 'submit', class: 'dos-acct-btn' }, 'Save home' ), cancel ? h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: cancel }, 'Cancel' ) : null )
 		);
@@ -379,9 +436,18 @@
 
 	window.DosAccounts.tab( 'homes', { render: function ( el, ctx ) {
 		return ctx.api( api + 'homes' ).then( function draw( d ) {
-			function edit( home ) {
-				fill( el, h( 'h2', {}, 'My homes' ), homeForm( home, d, ctx, draw, d.homes.length ? function () { draw( d ); } : null ) );
-				el.querySelector( 'select, input' ).focus();
+			var intro = d.homes.length ? null : h( 'p', {}, 'Add your home and we’ll work out a value range from recent sales near it.' );
+			var back = d.homes.length ? function () { draw( d ); } : null;
+			function show( form, focus ) {
+				fill( el, h( 'h2', {}, 'My homes' ), intro, form );
+				if ( focus ) { form.querySelector( 'select, input' ).focus(); }
+			}
+			function edit( home, found, start ) {
+				show( homeForm( home, d, ctx, draw, back || ( found || start ? function () { draw( d ); } : null ), found, start ), true );
+			}
+			function add( focus ) {
+				var form = d.lookup ? addressForm( ctx, function ( r ) { edit( null, r ); }, function ( s ) { edit( null, null, s ); }, back ) : null;
+				show( form || homeForm( null, d, ctx, draw, back ), focus );
 			}
 			function card( home ) {
 				var f = home.facts;
@@ -392,18 +458,18 @@
 				}, onblur: function () { remove.textContent = 'Remove'; } }, 'Remove' );
 				return h( 'article', { class: 'dos-acct-card' },
 					h( 'h3', {}, home.title ),
-					h( 'p', { class: 'rm-fine' }, ( home.title === d.tags[ f.tag ] ? '' : d.tags[ f.tag ] + '. ' ) + home.city + '. ' + facts + '.' ),
+					h( 'p', { class: 'rm-fine' }, ( home.title === d.tags[ f.tag ] ? '' : d.tags[ f.tag ] + '. ' ) + ( f.address && f.address !== home.title ? f.address + ', ' : '' ) + home.city + '. ' + facts + '.' ),
 					range( home.range, ctx ), equity( home.equity, f, ctx ),
 					home.owned ? report( home, ctx ) : null,
 					h( 'div', { class: 'dos-acct__row rm-actions' }, h( 'button', { type: 'button', class: 'dos-acct-link', onclick: function () { edit( home ); } }, 'Change details' ), remove )
 				);
 			}
 			if ( ! d.homes.length ) {
-				fill( el, h( 'h2', {}, 'My homes' ), h( 'p', {}, 'Add your home’s size and we’ll work out a value range from recent sales near it.' ), homeForm( null, d, ctx, draw, null ) );
+				add( false );
 				return;
 			}
 			fill( el,
-				h( 'div', { class: 'rm-head' }, h( 'h2', {}, 'My homes' ), d.homes.length < d.max ? h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: function () { edit( null ); } }, 'Add a home' ) : null ),
+				h( 'div', { class: 'rm-head' }, h( 'h2', {}, 'My homes' ), d.homes.length < d.max ? h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: function () { add( true ); } }, 'Add a home' ) : null ),
 				d.homes.map( card )
 			);
 		} );

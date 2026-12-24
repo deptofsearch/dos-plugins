@@ -73,6 +73,7 @@ final class Dashboard {
 		$add( 'cities/(?P<id>\d+)', 'DELETE', 'unfollow' );
 		$add( 'homes', 'GET', 'homes' );
 		$add( 'homes', 'POST', 'save_home' );
+		$add( 'homes/lookup', 'POST', 'look_up' );
 		$add( 'homes/(?P<id>\d+)', 'DELETE', 'remove_home' );
 		$add( 'homes/(?P<id>\d+)/report', 'GET', 'report' );
 		$add( 'answers', 'GET', 'answers' );
@@ -194,7 +195,7 @@ final class Dashboard {
 			$todo[] = array( 'text' => 'Follow your first city', 'tab' => 'cities' );
 		}
 		if ( ! $homes ) {
-			$todo[] = array( 'text' => 'Add your home to see its value range', 'tab' => 'homes' );
+			$todo[] = array( 'text' => 'Add your home’s address to see its value range', 'tab' => 'homes' );
 		}
 		foreach ( array_keys( $cities ) as $id ) {
 			$s = City_Data::snapshot( $id );
@@ -262,7 +263,13 @@ final class Dashboard {
 			'cities' => $cities,
 			'tags'   => Homes::TAGS,
 			'max'    => Homes::MAX_HOMES,
+			'lookup' => Lookup::ready(),
 		);
+	}
+
+	/** The home at a picked address, for the member to confirm. Nothing is saved to the account yet. */
+	private static function look_up( $user, $req ) {
+		return Lookup::find( $user->ID, (array) $req->get_json_params() );
 	}
 
 	private static function save_home( $user, $req ) {

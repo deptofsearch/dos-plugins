@@ -186,6 +186,12 @@ final class Questions {
 		}
 	}
 
+	/** The stage the admin screen shows for a member. */
+	public static function stage_of( $user_id ) {
+		$opens = count( array_filter( explode( ',', (string) get_user_meta( $user_id, self::OPENS, true ) ) ) );
+		return self::stage( self::state( $user_id ), array_column( Homes::homes( $user_id ), 'tag' ), array_values( Homes::cities( $user_id ) ), $opens );
+	}
+
 	/** Watching, Buyer, Owner, Possible seller or Likely seller. */
 	public static function stage( array $state, array $home_tags, array $city_tags, $report_days ) {
 		$plans = self::answer_of( $state, 'plans' );

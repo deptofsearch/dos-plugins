@@ -5,6 +5,26 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.2.0
+
+Members add a home by typing its address.
+
+- **Address first.** The form asks for the address with Google's suggestions (DoS City Search's key
+  and script). One property lookup then fills in the size, beds, baths and year, so most members only
+  say what the home is to them. "Enter the details by hand" stays for homes the records don't have.
+- **The lookup has to match.** The feed answers a wrong address with its nearest guess, so the house
+  number, ZIP and unit are compared before anything is shown. A building with units asks which one.
+- **No shared secret.** The site sends n8n a random one-time ID, and n8n reads the address back with
+  its WordPress login. A made-up ID finds nothing and costs no lookup.
+- **What is kept:** the address as the property records write it, its property ID and Google's place
+  ID. Not Google's address text, which its terms don't allow keeping. The feed's own value estimate
+  is never read.
+- **Limits:** 5 lookups a day and 20 in 30 days per member, 100 a day for the site, and none for 6
+  hours when the shared data plan runs low. A repeat within 30 days uses the stored answer.
+- **Off until connected.** Without the Google key or the n8n workflow, the old form shows.
+- **"Download my data" is complete.** It left out the days "If you listed today" was opened and the
+  label the admin screen gives a member.
+
 ## 0.1.0
 
 First version: the member dashboard for Real Estate Values Near Me, on DoS

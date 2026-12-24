@@ -9,7 +9,7 @@ namespace {
 	define( 'DAY_IN_SECONDS', 86400 );
 	function wp_strip_all_tags( $s ) { return strip_tags( $s ); }
 	$inc = dirname( __DIR__ ) . '/plugins/dos-revnm-members/includes/';
-	foreach ( array( 'market', 'city-data', 'questions', 'admin' ) as $f ) {
+	foreach ( array( 'market', 'city-data', 'questions', 'lookup', 'admin' ) as $f ) {
 		require $inc . "class-$f.php";
 	}
 }
@@ -112,6 +112,30 @@ namespace REVNM_Members {
 	$is( 'likely seller', Questions::stage( array( 'plans' => array( 'a' => 'soon' ) ), array( 'home' ), array(), 0 ), 'Likely seller' );
 	$is( 'staying put is not a seller, however often they look', Questions::stage( array( 'plans' => array( 'a' => 'stay' ) ), array( 'home' ), array(), 9 ), 'Owner' );
 	$is( 'formula cells are quoted', array( Admin::cell( '=1+1' ), Admin::cell( '-3' ), Admin::cell( 'Oak' ) ), array( "'=1+1", "'-3", 'Oak' ) );
+
+	// Adding a home by address: the record that comes back has to be the home that was asked for.
+	$ask = static function ( $over = array() ) {
+		return $over + array( 'street' => '120 Example St', 'unit' => '', 'zip' => '99336' );
+	};
+	$rec = static function ( $over = array() ) {
+		return $over + array( 'found' => true, 'street' => '120 Example St', 'zip' => '99336', 'homeType' => 'SINGLE_FAMILY', 'sqft' => 1850, 'beds' => 3, 'baths' => 2.5, 'built' => 1998 );
+	};
+	$is( 'units are compared without their words', array( Lookup::unit_key( 'Apt. 4-B' ), Lookup::unit_key( '#4b' ), Lookup::unit_key( 'Unit 4 B' ), Lookup::unit_key( '' ) ), array( '4B', '4B', '4B', '' ) );
+	$is( 'unit read from the street', array( Lookup::unit_in( '120 Example St UNIT 15' ), Lookup::unit_in( '120 Example St # 4B' ), Lookup::unit_in( '120 Example St APT A' ), Lookup::unit_in( '120 Lotus Ave' ) ), array( '15', '4B', 'A', '' ) );
+	$is( 'same home', Lookup::mismatch( $ask(), $rec() ), '' );
+	$is( 'same unit', Lookup::mismatch( $ask( array( 'unit' => '15' ) ), $rec( array( 'street' => '120 Example St APT 15' ) ) ), '' );
+	$is( 'other unit', Lookup::mismatch( $ask( array( 'unit' => '15' ) ), $rec( array( 'street' => '120 Example St APT 16' ) ) ), 'unit' );
+	$is( 'unit left out', Lookup::mismatch( $ask(), $rec( array( 'street' => '120 Example St APT 16' ) ) ), 'unit' );
+	$is( 'whole building', Lookup::mismatch( $ask(), $rec( array( 'homeType' => 'APARTMENT' ) ) ), 'unit' );
+	$is( 'other ZIP', Lookup::mismatch( $ask(), $rec( array( 'zip' => '99337' ) ) ), 'none' );
+	$is( 'other house number', Lookup::mismatch( $ask(), $rec( array( 'street' => '122 Example St' ) ) ), 'none' );
+	$is( 'no record', Lookup::mismatch( $ask(), array( 'found' => false ) ), 'none' );
+	$is( 'facts', Lookup::facts( $rec() ), array( 'type' => 'house', 'sqft' => 1850, 'beds' => 3, 'baths' => 2.5, 'built' => 1998, 'zip' => '99336' ) );
+	$is( 'odd facts are left empty', Lookup::facts( $rec( array( 'homeType' => 'TOWNHOUSE', 'sqft' => 12, 'beds' => null, 'baths' => 90, 'built' => 0 ) ) ), array( 'type' => 'condo', 'sqft' => 0, 'beds' => 0, 'baths' => 0.0, 'built' => 0, 'zip' => '99336' ) );
+	$is( 'manufactured gets a note', '' !== Lookup::note( $rec( array( 'homeType' => 'MANUFACTURED' ) ) ), true );
+	$is( '5 lookups a day', array( Lookup::over( array_fill( 0, 4, 1000000 ), 1000100 ), '' !== Lookup::over( array_fill( 0, 5, 1000000 ), 1000100 ), Lookup::over( array_fill( 0, 5, 1000000 ), 1000001 + 86400 ) ), array( '', true, '' ) );
+	$is( '20 lookups in 30 days', '' !== Lookup::over( array_fill( 0, 20, 1000000 ), 1000001 + 86400 ), true );
+	$is( 'the feed\'s estimate is never read', 0, preg_match( '/zestimate/i', file_get_contents( dirname( __DIR__ ) . '/plugins/dos-revnm-members/includes/class-lookup.php' ) ) );
 
 	echo "$pass passed, $fail failed\n";
 	exit( $fail > 0 ? 1 : 0 );

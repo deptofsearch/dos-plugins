@@ -47,7 +47,7 @@ final class Homes {
 		}
 	}
 
-	/** zpid and place_id stay empty until address lookup ships; the columns save a migration then. */
+	/** zpid and place_id are set on homes added by address, and empty on homes typed in by hand. */
 	public static function install() {
 		global $wpdb;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -126,6 +126,7 @@ final class Homes {
 				'page_id' => (int) $r->page_id,
 				'label'   => $r->label,
 				'tag'     => $r->tag,
+				'zpid'    => $r->zpid,
 			)
 		);
 	}
@@ -144,6 +145,11 @@ final class Homes {
 			}
 		}
 		return null;
+	}
+
+	/** Whether the member already tracks this property. */
+	public static function has( $user_id, $zpid ) {
+		return '' !== $zpid && in_array( $zpid, array_column( self::homes( $user_id ), 'zpid' ), true );
 	}
 
 	/** Facts about a home. @return array|\WP_Error */
@@ -186,7 +192,9 @@ final class Homes {
 	}
 
 	/**
-	 * Add a home ($id 0) or change one.
+	 * Add a home ($id 0) or change one. A home added by address sends the lookup's token; the
+	 * address and property ID then come from the stored lookup, never from the browser, and they
+	 * and the city stay as they are when the home is changed.
 	 *
 	 * @return int|\WP_Error Home ID.
 	 */
@@ -198,6 +206,18 @@ final class Homes {
 		$tag   = isset( $in['tag'] ) && is_string( $in['tag'] ) && isset( self::TAGS[ $in['tag'] ] ) ? $in['tag'] : 'watching';
 		$label = isset( $in['label'] ) && is_scalar( $in['label'] ) ? trim( mb_substr( sanitize_text_field( (string) $in['label'] ), 0, 60 ) ) : '';
 		$page  = isset( $in['page_id'] ) ? (int) $in['page_id'] : 0;
+		$found = ! $id && ! empty( $in['lookup'] ) ? Lookup::record( $in['lookup'] ) : null;
+		if ( ! $id && ! empty( $in['lookup'] ) && ! $found ) {
+			return self::error( 'revnm_lookup', 'That lookup has expired. Please pick the address again.', 409 );
+		}
+		$was = $id ? self::home( $user_id, $id ) : null;
+		if ( $found ) {
+			$page             = $found['page'];
+			$facts['address'] = $found['address'];
+		} elseif ( $was && ! empty( $was['address'] ) ) {
+			$page             = $was['page_id'];
+			$facts['address'] = $was['address'];
+		}
 		// Tracking a home follows its city. Outside the lock below, which following takes itself.
 		$ok = self::follow( $user_id, $page );
 		if ( is_wp_error( $ok ) ) {
@@ -205,7 +225,7 @@ final class Homes {
 		}
 		return \DOS_Accounts\Store::locked(
 			$user_id,
-			static function () use ( $user_id, $id, $facts, $tag, $label, $page ) {
+			static function () use ( $user_id, $id, $facts, $tag, $label, $page, $found ) {
 				global $wpdb;
 				$others = array_filter(
 					self::homes( $user_id ),
@@ -215,6 +235,9 @@ final class Homes {
 				);
 				if ( $id && ! self::home( $user_id, $id ) ) {
 					return self::error( 'revnm_home', 'That home is not in your account any more.', 404 );
+				}
+				if ( $found && self::has( $user_id, $found['zpid'] ) ) {
+					return self::error( 'revnm_have', 'You already track ' . $found['address'] . '.', 409 );
 				}
 				if ( ! $id && count( $others ) >= self::MAX_HOMES ) {
 					return self::error( 'revnm_limit', sprintf( 'You can track up to %d homes. Remove one to add another.', self::MAX_HOMES ), 409 );
@@ -233,6 +256,10 @@ final class Homes {
 					'facts'   => wp_json_encode( $facts ),
 					'updated' => $now,
 				);
+				if ( $found ) {
+					$data['zpid']     = $found['zpid'];
+					$data['place_id'] = $found['place_id'];
+				}
 				// phpcs:disable WordPress.DB.DirectDatabaseQuery
 				if ( $id ) {
 					$done = $wpdb->update( self::table(), $data, array( 'id' => (int) $id, 'user_id' => (int) $user_id ) );
@@ -259,7 +286,10 @@ final class Homes {
 	}
 
 	public static function title( $home ) {
-		return '' !== $home['label'] ? $home['label'] : self::TAGS[ $home['tag'] ];
+		if ( '' !== $home['label'] ) {
+			return $home['label'];
+		}
+		return ! empty( $home['address'] ) ? $home['address'] : self::TAGS[ $home['tag'] ];
 	}
 
 	/* ---------- Privacy ---------- */
@@ -293,6 +323,20 @@ final class Homes {
 		if ( $answers ) {
 			$groups['Your answers'] = $answers;
 		}
+		$activity = array(
+			'Shown to us as' => Questions::stage_of( $user_id ),
+		);
+		$opens    = (string) get_user_meta( $user_id, Questions::OPENS, true );
+		if ( '' !== $opens ) {
+			$activity['Days you opened "If you listed today"'] = $opens;
+		}
+		$looked = array_filter( array_map( 'intval', (array) get_user_meta( $user_id, Lookup::LOG, true ) ) );
+		if ( $looked ) {
+			$activity['Address lookups'] = implode( ', ', array_map( static function ( $t ) {
+				return gmdate( 'Y-m-d H:i', $t );
+			}, $looked ) );
+		}
+		$groups['Activity'] = $activity;
 		return $groups;
 	}
 }

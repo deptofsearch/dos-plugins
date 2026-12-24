@@ -53,6 +53,10 @@
 .rm-money legend { padding: 0 6px; font-size: 14px; font-weight: 600; }
 .rm-money .rm-fields { margin-bottom: 0; }
 .rm-form .dos-acct__error { margin-bottom: 12px; }
+.rm-unit { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin: 14px 0; }
+.rm-unit[hidden] { display: none; }
+.rm-facts .rm-fields { margin-top: 12px; }
+.rm-facts { margin-bottom: 14px; }
 .dos-acct .rm-actions { margin-top: 16px; gap: 20px; }
 .rm-picker { position: relative; flex: 1 1 240px; margin-bottom: 14px; }
 .rm-follow { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }

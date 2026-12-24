@@ -29,6 +29,14 @@ others' pages, up to 50 cities a call:
 Each part is optional. The answer says how many were saved and what was wrong
 with the rest.
 
+## Adding a home by address
+
+Needs DoS City Search with a Google browser key, and the n8n workflow
+`REVNM v2 - Home Lookup`. Publish the workflow, then run its "Connect Site By
+Hand" trigger once: it posts its webhook address to `revnm/v1/home-lookup`.
+**Tools → REVNM Members** says whether it is on. Post an empty `url` to turn it
+off; members then type the details in.
+
 The numbers are in `includes/class-market.php` and tested in
 `tests/test-revnm-members-market.php`.
 

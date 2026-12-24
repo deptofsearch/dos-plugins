@@ -94,12 +94,11 @@ final class Admin {
 					$answers[] = $q['text'] . ' ' . $q['options'][ $a ];
 				}
 			}
-			$opens = count( array_filter( explode( ',', (string) get_user_meta( $user->ID, Questions::OPENS, true ) ) ) );
 			$visit = (int) get_user_meta( $user->ID, \DOS_Accounts\Members::LAST_VISIT, true );
 			$out[] = array(
 				'email'   => $user->user_email,
 				'first'   => $user->first_name,
-				'stage'   => Questions::stage( $state, array_column( $homes, 'tag' ), array_values( $cities ), $opens ),
+				'stage'   => Questions::stage_of( $user->ID ),
 				'joined'  => substr( $user->user_registered, 0, 10 ),
 				'visit'   => $visit ? gmdate( 'Y-m-d', $visit ) : '',
 				'cities'  => implode( '; ', $names ),
@@ -173,6 +172,7 @@ final class Admin {
 		wp_nonce_field( 'revnm_members_save' );
 		echo '<p><label><input type="checkbox" name="track_box" value="1"' . checked( self::setting( 'track_box' ), true, false ) . '> Show the "Track home values" box on every city page</label></p>';
 		echo '<p><label><input type="checkbox" name="monthly" value="1"' . checked( self::setting( 'monthly' ), true, false ) . '> Send the monthly email, starting on the ' . (int) Monthly::DAY . 'th of each month</label></p>';
+		echo '<p>Adding a home by its address is <strong>' . ( Lookup::ready() ? 'on' : 'off' ) . '</strong>. It needs the Google browser key in DoS City Search and the n8n workflow "REVNM v2 - Home Lookup".</p>';
 		echo '<p><button class="button button-primary">Save</button></p></form>';
 
 		$all    = self::members( 500 );

@@ -75,7 +75,8 @@ final class Dashboard {
 		$add( 'homes', 'POST', 'save_home' );
 		$add( 'homes/lookup', 'POST', 'look_up' );
 		$add( 'homes/(?P<id>\d+)', 'DELETE', 'remove_home' );
-		$add( 'homes/(?P<id>\d+)/report', 'GET', 'report' );
+		$add( 'homes/(?P<id>\d+)/value', 'POST', 'value' );
+		$add( 'homes/(?P<id>\d+)/opened', 'POST', 'opened' );
 		$add( 'answers', 'GET', 'answers' );
 		$add( 'answers', 'POST', 'answer' );
 	}
@@ -118,7 +119,7 @@ final class Dashboard {
 		$card['house']   = $s['summary']['singleFamily'];
 		$card['condo']   = $s['summary']['condoTownhome'];
 		$card['history'] = array_slice( City_Data::history( $id ), -12 );
-		$card['speed']   = Market::speed( null, $s, City_Data::rows( $id ), $city['city'], gmdate( 'Y-m-d' ) );
+		$card['speed']   = Market::speed( $s, City_Data::rows( $id ), $city['city'], gmdate( 'Y-m-d' ) );
 		return $card;
 	}
 
@@ -130,21 +131,19 @@ final class Dashboard {
 		return $out;
 	}
 
-	/** A home as the member sees it: facts and value range. */
+	/** A home as the member sees it: facts, value range and the market around it. */
 	public static function home_card( array $home ) {
-		$city  = City_Data::city( $home['page_id'] );
-		$name  = $city ? $city['city'] : 'your city';
-		$range = Market::value_range( $home, City_Data::snapshot( $home['page_id'] ), City_Data::rows( $home['page_id'] ), $name );
-		if ( $range ) {
-			$range['date'] = Market::date( $range['date'], 'M j, Y' );
-		}
+		$city = City_Data::city( $home['page_id'] );
 		return array(
 			'id'    => $home['id'],
 			'title' => Homes::title( $home ),
 			'city'  => $city ? $city['name'] : '',
 			'owned' => Homes::owned( $home ),
-			'facts' => $home,
-			'range' => $range,
+			'facts' => array_diff_key( $home, array( 'analysis' => 1, 'analyzed' => 1 ) ),
+			'range' => Value::brief( $home ),
+			'value' => Value::card( $home, $city ),
+			'place' => $home['analysis'] ? Value::placing( $home['analysis'] ) : '',
+			'due'   => Value::due( $home ),
 		);
 	}
 
@@ -281,33 +280,23 @@ final class Dashboard {
 		return self::homes( $user );
 	}
 
-	/** "If you listed today" for one home. */
-	private static function report( $user, $req ) {
+	/** Works out one home's value when it has none or an old one, and answers with its card. */
+	private static function value( $user, $req ) {
 		$home = Homes::home( $user->ID, (int) $req['id'] );
 		if ( ! $home ) {
 			return new \WP_Error( 'revnm_home', 'That home is not in your account any more.', array( 'status' => 404 ) );
 		}
-		$city = City_Data::city( $home['page_id'] );
-		$name = $city ? $city['city'] : 'your city';
-		$s    = City_Data::snapshot( $home['page_id'] );
-		$rows = City_Data::rows( $home['page_id'] );
-		if ( Homes::owned( $home ) ) {
+		$ok = Value::refresh( $home );
+		return is_wp_error( $ok ) ? $ok : self::home_card( Homes::home( $user->ID, $home['id'] ) );
+	}
+
+	/** The member opened "If you listed today" for a home of theirs. */
+	private static function opened( $user, $req ) {
+		$home = Homes::home( $user->ID, (int) $req['id'] );
+		if ( $home && Homes::owned( $home ) ) {
 			Questions::opened_report( $user->ID );
 		}
-		$sales = Market::similar_sales( $home, $rows, $name );
-		foreach ( $sales as $i => $sale ) {
-			$sales[ $i ]['date'] = Market::date( $sale['date'] );
-		}
-		return array(
-			'range'  => Market::value_range( $home, $s, $rows, $name ),
-			'listed' => Market::if_listed( $home, $s, $rows, $name ),
-			'speed'  => Market::speed( $home, $s, $rows, $name, gmdate( 'Y-m-d' ) ),
-			'sales'  => $sales,
-			'active' => $s && 'active' === $s['mode'],
-			'days'   => $s ? $s['summary']['All']['days'] : 0,
-			'date'   => $s ? Market::date( $s['date'], 'M j, Y' ) : '',
-			'state'  => $city ? City_Data::STATES[ $city['state'] ] : '',
-		);
+		return array( 'ok' => true );
 	}
 
 	private static function answers( $user ) {

@@ -1,7 +1,7 @@
 <?php
 /**
- * DoS REVNM Members: the numbers and rules that need no database. Value range, market speed,
- * "If you listed today", city names, stored-data cleaning, questions, stages, CSV cells.
+ * DoS REVNM Members: the numbers and rules that need no database. Home value, market speed,
+ * city names, stored-data cleaning, questions, stages, CSV cells.
  */
 
 namespace {
@@ -9,7 +9,7 @@ namespace {
 	define( 'DAY_IN_SECONDS', 86400 );
 	function wp_strip_all_tags( $s ) { return strip_tags( $s ); }
 	$inc = dirname( __DIR__ ) . '/plugins/dos-revnm-members/includes/';
-	foreach ( array( 'market', 'city-data', 'questions', 'lookup', 'link', 'admin' ) as $f ) {
+	foreach ( array( 'market', 'city-data', 'value', 'questions', 'lookup', 'link', 'admin' ) as $f ) {
 		require $inc . "class-$f.php";
 	}
 }
@@ -43,45 +43,62 @@ namespace REVNM_Members {
 	$row  = static function ( $ago, $zip = '99336', $sqft = 2000, $price = 400000, $days = 40, $type = 's' ) {
 		return array( $zip, $type, $sqft, 3, gmdate( 'Y-m-d', strtotime( '2026-12-20 12:00 UTC' ) - $ago * 86400 ), $days, $price, $price );
 	};
-	$home = array( 'type' => 'house', 'sqft' => 2000, 'zip' => '99336', 'beds' => 3 );
 
-	// Value range: ZIP with 5 sales, then city and type, then the whole city.
-	$r = Market::value_range( $home, $snap, array_fill( 0, 5, $row( 10 ) ), 'Kennewick' );
-	$is( 'ZIP range', array( $r['low'], $r['high'], $r['ppsf'] ), array( 360000, 440000, 200 ) );
-	$r = Market::value_range( $home, $snap, array_fill( 0, 4, $row( 10 ) ), 'Kennewick' );
-	$is( '4 ZIP sales fall back to the city', array( $r['low'], $r['high'], $r['ppsf'] ), array( 414000, 506000, 230 ) );
-	$r = Market::value_range( array( 'type' => 'condo' ) + $home, $snap, array(), 'Kennewick' );
-	$is( '3 condos fall back to all homes', $r['ppsf'], 228 );
-	$is( 'and says so', false !== strpos( $r['basis'], 'too few of yours' ), true );
-	$is( 'no size, no range', Market::value_range( array( 'type' => 'house' ), $snap, array(), 'K' ), null );
-	$is( 'no data, no range', Market::value_range( $home, null, array(), 'K' ), null );
+	// Home value: the range from adjusted sales, and what is kept of an answer.
+	$is( 'even weights', Value::quantile( array( array( 300, 1 ), array( 100, 1 ), array( 200, 1 ) ), 0.5 ), 200.0 );
+	$is( 'a heavy sale pulls the middle', Value::quantile( array( array( 100, 1 ), array( 200, 8 ), array( 300, 1 ) ), 0.15 ) > 100, true );
+	$is( 'past the ends', array( Value::quantile( array( array( 100, 1 ) ), 0.15 ), Value::quantile( array( array( 100, 1 ), array( 200, 1 ) ), 0.99 ) ), array( 100, 200 ) );
+	$is( 'close sales still get 10% each way', Value::range( 500000, array( array( 498000, 1 ), array( 500000, 1 ), array( 502000, 1 ) ) ), array( 'low' => 450000, 'high' => 550000 ) );
+	$is( 'far ones no more than 20%', Value::range( 500000, array( array( 200000, 1 ), array( 500000, 1 ), array( 900000, 1 ) ) ), array( 'low' => 400000, 'high' => 600000 ) );
+	$is( 'no usable weights', Value::range( 1500000, array( array( 1500000, 0 ) ) ), array( 'low' => 1350000, 'high' => 1650000 ) );
+	$sale = static function ( $adjusted ) {
+		return array( 'zpid' => '9', 'street' => '9 Secret St', 'city' => 'Kennewick', 'dist' => 0.4, 'soldDate' => '2026-10-02', 'price' => 400000, 'beds' => 3, 'baths' => 2, 'sqft' => 2000, 'yearBuilt' => 1990, 'adjusted' => $adjusted, 'weight' => 0.1 );
+	};
+	$got  = array(
+		'found' => true, 'zip' => '99336', 'street' => '120 Example St', 'zestimate' => 1, 'beds' => 3, 'baths' => 2, 'sqft' => 2000, 'built' => 1990, 'lot' => null,
+		'cma'   => array(
+			'group'    => 'house',
+			'estimate' => array( 'low' => 395000, 'mid' => 402000, 'high' => 410000, 'confidence' => 'Low', 'reasons' => array( 'comparable sales vary widely (range is 30% of the midpoint)', array( 1 ), 'some home facts are missing' ) ),
+			'comps'    => array( $sale( 390000 ), $sale( 400000 ), $sale( 420000 ), array( 'price' => 'x' ), 'x' ),
+			'speed'    => array(
+				'label' => 'slow', 'monthsOfSupply' => 7.9, 'soldPerDay' => '<b>', 'inventoryTrend' => 'odd', 'specific' => false, 'basisLabel' => 'homes <i>like this</i>',
+				'trend'       => array( 'enough' => true, 'direction' => 'cooling', 'newestPartial' => true, 'buckets' => array( array( 'sales' => 5 ), array( 'sales' => 8 ), array( 'sales' => 1 ) ) ),
+				'competition' => array( 'enough' => true, 'count' => 9, 'priceQ1' => 450000, 'priceQ3' => 500000, 'list' => array( array( 'price' => 1, 'street' => '9 Secret St', 'zpid' => '9' ) ) ),
+			),
+		),
+	);
+	$v    = Value::clean( $got );
+	$is( 'range, middle and count', array( $v['estimate']['low'], $v['estimate']['mid'], $v['estimate']['high'], $v['estimate']['count'] ), array( 360000, 400000, 440000, 3 ) );
+	$is( 'reasons, without the other range\'s width', $v['estimate']['reasons'], array( 'comparable sales vary widely', 'some home facts are missing' ) );
+	$is( 'no address, listing ID or feed estimate is kept', preg_match( '/secret|example|zpid|zestimate|weight/i', json_encode( $v ) ), 0 );
+	$is( 'odd fields are empty', array( $v['speed']['soldPerDay'], $v['speed']['supply'], $v['speed']['basis'], $v['speed']['broad'] ), array( null, '', 'homes like this', true ) );
+	$is( 'a drop still filling in is not cooling here either', $v['speed']['trend']['word'], 'steady' );
+	$is( 'below the asking prices', Value::placing( $v ), 'below' );
+	$got['cma']['comps'] = array_slice( $got['cma']['comps'], 0, 2 );
+	$v                   = Value::clean( $got );
+	$is( 'two sales are not a range', array( $v['estimate'], $v['comps'], Value::placing( $v ) ), array( null, array(), '' ) );
+	$is( 'nothing back', Value::clean( array( 'cma' => null ) )['estimate'], null );
+	$is( 'only 15 sales kept', count( Value::clean( array( 'cma' => array( 'estimate' => array( 'mid' => 400000 ), 'comps' => array_fill( 0, 40, $sale( 400000 ) ) ) ) )['comps'] ), 15 );
 
 	// Non-disclosure states: asking prices, and no claims about sales.
 	$ask = City_Data::clean_snapshot( $raw( array( 'mode' => 'active' ) ) );
-	$r   = Market::value_range( $home, $ask, array_fill( 0, 9, $row( 5 ) ), 'Boise' );
-	$is( 'active mode never says sold or sales', preg_match( '/\b(sold|sales?)\b/i', $r['basis'] . $r['note'] . Market::sentence( $ask, 'Boise' ) ), 0 );
+	$is( 'active mode never says sold or sales', preg_match( '/\b(sold|sales?)\b/i', Market::sentence( $ask, 'Boise' ) ), 0 );
 	$is( 'active mode says asking', false !== strpos( Market::sentence( $ask, 'Boise' ), 'median asking price' ), true );
-	$is( 'active mode has no speed', Market::speed( $home, $ask, array_fill( 0, 30, $row( 5 ) ), 'Boise', '2026-12-24' ), null );
-	$is( 'active mode has no listed report', Market::if_listed( $home, $ask, array_fill( 0, 30, $row( 5 ) ), 'Boise' ), null );
+	$is( 'active mode has no speed', Market::speed( $ask, array_fill( 0, 30, $row( 5 ) ), 'Boise', '2026-12-24' ), null );
 
 	// Speed.
 	$rows = array_merge( array_fill( 0, 10, $row( 75, '99336', 2000, 400000, 60 ) ), array_fill( 0, 9, $row( 45, '99336', 2000, 400000, 55 ) ), array_fill( 0, 5, $row( 10, '99336', 2000, 400000, 60 ) ) );
-	$s    = Market::speed( $home, $snap, $rows, 'Kennewick', '2026-12-24' );
+	$s    = Market::speed( $snap, $rows, 'Kennewick', '2026-12-24' );
 	$is( 'windows oldest first', $s['counts'], array( 10, 9, 5 ) );
-	$is( 'similar homes in the ZIP', $s['label'], 'homes like yours in 99336' );
 	$is( 'a drop still filling in is not cooling', array( $s['word'], $s['filling'] ), array( 'steady', true ) );
-	$s = Market::speed( $home, $snap, $rows, 'Kennewick', '2027-01-10' );
+	$s = Market::speed( $snap, $rows, 'Kennewick', '2027-01-10' );
 	$is( 'the same drop once filled in is', $s['word'], 'cooling' );
-	$is( 'cut-off pulls give no trend', Market::speed( $home, array( 'capped' => true ) + $snap, $rows, 'K', '2026-12-24' ), null );
-	$is( 'too few sales', Market::speed( $home, $snap, array( $row( 1 ) ), 'K', '2026-12-24' )['word'], '' );
+	$is( 'cut-off pulls give no trend', Market::speed( array( 'capped' => true ) + $snap, $rows, 'K', '2026-12-24' ), null );
+	$is( 'too few sales', Market::speed( $snap, array( $row( 1 ) ), 'K', '2026-12-24' )['word'], '' );
 	$is( 'more sales but slower is mixed', Market::trend( array( 10, 10, 20 ), array( 30, 30, 60 ), false ), 'mixed' );
 	$is( 'faster closings alone is rising', Market::trend( array( 10, 10, 10 ), array( 60, 50, 40 ), false ), 'rising' );
 
-	// If you listed today, similar sales, wording.
-	$l = Market::if_listed( $home, $snap, $rows, 'Kennewick' );
-	$is( 'time to close', array( $l['days']['median'], $l['ratio']['percent'] ), array( 60, 100 ) );
-	$sales = Market::similar_sales( $home, $rows, 'Kennewick' );
-	$is( 'five sales, no address or ZIP fields', array( count( $sales ), array_keys( $sales[0] ) ), array( 5, array( 'beds', 'sqft', 'price', 'ppsf', 'date' ) ) );
+	// Wording.
 	$is( 'pace', array( Market::pace( 0.34 ), Market::pace( 3.1 ), Market::pace( 1 ) ), array( '1 home every 3 days', '3.1 homes a day', '1 home a day' ) );
 	$is( 'possessive', 0 === strpos( Market::sentence( $snap, 'Dallas' ), "Dallas' median" ), true );
 

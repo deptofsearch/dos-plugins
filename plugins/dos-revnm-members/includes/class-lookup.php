@@ -46,7 +46,11 @@ final class Lookup {
 
 	/** The lookup webhook is known. Google's suggestions are a help, not a need: an address can be typed in full. */
 	public static function ready() {
-		return function_exists( 'dos_city_search_route' ) && '' !== (string) get_option( self::URL, '' );
+		return function_exists( 'dos_city_search_route' ) && self::connected();
+	}
+
+	public static function connected() {
+		return '' !== (string) get_option( self::URL, '' );
 	}
 
 	public static function enqueue() {
@@ -317,7 +321,7 @@ final class Lookup {
 		);
 	}
 
-	private static function sorry() {
+	public static function sorry() {
 		return new \WP_Error( 'revnm_lookup', 'We couldn’t look that home up right now. Try again in a few minutes.', array( 'status' => 503 ) );
 	}
 
@@ -358,13 +362,22 @@ final class Lookup {
 		return \DOS_Accounts\Security::hit( 'revnm_home_lookup', self::SITE_DAY, DAY_IN_SECONDS ) ? true : self::sorry();
 	}
 
-	private static function ask( array $asked ) {
-		$id = wp_generate_password( 32, false );
-		set_transient( 'revnm_ask_' . $id, array( 'address' => $asked['address'], 'zpid' => $asked['zpid'] ), 2 * MINUTE_IN_SECONDS );
+	/**
+	 * One call to the webhook. With want "value" it also works out the home's value (class-value.php).
+	 *
+	 * @return array|\WP_Error
+	 */
+	public static function ask( array $asked, $timeout = 25 ) {
+		if ( get_transient( self::PAUSE ) ) {
+			return self::sorry();
+		}
+		$id   = wp_generate_password( 32, false );
+		$what = array( 'address' => $asked['address'], 'zpid' => $asked['zpid'] ) + ( isset( $asked['want'] ) ? array( 'want' => $asked['want'] ) : array() );
+		set_transient( 'revnm_ask_' . $id, $what, 2 * MINUTE_IN_SECONDS );
 		$res = wp_safe_remote_post(
 			get_option( self::URL ),
 			array(
-				'timeout' => 25,
+				'timeout' => $timeout,
 				'headers' => array( 'Content-Type' => 'application/json' ),
 				'body'    => wp_json_encode( array( 'id' => $id ) ),
 			)

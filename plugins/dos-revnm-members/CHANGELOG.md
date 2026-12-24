@@ -5,6 +5,29 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.4.0
+
+A home's value comes from sales like it, and shows the sales behind it.
+
+- **Why:** the range was the home's size times the city's median price per square foot, plus and minus
+  10%. Checked against a year of sales in one city, it was off by a median 14%, and only 35% of homes
+  sold inside it. The text said "sales of similar homes" when it had used the whole city.
+- **Method:** the same one as the For Sale By Owner sites, through the same n8n service: sales near the
+  home and like it, each adjusted for size, bathrooms, age, lot and time. On 48 sold homes in one ZIP
+  it was off by a median 5%, and 73% were within 10%.
+- **The range is wider than the service's own,** which is the middle half of the adjusted prices and
+  caught half of the test sales. Ours runs from the 15th to the 85th percentile, 10% to 20% each side
+  of the middle, and caught 79%.
+- **No citywide fallback.** Fewer than three usable sales, or a state that keeps sale prices private,
+  means no range, and the card says why.
+- **The card** shows the range in a band with its confidence and reasons, the facts used, months of
+  supply and pace, and the sales. "If you listed today" has the time to sell, the direction and the
+  competing homes.
+- **No street addresses,** for sold or competing homes. They are dropped before anything is stored.
+- **Stored with the home** and renewed after 30 days, by a visit or by the daily job, so the monthly
+  email is current. Members with the same property share one. At most 60 a day site-wide.
+- **Needs** the Home Lookup workflow version that answers `want: value`.
+
 ## 0.3.0
 
 Adding a home takes an address or a link to its listing, and nothing else.

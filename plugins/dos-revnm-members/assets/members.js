@@ -133,36 +133,144 @@
 
 	/* ---------- Homes ---------- */
 
-	function range( r, ctx ) {
-		return r ? h( 'div', { class: 'rm-range' },
-			h( 'p', { class: 'rm-range__value' }, ctx.money( r.low ) + ' to ' + ctx.money( r.high ) ),
-			h( 'p', { class: 'rm-fine' }, r.note, ' ', ctx.money( r.ppsf ) + ' per square foot from ' + r.basis + ', as of ' + r.date + '.' )
-		) : h( 'p', { class: 'rm-fine' }, 'There isn’t enough market data in this city for a value range yet.' );
+	function money( n, ctx ) { return n === null ? '–' : ctx.money( n ); }
+	function tenth( n ) { return String( Math.round( n * 10 ) / 10 ); }
+	function some( n, one, many ) { return n + ' ' + ( n === 1 ? one : many ); }
+
+	/* "3.2 a day" or "1 every 8 days". */
+	function rate( n ) {
+		if ( ! n ) { return 'None'; }
+		if ( n >= 1 ) { return tenth( n ) + ' a day'; }
+		var d = Math.round( 1 / n );
+		return d <= 1 ? '1 a day' : '1 every ' + d + ' days';
 	}
 
-	function report( home, ctx ) {
-		var body = h( 'div', {}, h( 'p', { class: 'rm-fine' }, 'Loading…' ) );
-		var loaded = false;
+	/* The range by itself, on the Overview tab. */
+	function range( r, ctx ) {
+		return h( 'div', {}, h( 'p', { class: 'rm-range__value' }, ctx.money( r.low ) + ' to ' + ctx.money( r.high ) ), h( 'p', { class: 'rm-fine' }, r.note ) );
+	}
+
+	/* The range in a band, with how sure it is and what it rests on beside it. */
+	function band( v, ctx ) {
+		var e = v.estimate;
+		if ( ! e ) {
+			return h( 'div', { class: 'rm-band rm-band--none' }, h( 'h4', {}, 'Estimated value range' ), h( 'p', {},
+				v.private ? v.private + ' doesn’t make sale prices public, so we can’t work out a value range here.'
+					: v.kind === 'multi' || v.kind === 'manufactured' ? 'We don’t estimate ' + ( v.kind === 'multi' ? 'multi-family' : 'manufactured' ) + ' homes yet.'
+						: 'There weren’t enough recent sales of similar homes nearby to work out a range for this one.' ) );
+		}
+		return h( 'div', { class: 'rm-band' },
+			h( 'div', { class: 'rm-band__range' }, h( 'h4', {}, 'Estimated value range' ), h( 'p', { class: 'rm-range__value' }, ctx.money( e.low ) + ' – ' + ctx.money( e.high ) ), h( 'p', {}, 'Middle of the range: about ' + ctx.money( e.mid ) ) ),
+			h( 'div', { class: 'rm-band__why' },
+				e.confidence ? h( 'p', {}, h( 'strong', {}, e.confidence + ' confidence' ), e.reasons.length ? ': ' + e.reasons.join( ', ' ) + '.' : '.' ) : null,
+				h( 'p', {}, 'Based on ' + e.count + ' recent sales nearby, adjusted for size, bathrooms, age, lot size and the market’s direction since each sale.' )
+			)
+		);
+	}
+
+	function chips( f, ctx ) {
+		var list = [ [ f.beds, '', f.beds === 1 ? 'bed' : 'beds' ], [ f.baths, '', f.baths === 1 ? 'bath' : 'baths' ], [ f.sqft && ctx.num( f.sqft ), '', 'sq ft' ], [ f.built, 'built', '' ], [ f.lot && ctx.num( f.lot ), 'lot', 'sq ft' ] ];
+		return h( 'div', { class: 'rm-chips' }, h( 'strong', {}, 'Home facts used' ), list.filter( function ( c ) { return c[ 0 ]; } ).map( function ( c ) {
+			return h( 'span', { class: 'rm-chip' }, c[ 1 ] ? c[ 1 ] + ' ' : '', h( 'b', {}, c[ 0 ] ), c[ 2 ] ? ' ' + c[ 2 ] : '' );
+		} ) );
+	}
+
+	/* Months of supply on a scale of 0 to 9, in thirds: fast, balanced, slow. */
+	function meter( months ) {
+		var left = Math.max( 0, Math.min( 9, months ) ) / 9 * 100;
+		var word = months < 3 ? 'fast' : months <= 6 ? 'balanced' : 'slow';
+		var mark = h( 'span', { class: 'rm-meter__mark' + ( left < 15 ? ' rm-meter__mark--start' : left > 85 ? ' rm-meter__mark--end' : '' ) }, h( 'span', {}, tenth( months ) + ' months' ) );
+		mark.style.left = left + '%';
+		return h( 'div', { class: 'rm-meter', role: 'img', 'aria-label': 'About ' + tenth( months ) + ' months of supply: a ' + word + ' market' },
+			h( 'div', { class: 'rm-meter__track' }, mark, h( 'div', { class: 'rm-meter__bar' }, h( 'span', {} ), h( 'span', {} ), h( 'span', {} ) ) ),
+			h( 'div', { class: 'rm-meter__scale' }, [ [ 'Fast', 'under 3 months' ], [ 'Balanced', '3 to 6 months' ], [ 'Slow', 'over 6 months' ] ].map( function ( z ) { return h( 'span', {}, h( 'strong', {}, z[ 0 ] ), z[ 1 ] ); } ) ),
+			h( 'p', {}, 'About ' + tenth( months ) + ' months of supply' )
+		);
+	}
+
+	function pace( s, zip, ctx ) {
+		if ( ! s ) { return null; }
+		var said = { growing: 'More homes are being listed than are selling, so buyers have more choices.', shrinking: 'Homes are selling faster than new ones are listed, so there’s less to choose from.', steady: 'New listings and sales are about even.' }[ s.supply ];
+		var note = function ( text ) { return h( 'span', { class: 'rm-change' }, text ); };
+		var z = s.zip;
+		return h( 'section', { class: 'rm-part' },
+			h( 'h4', {}, 'How fast homes like this are selling' ),
+			h( 'p', { class: 'rm-speed__line' }, s.label ? h( 'span', { class: 'rm-pill rm-pill--' + s.label }, { fast: 'Fast', balanced: 'Balanced', slow: 'Slow' }[ s.label ] + ' market' ) : null, said ? h( 'span', {}, said ) : null ),
+			h( 'div', { class: 'rm-pace' },
+				s.monthsOfSupply !== null ? meter( s.monthsOfSupply ) : null,
+				h( 'div', { class: 'rm-tiles' },
+					s.soldPerDay !== null ? tile( 'Selling', rate( s.soldPerDay ), s.soldInWindow !== null ? note( s.soldInWindow + ' sold in the last 4 months' ) : null ) : null,
+					s.newListingsPerDay !== null ? tile( 'New listings', rate( s.newListingsPerDay ), s.newListingsInWindow !== null ? note( s.newListingsInWindow + ' listed in the last 4 months' ) : null ) : null,
+					s.competingNow !== null ? tile( 'For sale now', ctx.num( s.competingNow ), s.competingMedianDaysListed !== null ? note( 'Listed a median ' + s.competingMedianDaysListed + ' days' ) : null ) : null,
+					s.medianListToClose !== null ? tile( 'Listing to closing', s.medianListToClose + ' days', note( 'Median' ) ) : null
+				)
+			),
+			h( 'p', { class: 'rm-fine' }, s.basis ? 'Based on ' + s.basis + ', over the last ' + ( s.windowDays || 120 ) + ' days. ' + ( s.broad ? 'There weren’t enough sales of homes like this nearby, so this uses broader data. ' : '' ) : '',
+				z && zip && z.soldPerDay !== null && z.newListingsPerDay !== null ? 'Whole ZIP ' + zip + ': ' + rate( z.soldPerDay ).toLowerCase() + ' sold, ' + rate( z.newListingsPerDay ).toLowerCase() + ' listed' + ( z.monthsOfSupply !== null ? ', about ' + tenth( z.monthsOfSupply ) + ' months of supply' : '' ) + '.' : '' )
+		);
+	}
+
+	/* Sold homes by distance and facts, never by address: the site doesn't store their addresses. */
+	function sales( list, ctx ) {
+		if ( ! list.length ) { return null; }
+		function item( c ) {
+			return h( 'li', { class: 'rm-sale' },
+				h( 'div', { class: 'rm-sale__top' }, h( 'strong', {}, c.dist !== null ? c.dist.toFixed( 1 ) + ' mi away' : 'Nearby' ), h( 'span', {}, h( 'strong', {}, ctx.money( c.price ) ), h( 'small', {}, 'Sold ' + c.sold ) ) ),
+				h( 'p', {}, [ c.beds !== null ? c.beds + ' bd' : '', c.baths !== null ? c.baths + ' ba' : '', c.sqft ? ctx.num( c.sqft ) + ' sq ft' : '', c.yearBuilt ? 'Built ' + c.yearBuilt : '' ].filter( Boolean ).join( ' · ' ) ),
+				h( 'p', { class: 'rm-sale__adjusted' }, 'Adjusted to this home: ', h( 'strong', {}, ctx.money( c.adjusted ) ) )
+			);
+		}
+		return h( 'section', { class: 'rm-part rm-sales' },
+			h( 'h4', {}, 'Recent sales nearby' ),
+			h( 'p', { class: 'rm-fine' }, some( list.length, 'sale of a similar home', 'sales of similar homes' ) + ', closest and most similar first. Each price is adjusted for differences from this home.' ),
+			h( 'ol', {}, list.map( item ) )
+		);
+	}
+
+	/* "If you listed today": time to sell, direction and the homes it would compete with. */
+	function listing( home, ctx ) {
+		var s = home.value.speed;
+		if ( ! s ) { return null; }
+		var t = s.trend, r = s.rivals, told = false;
+		var place = { below: 'The middle of the range is below most of their asking prices.', middle: 'The middle of the range is in line with their asking prices.', above: 'The middle of the range is above most of their asking prices.' }[ home.place ];
 		return h( 'details', { class: 'rm-more rm-report', ontoggle: function ( ev ) {
-			if ( ! ev.target.open || ev.target !== ev.currentTarget || loaded ) { return; }
-			loaded = true;
-			ctx.api( api + 'homes/' + home.id + '/report' ).then( function ( r ) {
-				var l = r.listed || {};
-				fill( body,
-					h( 'div', { class: 'rm-tiles' },
-						r.range ? tile( r.active ? 'Likely asking range' : 'Likely price range', ctx.money( r.range.low ) + ' to ' + ctx.money( r.range.high ) ) : null,
-						l.days ? tile( 'Likely time to close', l.days.median + ' days', h( 'span', { class: 'rm-change' }, 'Most took ' + l.days.from + ' to ' + l.days.to + ' days' ) ) : null,
-						l.ratio ? tile( 'Sale price vs. asking', l.ratio.percent + '%', h( 'span', { class: 'rm-change' }, 'Of the last list price' ) ) : null,
-						r.active && r.days ? tile( 'Median days listed', r.days ) : null
-					),
-					l.days ? h( 'p', { class: 'rm-fine' }, 'Time to close is from listing to closing, from ' + l.days.count + ' recent sales of ' + l.days.label + '.' ) : null,
-					r.active ? h( 'p', { class: 'rm-fine' }, r.state + ' doesn’t make sale prices public, so this uses homes listed for sale.' ) : null,
-					speed( r.speed ) || '',
-					r.sales.length ? h( 'div', {}, h( 'h4', {}, 'Recent sales of similar homes in ' + home.facts.zip ), table( [ 'Closed', 'Beds', 'Sq ft', 'Price', 'Per sq ft' ], r.sales.map( function ( s ) { return [ s.date, s.beds || '–', ctx.num( s.sqft ), ctx.money( s.price ), ctx.money( s.ppsf ) ]; } ) ) ) : null,
-					h( 'p', { class: 'rm-fine' }, 'An estimate from recent sales of similar homes' + ( r.date ? ' as of ' + r.date : '' ) + ', not an appraisal or a pricing recommendation.' )
-				);
-			} ).catch( function ( e ) { loaded = false; fill( body, h( 'p', { class: 'dos-acct__error' }, e.message ) ); } );
-		} }, h( 'summary', {}, 'If you listed today' ), body );
+			if ( ev.target !== ev.currentTarget || ! ev.target.open || told ) { return; }
+			told = true;
+			ctx.api( api + 'homes/' + home.id + '/opened', { method: 'POST', body: {} } ).catch( function () {} );
+		} }, h( 'summary', {}, 'If you listed today' ),
+			s.medianListToClose !== null && s.listToCloseLow !== null && s.listToCloseHigh !== null ? [ h( 'h4', {}, 'Likely time to sell' ), h( 'p', {}, 'Similar homes took a median ' + s.medianListToClose + ' days from listing to closing. Most took ' + s.listToCloseLow + ' to ' + s.listToCloseHigh + ' days.' ), h( 'p', { class: 'rm-fine' }, 'Closing usually comes about a month after an offer is accepted.' ) ] : null,
+			t ? speed( { label: t.label, counts: t.counts, days: t.days, word: t.word, text: { rising: 'Demand rising', cooling: 'Demand cooling', mixed: 'Mixed', steady: 'Steady' }[ t.word ], filling: t.filling } ) : null,
+			r ? h( 'h4', {}, 'Your competition' ) : null,
+			r && ! r.enough ? h( 'p', {}, 'Few similar homes are for sale nearby right now.' + ( r.zipCount ? ' ' + some( r.zipCount, 'home', 'homes' ) + ' of any kind for sale in the ZIP.' : '' ) ) : null,
+			r && r.enough ? [
+				h( 'p', {}, some( r.count, 'home', 'homes' ) + ' for sale among ' + r.basis + ( r.newThisWeek ? ', ' + r.newThisWeek + ' new this week' : '' ) + '. Asking ' + money( r.priceLow, ctx ) + ' to ' + money( r.priceHigh, ctx ) + ', median ' + money( r.priceMedian, ctx ) + '.' ),
+				place ? h( 'p', {}, h( 'strong', {}, place ) ) : null,
+				r.medianDaysListed !== null ? h( 'p', {}, 'They have been listed a median ' + r.medianDaysListed + ' days; ' + ( r.listed60Plus || 0 ) + ' for 60 days or more.' ) : null,
+				r.list.length ? table( [ 'Beds', 'Baths', 'Sq ft', 'Asking', 'Per sq ft', 'Days listed' ], r.list.map( function ( c ) { return [ c.beds === null ? '–' : c.beds, c.baths === null ? '–' : c.baths, c.sqft ? ctx.num( c.sqft ) : '–', money( c.price, ctx ), money( c.ppsf, ctx ), c.daysListed === null ? '–' : c.daysListed ]; } ) ) : null
+			] : null,
+			h( 'p', { class: 'rm-fine' }, 'An estimate from recent sales and listings of similar homes, not an appraisal or a pricing recommendation.' )
+		);
+	}
+
+	/* A home's value and market. Asks for a new one first when there is none, or behind an old one. */
+	function value( home, ctx ) {
+		var box = h( 'div', { class: 'rm-value' } );
+		function draw( home ) {
+			var v = home.value;
+			fill( box, v ? [
+				band( v, ctx ), v.estimate ? chips( v.facts, ctx ) : null, pace( v.speed, v.zip, ctx ), sales( v.comps, ctx ), home.owned ? listing( home, ctx ) : null,
+				h( 'p', { class: 'rm-fine rm-after' }, 'This is an automated estimate from public records and recent sales. We haven’t seen the inside of the home, so its condition and updates aren’t reflected. It is not an appraisal or a price opinion from a licensed agent. As of ' + v.date + '.' )
+			] : h( 'p', { class: 'rm-fine' }, 'This home was added without an address lookup, so we can’t find the sales near it. Remove it and add it by its address to see its value range.' ) );
+		}
+		function ask() {
+			if ( ! home.value ) { fill( box, h( 'p', { role: 'status' }, 'Finding recent sales near this home. This can take up to a minute.' ) ); }
+			ctx.api( api + 'homes/' + home.id + '/value', { method: 'POST', body: {} } ).then( draw ).catch( function ( e ) {
+				if ( ! home.value ) { fill( box, h( 'p', { class: 'dos-acct__error' }, e.message ), h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: ask }, 'Try again' ) ); }
+			} );
+		}
+		if ( home.value || ! home.due ) { draw( home ); }
+		if ( home.due ) { ask(); }
+		return box;
 	}
 
 	/* City box with suggestions from the site's own city pages. choose( { id, name } ). */
@@ -339,7 +447,7 @@
 			fill( el,
 				h( 'h2', {}, ctx.user.first ? 'Hi, ' + ctx.user.first : 'Your home values' ),
 				o.city ? h( 'p', { class: 'rm-lede' }, o.city.sentence ) : h( 'p', { class: 'rm-lede' }, 'Follow a city to see its latest numbers here.' ),
-				o.home ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, o.home.title + ' in ' + o.home.city ), range( o.home.range, ctx ), h( 'p', { class: 'rm-after' }, h( 'a', { href: '#homes' }, 'See what happens if you listed today' ) ) ) : null,
+				o.home ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, o.home.title + ' in ' + o.home.city ), o.home.range ? range( o.home.range, ctx ) : null, h( 'p', { class: 'rm-after' }, h( 'a', { href: '#homes' }, o.home.range ? 'See the sales behind it' : 'See its value range and the market around it' ) ) ) : null,
 				o.city && o.city.hasData ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, o.city.name ), tiles( o.city, ctx ), h( 'p', { class: 'rm-fine' }, 'Data as of ' + o.city.date + ( o.city.all.pace && o.city.mode !== 'active' ? '. Pace: ' + o.city.all.pace + ' sold' : '' ) + '.' ) ) : null,
 				o.question ? question( o.question, ctx ) : null,
 				o.todo.length ? h( 'div', { class: 'dos-acct-card' }, h( 'h3', {}, 'Next for you' ), h( 'ul', { class: 'rm-list' }, o.todo.map( function ( t ) { return h( 'li', {}, h( 'a', { href: '#' + t.tab }, t.text ) ); } ) ) ) : null,
@@ -408,7 +516,7 @@
 
 	window.DosAccounts.tab( 'homes', { render: function ( el, ctx ) {
 		return ctx.api( api + 'homes' ).then( function draw( d ) {
-			var intro = d.homes.length ? null : h( 'p', {}, 'Add your home by its address, or paste a link to its listing, and we’ll work out a value range from recent sales near it.' );
+			var intro = d.homes.length ? null : h( 'p', {}, 'Add your home by its address, or paste a link to its listing, and we’ll work out a value range from recent sales of similar homes near it.' );
 			var back = d.homes.length ? function () { draw( d ); } : null;
 			function show( form, focus ) {
 				fill( el, h( 'h2', {}, 'My homes' ), intro, form );
@@ -424,8 +532,7 @@
 				return h( 'article', { class: 'dos-acct-card' },
 					h( 'h3', {}, home.title ),
 					h( 'p', { class: 'rm-fine' }, ( home.title === d.tags[ f.tag ] ? '' : d.tags[ f.tag ] + '. ' ) + ( f.address && f.address !== home.title ? f.address + ', ' : '' ) + home.city + '. ' + facts + '.' ),
-					range( home.range, ctx ),
-					home.owned ? report( home, ctx ) : null,
+					value( home, ctx ),
 					h( 'div', { class: 'dos-acct__row rm-actions' }, h( 'button', { type: 'button', class: 'dos-acct-link', onclick: function () { show( editForm( home, d, ctx, draw, back ), true ); } }, 'Change' ), remove )
 				);
 			}

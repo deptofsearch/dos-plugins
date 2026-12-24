@@ -22,6 +22,8 @@ plugins/
   dos-saab-gallery/   Photo galleries, gallery index and lightbox (Shot and a Beer)
   dos-fsbo-core/      Seller listings, dashboard and messaging (For Sale By Owner In sites)
   dos-leads/          Lead queue, signed and sent to the lead intake (dos_lead())
+  dos-accounts/       Free accounts by emailed code, a dashboard shell and member email (any site)
+  dos-revnm-members/  Member dashboard on DoS Accounts (Real Estate Values Near Me)
 themes/               Site themes, kept here for source control (not released)
 shared/               Code every plugin vendors a copy of (the GitHub updater)
 tools/                Scripts that support a plugin and never ship in it
@@ -50,6 +52,8 @@ docs/                 Plans and inventories (start with docs/plugin-architecture
 | DoS SAAB Gallery | `plugins/dos-saab-gallery` | `dos-saab-gallery-v<version>` | shotandabeer.com: photo galleries (`saab_gallery`, one per restaurant) at the old FooGallery album addresses, a searchable gallery index, a jQuery-free lightbox, `[saab_gallery]` and a `[foogallery]` fallback, and a dry-run-guarded FooGallery importer. Replaces FooGallery and FooBox. |
 | DoS For Sale By Owner Core | `plugins/dos-fsbo-core` | `dos-fsbo-core-v<version>` | For Sale By Owner In market sites: seller accounts and dashboard, photo uploads, moderation, listing pages and city grids, showings and offers, buyer-to-seller messaging, alerts. Market-agnostic: no market names in the code. Moved here at 0.32.0. |
 | DoS Leads | `plugins/dos-leads` | `dos-leads-v<version>` | Gives other plugins `dos_lead()`: queues each lead in its own table and sends it, signed, to the lead intake, with retries, resend and delete under Settings → DoS Leads. Needs three `DOS_LEADS_*` constants in `wp-config.php` and a server cron. |
+| DoS Accounts | `plugins/dos-accounts` | `dos-accounts-v<version>` | Free visitor accounts for any site: sign-in by emailed 6-digit code, no passwords, a dashboard page (`[dos_account]`) other plugins add tabs to, saved items, member email lists with one-click unsubscribe, data download and account deletion. Settings → DoS Accounts. |
+| DoS REVNM Members | `plugins/dos-revnm-members` | `dos-revnm-members-v<version>` | Real Estate Values Near Me: the member dashboard's tabs on DoS Accounts (followed cities, home value ranges, market speed, "If you listed today", equity), the "Track home values" box on city pages and the monthly email. Fed by n8n through `revnm/v1/city-data`. Needs DoS Accounts. |
 | `themes/` | `themes/*` | not released | departmentofsearch.com themes: `dos-department` (block theme) and `dos-magazine-child`. shotandabeer.com: `dos-saab-child` (Themify Magazine child, white/black/grey). |
 | `legacy/` | `legacy/*` | not released | Reference only: the plugins the Toolkit absorbed, and `dos-ohi-city-search`, the Open Houses In city search as shipped. City Search 2.0.0 replaces it. |
 

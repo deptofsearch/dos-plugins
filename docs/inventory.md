@@ -26,6 +26,8 @@ Every DoS plugin's source is in one of two repositories. Nothing is released fro
 | DoS SAAB Food Trucks | 0.1.3 | `plugins/dos-saab-food-trucks` | shotandabeer.com |
 | DoS SAAB Gallery | 0.3.1 | `plugins/dos-saab-gallery` | shotandabeer.com |
 | DoS Tax Votes | 0.6.3 | `plugins/dos-tax-votes` | Elected or Appointed |
+| DoS Accounts | 0.1.0 | `plugins/dos-accounts` | platform: any site with visitor accounts. First user: Real Estate Values Near Me (not installed yet) |
+| DoS REVNM Members | 0.1.0 | `plugins/dos-revnm-members` | Real Estate Values Near Me (not installed yet) |
 | DoS Open Houses In Core | 0.14.0 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
 | DoS Open Houses Accounts | 0.5.3 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
 | DoS Open Houses Homes | 0.1.3 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
@@ -40,13 +42,14 @@ A capability built once and reused should be a tier 1 or tier 2 plugin (see [`pl
 
 | Capability | For Sale By Owner In | Open Houses In | Real Estate Values Near Me |
 |---|---|---|---|
-| Visitor accounts | own copy (FSBO Core: sellers and buyers) | own copy (OHI Accounts) | — (planned on DoS Accounts) |
-| Emailed 6-digit sign-in code | own copy | own copy | — |
-| Bot protection (Turnstile, honeypot, rate limit) | own copy | own copy | — |
-| Header Sign In / account item | own copy | own copy | — |
-| Visitor kept out of wp-admin | own copy | own copy | — |
-| Signed-in dashboard | own copy (seller dashboard) | own copy (Open House Planner) | — (planned on DoS Accounts) |
-| Privacy export / erase | own copy | own copy | — |
+| Visitor accounts | own copy (FSBO Core: sellers and buyers) | own copy (OHI Accounts) | shared: DoS Accounts |
+| Emailed 6-digit sign-in code | own copy | own copy | shared: DoS Accounts |
+| Bot protection (Turnstile, honeypot, rate limit) | own copy | own copy | shared: DoS Accounts |
+| Header Sign In / account item | own copy | own copy | shared: DoS Accounts |
+| Visitor kept out of wp-admin | own copy | own copy | shared: DoS Accounts |
+| Signed-in dashboard | own copy (seller dashboard) | own copy (Open House Planner) | shared: DoS Accounts (tabs from DoS REVNM Members) |
+| Privacy export / erase | own copy | own copy | shared: DoS Accounts |
+| Member email list, unsubscribe | — | — | shared: DoS Accounts |
 | Lead delivery off the site | own copy (agent requests: email plus signed webhook) | none (accounts stay in WordPress) | none |
 | City search | shared: DoS City Search | shared: DoS City Search | shared: DoS City Search |
 | GitHub updater | shared copy (from 0.32.0) | own updater in OHI Core | shared copy |

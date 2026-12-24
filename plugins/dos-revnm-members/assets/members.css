@@ -1,0 +1,71 @@
+/*
+ * DoS REVNM Members, inside the DoS Accounts dashboard. Colors come from the site's --revnm-* and
+ * --dos-* tokens (DoS REVNM Styles), through DoS Accounts' --acct-* names, which carry fallbacks.
+ */
+.dos-acct [hidden] { display: none !important; }
+.dos-acct h4 { margin: 20px 0 8px; font: 700 15px/1.4 var(--dos-font, inherit); color: var(--acct-ink); }
+.dos-acct .rm-lede { margin-bottom: 20px; font-size: 18px; }
+.dos-acct .rm-fine { margin: 6px 0 0; font-size: 13px; color: var(--acct-muted); }
+.dos-acct .rm-after { margin: 14px 0 0; }
+.rm-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.dos-acct .rm-head h2,
+.dos-acct .rm-head h3 { margin: 0; }
+.dos-acct .rm-head select { width: auto; height: 38px; padding: 4px 8px; font-size: 14px; }
+
+.rm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
+.rm-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 10px; background: var(--acct-surface); }
+.rm-tile__label { font-size: 13px; color: var(--acct-muted); color: color-mix(in srgb, var(--acct-muted) 70%, var(--acct-ink)); }
+.rm-tile__value { font-size: 22px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.rm-change { font-size: 13px; }
+.dos-acct .rm-range__value { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+
+.rm-scroll { overflow-x: auto; }
+.dos-acct .rm-table { width: 100%; margin: 0; border-collapse: collapse; border: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.dos-acct .rm-table th,
+.dos-acct .rm-table td { padding: 8px 12px 8px 0; border: 0; border-bottom: 1px solid var(--acct-border); background: none; text-align: left; white-space: nowrap; color: var(--acct-ink); font-weight: 400; }
+.dos-acct .rm-table thead th { font-weight: 600; }
+.rm-more { margin-top: 14px; }
+.rm-more > summary { color: var(--acct-accent); font-weight: 600; font-size: 15px; cursor: pointer; }
+.rm-report { padding-top: 14px; border-top: 1px solid var(--acct-border); }
+
+.rm-trend__plot { position: relative; height: 150px; border-bottom: 1px solid var(--acct-border); touch-action: pan-y; cursor: crosshair; }
+.rm-trend__plot svg { display: block; width: 100%; height: 100%; }
+.rm-line { fill: none; stroke: var(--acct-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.rm-trend__guide { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--acct-border); }
+.rm-trend__dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 2px solid var(--acct-paper); border-radius: 50%; background: var(--acct-accent); }
+.dos-acct .rm-trend__read { margin: 0 0 6px; font-size: 14px; }
+.rm-trend__axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; color: var(--acct-muted); }
+
+.dos-acct .rm-speed__line { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0; }
+.rm-pill { padding: 3px 12px; border-radius: 999px; background: var(--acct-surface); font-size: 14px; font-weight: 700; }
+.rm-pill--rising { background: var(--revnm-seller-tint, #fff7ed); color: var(--revnm-seller, #c2410c); }
+.rm-pill--cooling { background: var(--revnm-buyer-tint, #ecfdf5); color: color-mix(in srgb, var(--revnm-buyer, #059669) 75%, #000); }
+.rm-bars { display: grid; grid-template-columns: repeat(3, minmax(0, 110px)); gap: 16px; margin-top: 12px; }
+.rm-bars__col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
+.rm-bars__n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rm-bars__bar { width: 24px; margin-top: 4px; border-radius: 4px 4px 0 0; background: var(--acct-accent); }
+.rm-bars__bar--open { border: 2px solid var(--acct-accent); border-bottom: 0; background: none; }
+.rm-bars__when { width: 100%; padding-top: 6px; border-top: 1px solid var(--acct-border); font-size: 12px; color: var(--acct-muted); min-height: 44px; }
+
+.rm-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 14px; margin-bottom: 14px; }
+.dos-acct-card > .rm-field + .rm-field { margin-top: 16px; }
+.rm-money { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--acct-border); border-radius: 8px; }
+.rm-money legend { padding: 0 6px; font-size: 14px; font-weight: 600; }
+.rm-money .rm-fields { margin-bottom: 0; }
+.rm-form .dos-acct__error { margin-bottom: 12px; }
+.dos-acct .rm-actions { margin-top: 16px; gap: 20px; }
+.rm-picker { position: relative; flex: 1 1 240px; margin-bottom: 14px; }
+.rm-follow { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.rm-follow .rm-picker { margin: 0; }
+.rm-follow > .dos-acct-btn { margin-top: 25px; }
+.dos-acct .rm-suggest { position: absolute; z-index: 20; top: 72px; left: 0; right: 0; margin: 0; padding: 4px; border: 1px solid var(--acct-border); border-radius: 8px; background: var(--acct-paper); box-shadow: 0 6px 20px rgba(0, 0, 0, .12); list-style: none; }
+.dos-acct .rm-suggest li { margin: 0; padding: 10px 12px; border-radius: 6px; cursor: pointer; list-style: none; }
+.rm-suggest li:hover,
+.rm-suggest li[aria-selected=true] { background: var(--acct-surface); }
+.dos-acct .rm-list { margin: 0; padding: 0; list-style: none; }
+.dos-acct .rm-list li { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--acct-border); list-style: none; }
+.dos-acct .rm-list li:last-child { border-bottom: 0; }
+.dos-acct .rm-list .rm-fine { display: block; margin: 0; }
+.dos-acct-card > .dos-acct-link { margin-top: 16px; font-size: 14px; }
+.revnm-track { max-width: none; }
+.revnm-track .dos-acct-form { max-width: 480px; margin: 0 auto; }

@@ -1,0 +1,118 @@
+<?php
+/**
+ * DoS REVNM Members: the numbers and rules that need no database. Value range, market speed,
+ * "If you listed today", equity, city names, stored-data cleaning, questions, stages, CSV cells.
+ */
+
+namespace {
+	define( 'ABSPATH', __DIR__ );
+	define( 'DAY_IN_SECONDS', 86400 );
+	function wp_strip_all_tags( $s ) { return strip_tags( $s ); }
+	$inc = dirname( __DIR__ ) . '/plugins/dos-revnm-members/includes/';
+	foreach ( array( 'market', 'city-data', 'questions', 'admin' ) as $f ) {
+		require $inc . "class-$f.php";
+	}
+}
+
+namespace REVNM_Members {
+	$pass = 0;
+	$fail = 0;
+	$is   = static function ( $name, $got, $want ) use ( &$pass, &$fail ) {
+		if ( $got === $want ) {
+			++$pass;
+			return;
+		}
+		++$fail;
+		echo "  FAIL  $name: got " . var_export( $got, true ) . ', want ' . var_export( $want, true ) . "\n";
+	};
+	$raw  = static function ( $over = array() ) {
+		return array_replace_recursive(
+			array(
+				'reportDate' => '2026-12-20',
+				'mode'       => 'sold',
+				'summary'    => array(
+					'All'          => array( 'countSold' => 92, 'medianSalePrice' => 412000, 'medianPricePerSqFt' => 228, 'soldPerDay' => 3.1 ),
+					'singleFamily' => array( 'countSold' => 80, 'medianSalePrice' => 430000, 'medianPricePerSqFt' => 230 ),
+					'condoTownhome' => array( 'countSold' => 3, 'medianSalePrice' => 250000, 'medianPricePerSqFt' => 210 ),
+				),
+			),
+			$over
+		);
+	};
+	$snap = City_Data::clean_snapshot( $raw() );
+	$row  = static function ( $ago, $zip = '99336', $sqft = 2000, $price = 400000, $days = 40, $type = 's' ) {
+		return array( $zip, $type, $sqft, 3, gmdate( 'Y-m-d', strtotime( '2026-12-20 12:00 UTC' ) - $ago * 86400 ), $days, $price, $price );
+	};
+	$home = array( 'type' => 'house', 'sqft' => 2000, 'zip' => '99336', 'beds' => 3 );
+
+	// Value range: ZIP with 5 sales, then city and type, then the whole city.
+	$r = Market::value_range( $home, $snap, array_fill( 0, 5, $row( 10 ) ), 'Kennewick' );
+	$is( 'ZIP range', array( $r['low'], $r['high'], $r['ppsf'] ), array( 360000, 440000, 200 ) );
+	$r = Market::value_range( $home, $snap, array_fill( 0, 4, $row( 10 ) ), 'Kennewick' );
+	$is( '4 ZIP sales fall back to the city', array( $r['low'], $r['high'], $r['ppsf'] ), array( 414000, 506000, 230 ) );
+	$r = Market::value_range( array( 'type' => 'condo' ) + $home, $snap, array(), 'Kennewick' );
+	$is( '3 condos fall back to all homes', $r['ppsf'], 228 );
+	$is( 'and says so', false !== strpos( $r['basis'], 'too few of yours' ), true );
+	$is( 'no size, no range', Market::value_range( array( 'type' => 'house' ), $snap, array(), 'K' ), null );
+	$is( 'no data, no range', Market::value_range( $home, null, array(), 'K' ), null );
+
+	// Non-disclosure states: asking prices, and no claims about sales.
+	$ask = City_Data::clean_snapshot( $raw( array( 'mode' => 'active' ) ) );
+	$r   = Market::value_range( $home, $ask, array_fill( 0, 9, $row( 5 ) ), 'Boise' );
+	$is( 'active mode never says sold or sales', preg_match( '/\b(sold|sales?)\b/i', $r['basis'] . $r['note'] . Market::sentence( $ask, 'Boise' ) ), 0 );
+	$is( 'active mode says asking', false !== strpos( Market::sentence( $ask, 'Boise' ), 'median asking price' ), true );
+	$is( 'active mode has no speed', Market::speed( $home, $ask, array_fill( 0, 30, $row( 5 ) ), 'Boise', '2026-12-24' ), null );
+	$is( 'active mode has no listed report', Market::if_listed( $home, $ask, array_fill( 0, 30, $row( 5 ) ), 'Boise' ), null );
+
+	// Speed.
+	$rows = array_merge( array_fill( 0, 10, $row( 75, '99336', 2000, 400000, 60 ) ), array_fill( 0, 9, $row( 45, '99336', 2000, 400000, 55 ) ), array_fill( 0, 5, $row( 10, '99336', 2000, 400000, 60 ) ) );
+	$s    = Market::speed( $home, $snap, $rows, 'Kennewick', '2026-12-24' );
+	$is( 'windows oldest first', $s['counts'], array( 10, 9, 5 ) );
+	$is( 'similar homes in the ZIP', $s['label'], 'homes like yours in 99336' );
+	$is( 'a drop still filling in is not cooling', array( $s['word'], $s['filling'] ), array( 'steady', true ) );
+	$s = Market::speed( $home, $snap, $rows, 'Kennewick', '2027-01-10' );
+	$is( 'the same drop once filled in is', $s['word'], 'cooling' );
+	$is( 'cut-off pulls give no trend', Market::speed( $home, array( 'capped' => true ) + $snap, $rows, 'K', '2026-12-24' ), null );
+	$is( 'too few sales', Market::speed( $home, $snap, array( $row( 1 ) ), 'K', '2026-12-24' )['word'], '' );
+	$is( 'more sales but slower is mixed', Market::trend( array( 10, 10, 20 ), array( 30, 30, 60 ), false ), 'mixed' );
+	$is( 'faster closings alone is rising', Market::trend( array( 10, 10, 10 ), array( 60, 50, 40 ), false ), 'rising' );
+
+	// If you listed today, similar sales, equity, wording.
+	$l = Market::if_listed( $home, $snap, $rows, 'Kennewick' );
+	$is( 'time to close', array( $l['days']['median'], $l['ratio']['percent'] ), array( 60, 100 ) );
+	$sales = Market::similar_sales( $home, $rows, 'Kennewick' );
+	$is( 'five sales, no address or ZIP fields', array( count( $sales ), array_keys( $sales[0] ) ), array( 5, array( 'beds', 'sqft', 'price', 'ppsf', 'date' ) ) );
+	$is( 'equity', Market::equity( array( 'bought_price' => 200000, 'loan' => 150000, 'rent' => 2000 ), array( 'mid' => 300000 ) ), array( 'gain' => 100000, 'gainPercent' => 50, 'equity' => 150000, 'yield' => 8.0 ) );
+	$is( 'pace', array( Market::pace( 0.34 ), Market::pace( 3.1 ), Market::pace( 1 ) ), array( '1 home every 3 days', '3.1 homes a day', '1 home a day' ) );
+	$is( 'possessive', 0 === strpos( Market::sentence( $snap, 'Dallas' ), "Dallas' median" ), true );
+
+	// City pages.
+	$is( 'city with a period', City_Data::parse( 'St. Paul MN Home Values: What&#8217;s My Home Worth', 'st-paul-mn' ), array( 'city' => 'St. Paul', 'state' => 'MN' ) );
+	$is( 'About Me is not in Maine', City_Data::parse( 'About Me', 'about-me' ), null );
+	$is( 'slug must end in a state', City_Data::parse( 'Kennewick WA Home Values', 'kennewick' ), null );
+
+	// Stored data.
+	$is( 'snapshot needs a real date', City_Data::clean_snapshot( $raw( array( 'reportDate' => '2026-02-30' ) ) ), null );
+	$h = City_Data::merge_history( array( array( 'month' => '2026-10', 'median' => 1, 'ppsf' => 1, 'count' => 1 ) ), array( array( 'month' => '2026-10', 'medianSalePrice' => 5 ), array( 'month' => '2026-09', 'medianSalePrice' => 4 ), array( 'month' => '2026-13', 'medianSalePrice' => 9 ) ) );
+	$is( 'history merges by month, in order', array_column( $h, 'median', 'month' ), array( '2026-09' => 4, '2026-10' => 5 ) );
+	$is( 'rows are cleaned', City_Data::clean_rows( array( array( '9933x', 'z', '1,2', -1, '2026-12-01T00:00:00Z', 4, 5, 6 ), array( '99336', 's', 1, 1, 'soon', 1, 1, 1 ), 'x' ) ), array( array( '', 'o', 0, 0, '2026-12-01', 4, 5, 6 ) ) );
+
+	// Questions.
+	$now = 1800000000;
+	$is( 'no home, no questions', Questions::fitting( array(), array(), array( 'watching' ) ), array() );
+	$is( 'own first', Questions::next( array(), array( 'own', 'plans' ), $now, $now ), 'own' );
+	$is( 'a skip waits 60 days', Questions::next( array( 'own' => array( 's' => 1, 'st' => $now - 59 * 86400 ) ), array( 'own' ), $now, $now ), null );
+	$is( 'then comes back once', Questions::next( array( 'own' => array( 's' => 1, 'st' => $now - 61 * 86400 ) ), array( 'own' ), $now, $now ), 'own' );
+	$is( 'two skips end it', Questions::next( array( 'own' => array( 's' => 2, 'st' => 0 ) ), array( 'own' ), $now, $now ), null );
+	$is( 'renters are not asked about selling', in_array( 'plans', Questions::fitting( array( 'own' => array( 'a' => 'rent' ) ), array( 'home' ), array() ), true ), false );
+	$text = strtolower( json_encode( Questions::all() ) );
+	$is( 'nothing about protected classes', preg_match( '/\b(family|famil|child|kids|age|race|religio|church|marri|disab|gender|sex|national)/', $text ), 0 );
+
+	// Stages and CSV.
+	$is( 'likely seller', Questions::stage( array( 'plans' => array( 'a' => 'soon' ) ), array( 'home' ), array(), 0 ), 'Likely seller' );
+	$is( 'staying put is not a seller, however often they look', Questions::stage( array( 'plans' => array( 'a' => 'stay' ) ), array( 'home' ), array(), 9 ), 'Owner' );
+	$is( 'formula cells are quoted', array( Admin::cell( '=1+1' ), Admin::cell( '-3' ), Admin::cell( 'Oak' ) ), array( "'=1+1", "'-3", 'Oak' ) );
+
+	echo "$pass passed, $fail failed\n";
+	exit( $fail > 0 ? 1 : 0 );
+}

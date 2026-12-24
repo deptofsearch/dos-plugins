@@ -5,6 +5,23 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-accounts-v<version>`.
 
+## 0.2.0
+
+Signing in as a member no longer signs an administrator out of WordPress.
+
+- **Why:** members used WordPress's own login cookie, and a browser holds one. An
+  administrator who tried the member dashboard lost the admin login. wp-admin then
+  sent them to the member page, or said "not allowed to access this page", and
+  they had to sign in all over again.
+- **Members have their own cookie.** Only our script's calls run as the member.
+  wp-admin and the rest of the site never see that sign-in, so members are kept
+  out of wp-admin more firmly than before, not less.
+- **A bad member cookie means nobody.** It never falls back to a WordPress login
+  in the same browser, because WordPress would then skip its nonce check.
+- **Signing out of one leaves the other.**
+- Someone still holding a member login from before this version gets the WordPress
+  login screen in wp-admin, and goes on to the page they asked for.
+
 ## 0.1.1
 
 A browser could fill the two Turnstile fields with a saved login when the

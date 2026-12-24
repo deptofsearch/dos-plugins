@@ -6,7 +6,7 @@
  *   { "items": [ { "pageId": 104, "snapshot": {…}, "history": […], "sales90": […] } ] }
  *
  * snapshot is the pipeline's own aggregates object (reportDate, mode, capped, coverageStart, listings,
- * summary, zips, beds, sales90Buckets). history merges by month. sales90 replaces the stored rows. Each is optional, so
+ * summary, zips, beds, prices, sales90Buckets). history merges by month. sales90 replaces the stored rows. Each is optional, so
  * a backfill can send only what it has. The route is separate from the page's public REST fields,
  * so none of this shows up in a public response.
  *
@@ -97,6 +97,10 @@ final class City_Data {
 					'All'  => $old['summary']['All'],
 				);
 			}
+			// A re-send without price ranges must not wipe the ones this date already has.
+			if ( ! $snapshot['prices'] && $old && $old['date'] === $snapshot['date'] && ! empty( $old['prices'] ) ) {
+				$snapshot['prices'] = $old['prices'];
+			}
 			$snapshot['received'] = $old && $old['date'] === $snapshot['date'] ? $old['received'] : time();
 			update_post_meta( $id, self::SNAPSHOT, wp_slash( wp_json_encode( $snapshot ) ) );
 		}
@@ -159,11 +163,38 @@ final class City_Data {
 			// The feed stopped before the whole count: the count, pace and days would be wrong, so they aren't shown.
 			'partial'  => 'active' === $mode ? self::n( $in, 'listings' ) >= self::PAGE_CAP : '' !== $start && $start > gmdate( 'Y-m-d', strtotime( $date . ' 12:00:00 UTC' ) - 30 * DAY_IN_SECONDS ),
 			'zips'     => self::groups( $in, 'zips', 'zip', '/^\d{5}$/', self::ZIPS ),
+			'prices'   => self::prices( isset( $in['prices'] ) ? $in['prices'] : null ),
 			'beds'     => self::groups( $in, 'beds', 'beds', '/^(1-2|3|4|5\+)$/', 4 ),
 			'summary'  => $summary,
 			'buckets'  => $buckets,
 			'prev'     => null,
 			'received' => 0,
+		);
+	}
+
+	/** Sales by price range: how many days they cover, all prices together, then each range from the lowest. */
+	private static function prices( $in ) {
+		if ( ! is_array( $in ) || ! isset( $in['all'], $in['ranges'] ) || ! is_array( $in['ranges'] ) || ! self::n( $in['all'], 'count' ) ) {
+			return null;
+		}
+		$clean = static function ( $g ) {
+			$buckets = array();
+			foreach ( isset( $g['buckets'] ) && is_array( $g['buckets'] ) ? array_slice( $g['buckets'], 0, 3 ) : array() as $b ) {
+				$buckets[] = array( (int) self::n( $b, 'count' ), (int) round( self::n( $b, 'medianDays' ) ) );
+			}
+			return array(
+				'lo'      => (int) self::n( $g, 'lo' ),
+				'hi'      => (int) self::n( $g, 'hi' ),
+				'count'   => (int) self::n( $g, 'count' ),
+				'ppsf'    => (int) round( self::n( $g, 'ppsf' ) ),
+				'days'    => (int) round( self::n( $g, 'medianDays' ) ),
+				'buckets' => $buckets,
+			);
+		};
+		return array(
+			'days'   => 30 === (int) self::n( $in, 'days' ) ? 30 : 90,
+			'all'    => $clean( $in['all'] ),
+			'ranges' => array_map( $clean, array_slice( array_values( array_filter( $in['ranges'], 'is_array' ) ), 0, 12 ) ),
 		);
 	}
 

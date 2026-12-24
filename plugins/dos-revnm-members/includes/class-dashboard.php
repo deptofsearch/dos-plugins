@@ -120,6 +120,7 @@ final class Dashboard {
 		$card['capped']  = $card['partial'] || ! empty( $s['capped'] );
 		$card['zips']    = isset( $s['zips'] ) ? $s['zips'] : array();
 		$card['beds']    = isset( $s['beds'] ) ? $s['beds'] : array();
+		$card['prices']  = Market::ranges( $s, $city['city'], gmdate( 'Y-m-d' ) );
 		$card['advice']  = Value::ADVICE;
 		$card['house']   = $s['summary']['singleFamily'];
 		$card['condo']   = $s['summary']['condoTownhome'];

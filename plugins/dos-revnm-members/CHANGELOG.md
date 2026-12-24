@@ -5,6 +5,22 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.6.0
+
+Market speed by price range on a followed city.
+
+- **Why:** the owner asked for it, with a set of ranges for one market, and for other markets to get
+  ranges that fit their own prices. The pipeline picks a city's ranges once and sends the same ones each
+  month, so a member can compare over time. This plugin shows whatever ranges it is sent.
+- **Every figure in the section covers the same 90 days**, all prices included, so a range can be
+  compared with the city. Where the feed doesn't reach back 90 days it is the last 30, and says so.
+- **A range with fewer than five sales shows only its count.** The trend still needs eight.
+- **A pace between one a day and one a week reads as sales a week.** 62 and 92 sales in 90 days both
+  rounded to "1 a day", which hid the difference between two ranges.
+- **The open range at the top shows only when something sold there.**
+- `POST revnm/v1/city-data` reads an optional `prices` snapshot field. Without it the card is as before,
+  and a re-send for the same date that lacks it keeps the ranges already stored.
+
 ## 0.5.0
 
 A followed city looks like a home's value card.

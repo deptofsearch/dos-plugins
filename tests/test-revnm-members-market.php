@@ -134,6 +134,27 @@ namespace REVNM_Members {
 	$kept = City_Data::whole_months( array( $month( '2026-09', 400000, 'archive' ), $month( '2026-10', 400000 ), $month( '2026-11', 850 ), $month( '2026-12', 410000 ) ), $snap, '2026-10-17' );
 	$is( 'part months and token prices are left out', array_column( $kept, 'month' ), array( '2026-09', '2026-12' ) );
 
+	// Speed by price range.
+	$group = static function ( $lo, $hi, $counts, $days = 40 ) {
+		$b = array();
+		foreach ( $counts as $n ) {
+			$b[] = array( 'count' => $n, 'medianDays' => $days );
+		}
+		return array( 'lo' => $lo, 'hi' => $hi, 'count' => array_sum( $counts ), 'ppsf' => 230, 'medianDays' => $days, 'buckets' => $b );
+	};
+	$prices = array( 'days' => 90, 'all' => $group( 0, null, array( 20, 20, 30 ) ), 'ranges' => array( $group( 0, 350000, array( 10, 12, 20 ) ), $group( 350000, 450000, array( 1, 2, 1 ) ), $group( 450000, 2000000, array( 2, 2, 2 ) ), $group( 2000000, null, array( 0, 0, 0 ) ) ) );
+	$c      = City_Data::clean_snapshot( $raw( array( 'prices' => $prices ) ) );
+	$r      = Market::ranges( $c, 'Kennewick', '2026-12-24' );
+	$is( 'range names, without an empty top one', array_column( $r['groups'], 'name' ), array( 'All prices', '$0 to $350,000', '$350,000 to $450,000', '$450,000 to $2,000,000' ) );
+	$is( 'pace over 90 days', $r['groups'][1]['perDay'], 0.467 );
+	$is( 'a busy range has a trend', $r['groups'][1]['speed']['word'], 'rising' );
+	$is( 'four sales show only the count', array_slice( $r['groups'][2], 1 ), array( 'count' => 4, 'few' => true, 'perDay' => 0, 'days' => 0, 'ppsf' => 0, 'speed' => null ) );
+	$is( 'six sales have days but no trend', array( $r['groups'][3]['days'], $r['groups'][3]['speed']['word'] ), array( 40, '' ) );
+	$is( 'no ranges for a cut-off city', Market::ranges( array( 'partial' => true ) + $c, 'K', '2026-12-24' ), null );
+	$is( 'no ranges sent', array( $snap['prices'], Market::ranges( $snap, 'K', '2026-12-24' ) ), array( null, null ) );
+	$prices['all']['count'] = 'x';
+	$is( 'broken ranges are not kept', City_Data::clean_snapshot( $raw( array( 'prices' => $prices ) ) )['prices'], null );
+
 	// Questions.
 	$now = 1800000000;
 	$is( 'no home, no questions', Questions::fitting( array(), array(), array( 'watching' ) ), array() );

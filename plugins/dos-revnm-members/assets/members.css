@@ -97,6 +97,13 @@
 .dos-acct .rm-part h4 { margin: 0 0 8px; }
 .rm-pace { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; margin-top: 14px; }
 .rm-pace .rm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.rm-ranges { display: flex; flex-wrap: wrap; gap: 8px; }
+.rm-flat { margin-top: 14px; }
+.rm-flat .rm-tiles { margin: 0; }
+.dos-acct .rm-range { min-height: 40px; margin: 0; padding: 6px 14px; border: 1px solid var(--acct-border); border-radius: 8px; background: var(--acct-paper); color: var(--acct-ink); font: 600 14px/1.4 var(--dos-font, inherit); cursor: pointer; }
+.dos-acct .rm-range:hover { border-color: var(--acct-accent); }
+.dos-acct .rm-range[aria-pressed=true] { border-color: var(--acct-accent); background: var(--acct-accent); color: var(--acct-paper); }
+.dos-acct .rm-few { margin: 14px 0 0; padding: 16px 18px; border-radius: 10px; background: var(--acct-surface); }
 .rm-pace .rm-speed { padding: 16px 18px; border: 1px solid var(--acct-border); border-radius: 10px; }
 .dos-acct .rm-pace .rm-speed h4 { margin-top: 0; font-size: 15px; }
 .rm-pace .rm-speed + .rm-tiles .rm-tile { justify-content: center; }
@@ -130,4 +137,6 @@
 	.rm-band { grid-template-columns: minmax(0, 1fr); padding: 16px; }
 	.rm-band__why { padding: 10px 0 0; border: 0; border-top: 2px solid color-mix(in srgb, var(--acct-accent) 20%, transparent); }
 	.rm-sales { padding: 16px 12px; }
+	.rm-ranges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.dos-acct .rm-range { padding: 6px 8px; }
 }

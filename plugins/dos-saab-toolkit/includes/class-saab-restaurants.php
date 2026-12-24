@@ -155,6 +155,9 @@ class SAAB_Restaurants {
 			// letting core generate rewrite rules here would only produce a
 			// /restaurant/%postname%/ pattern nothing ever matches.
 			'rewrite'      => false,
+			// The review taxonomy behind /restaurant/<name>/ is also called saab_restaurant. With a query var of
+			// the same name, core reads those URLs as "the restaurant page with this slug" and every archive 404s.
+			'query_var'    => false,
 		) );
 	}
 

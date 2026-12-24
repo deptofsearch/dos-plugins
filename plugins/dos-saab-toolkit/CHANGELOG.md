@@ -5,6 +5,20 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-saab-toolkit-v<version>`.
 
+## 0.10.1
+
+**Restaurant-name archives resolve again.** The directory post type and the
+review taxonomy are both called `saab_restaurant`, so they shared a query var.
+Core reads that var as the post type's, so `/restaurant/<name>/` asked for the
+restaurant page with that slug and every archive was a 404 (some were rescued
+by core's guess at a similar slug). It predates 0.10.0, but it meant the 93
+redirects in 0.10.0 never ran. The post type now has no query var; its pages
+live at the site root and never used it. Checked on a real WordPress install,
+because the stubbed tests can't see core's request parsing.
+
+Archives that aren't redirected load again too, under the 0.10.0 rules: one
+post is `noindex`, two or more is indexable.
+
 ## 0.10.0
 
 **Thin pages, a new module (off until switched on).** Most restaurant pages are

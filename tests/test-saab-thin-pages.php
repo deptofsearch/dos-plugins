@@ -201,5 +201,12 @@ SAAB_Been_There::maybe_flush_on_meta( 1, 2, 'saab_linked_posts' );
 check( 'a new linked review clears the cache, a menu sync does not', $kept && ! isset( $GLOBALS['transients']['saab_been_there'] ) );
 check( 'miles: Kennewick to Seattle is about 170', abs( SAAB_Been_There::miles( array( 46.21, -119.14 ), array( 47.61, -122.33 ) ) - 178 ) < 12 );
 
+// The post type and the review taxonomy share a name. A shared query var makes core look for a restaurant page at
+// /restaurant/<name>/, so the archive 404s and the redirect never runs.
+$source = file_get_contents( dirname( __DIR__ ) . '/plugins/dos-saab-toolkit/includes/class-saab-restaurants.php' );
+$type   = substr( $source, strpos( $source, 'register_post_type( self::POST_TYPE' ) );
+$type   = substr( $type, 0, strpos( $type, 'private static function' ) );
+check( 'the restaurant post type gives up its query var to the review taxonomy', 1 === preg_match( "/'query_var'\\s*=>\\s*false/", $type ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

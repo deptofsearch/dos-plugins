@@ -1,6 +1,6 @@
 <?php
 /**
- * The numbers: value range, market speed, the "If you listed today" report and equity. Pure
+ * The numbers: value range, market speed, the "If you listed today" report. Pure
  * functions over stored city data; nothing here reads the database or calls an API.
  *
  * A sale row is a list: ZIP, type (s house, c condo or townhome, o other), sq ft, beds, date sold
@@ -340,25 +340,6 @@ final class Market {
 			},
 			array_slice( $near, 0, 5 )
 		);
-	}
-
-	/** Gain since purchase, equity after the loan, and gross rent yield, from what the member entered. */
-	public static function equity( array $home, $range ) {
-		if ( ! $range ) {
-			return null;
-		}
-		$out = array();
-		if ( ! empty( $home['bought_price'] ) ) {
-			$out['gain']        = $range['mid'] - $home['bought_price'];
-			$out['gainPercent'] = (int) round( $out['gain'] / $home['bought_price'] * 100 );
-		}
-		if ( ! empty( $home['loan'] ) ) {
-			$out['equity'] = $range['mid'] - $home['loan'];
-		}
-		if ( ! empty( $home['rent'] ) && $range['mid'] > 0 ) {
-			$out['yield'] = round( $home['rent'] * 12 / $range['mid'] * 100, 1 );
-		}
-		return $out ? $out : null;
 	}
 
 	/** Percent change of one figure since the city's previous refresh, or null. */

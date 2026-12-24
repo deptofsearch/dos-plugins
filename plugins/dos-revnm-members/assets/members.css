@@ -49,14 +49,15 @@
 
 .rm-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 14px; margin-bottom: 14px; }
 .dos-acct-card > .rm-field + .rm-field { margin-top: 16px; }
-.rm-money { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--acct-border); border-radius: 8px; }
-.rm-money legend { padding: 0 6px; font-size: 14px; font-weight: 600; }
-.rm-money .rm-fields { margin-bottom: 0; }
 .rm-form .dos-acct__error { margin-bottom: 12px; }
 .rm-unit { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin: 14px 0; }
 .rm-unit[hidden] { display: none; }
-.rm-facts .rm-fields { margin-top: 12px; }
-.rm-facts { margin-bottom: 14px; }
+.rm-found { margin-bottom: 16px; padding: 14px 16px; border-radius: 10px; background: var(--acct-surface); }
+.dos-acct .rm-found h4 { margin: 0 0 6px; outline: 0; }
+.dos-acct .rm-found p { margin: 0; }
+.dos-acct .rm-found .rm-found__address { font-size: 18px; font-weight: 700; }
+.dos-acct .rm-form > .rm-fine { margin-bottom: 12px; }
+.dos-acct .rm-form > .rm-fine:empty { display: none; }
 .dos-acct .rm-actions { margin-top: 16px; gap: 20px; }
 .rm-picker { position: relative; flex: 1 1 240px; margin-bottom: 14px; }
 .rm-follow { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }

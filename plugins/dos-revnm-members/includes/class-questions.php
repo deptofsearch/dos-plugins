@@ -49,7 +49,7 @@ final class Questions {
 			),
 			'rented'    => array(
 				'text'    => 'Is your investment home rented out now?',
-				'why'     => 'Add the monthly rent to the home to see its gross yield.',
+				'why'     => 'It tells us which numbers will help you most.',
 				'options' => array( 'yes' => 'Yes', 'no' => 'No' ),
 			),
 			'budget'    => array(

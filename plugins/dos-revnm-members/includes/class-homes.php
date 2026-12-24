@@ -47,7 +47,7 @@ final class Homes {
 		}
 	}
 
-	/** zpid and place_id are set on homes added by address, and empty on homes typed in by hand. */
+	/** zpid and place_id are set on homes added by address, and empty on homes typed in by hand before 0.3.0. */
 	public static function install() {
 		global $wpdb;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -152,80 +152,31 @@ final class Homes {
 		return '' !== $zpid && in_array( $zpid, array_column( self::homes( $user_id ), 'zpid' ), true );
 	}
 
-	/** Facts about a home. @return array|\WP_Error */
-	public static function clean( array $in ) {
-		$int  = static function ( $key ) use ( $in ) {
-			$v = isset( $in[ $key ] ) && is_scalar( $in[ $key ] ) ? preg_replace( '/[^\d.]/', '', (string) $in[ $key ] ) : '';
-			return '' === $v ? 0 : (int) round( (float) $v );
-		};
-		$type = isset( $in['type'] ) && 'condo' === $in['type'] ? 'condo' : 'house';
-		$sqft = $int( 'sqft' );
-		if ( $sqft < 200 || $sqft > 20000 ) {
-			return self::error( 'revnm_sqft', 'Enter the living area in square feet, between 200 and 20,000.' );
-		}
-		$zip = isset( $in['zip'] ) && is_scalar( $in['zip'] ) ? trim( (string) $in['zip'] ) : '';
-		if ( '' !== $zip && ! preg_match( '/^\d{5}$/', $zip ) ) {
-			return self::error( 'revnm_zip', 'Enter a 5-digit ZIP code, or leave it empty.' );
-		}
-		$year = (int) gmdate( 'Y' );
-		foreach ( array( 'built' => 1700, 'bought_year' => 1920 ) as $key => $min ) {
-			$v = $int( $key );
-			if ( $v && ( $v < $min || $v > $year + 1 ) ) {
-				return self::error( 'revnm_year', 'Check the year: it should have 4 digits.' );
-			}
-		}
-		$cap = static function ( $key, $max ) use ( $int ) {
-			return min( $max, $int( $key ) );
-		};
-		return array(
-			'type'         => $type,
-			'sqft'         => $sqft,
-			'beds'         => $cap( 'beds', 20 ),
-			'baths'        => isset( $in['baths'] ) && is_numeric( $in['baths'] ) ? max( 0, min( 20, round( $in['baths'] * 2 ) / 2 ) ) : 0,
-			'built'        => $int( 'built' ),
-			'zip'          => $zip,
-			'bought_year'  => $int( 'bought_year' ),
-			'bought_price' => $cap( 'bought_price', 100000000 ),
-			'loan'         => $cap( 'loan', 100000000 ),
-			'rent'         => $cap( 'rent', 1000000 ),
-		);
-	}
-
 	/**
-	 * Add a home ($id 0) or change one. A home added by address sends the lookup's token; the
-	 * address and property ID then come from the stored lookup, never from the browser, and they
-	 * and the city stay as they are when the home is changed.
+	 * Add a home ($id 0) or change one. A new home sends a finished lookup's token, and its address,
+	 * city and facts come from that stored lookup, never from the browser. Changing a home changes
+	 * its name and tag only.
 	 *
 	 * @return int|\WP_Error Home ID.
 	 */
 	public static function save( $user_id, $id, array $in ) {
-		$facts = self::clean( $in );
-		if ( is_wp_error( $facts ) ) {
-			return $facts;
-		}
 		$tag   = isset( $in['tag'] ) && is_string( $in['tag'] ) && isset( self::TAGS[ $in['tag'] ] ) ? $in['tag'] : 'watching';
 		$label = isset( $in['label'] ) && is_scalar( $in['label'] ) ? trim( mb_substr( sanitize_text_field( (string) $in['label'] ), 0, 60 ) ) : '';
-		$page  = isset( $in['page_id'] ) ? (int) $in['page_id'] : 0;
-		$found = ! $id && ! empty( $in['lookup'] ) ? Lookup::record( $in['lookup'] ) : null;
-		if ( ! $id && ! empty( $in['lookup'] ) && ! $found ) {
-			return self::error( 'revnm_lookup', 'That lookup has expired. Please pick the address again.', 409 );
-		}
-		$was = $id ? self::home( $user_id, $id ) : null;
-		if ( $found ) {
-			$page             = $found['page'];
-			$facts['address'] = $found['address'];
-		} elseif ( $was && ! empty( $was['address'] ) ) {
-			$page             = $was['page_id'];
-			$facts['address'] = $was['address'];
-		}
-		// Tracking a home follows its city. Outside the lock below, which following takes itself.
-		$ok = self::follow( $user_id, $page );
-		if ( is_wp_error( $ok ) ) {
-			return $ok;
+		$found = null;
+		if ( ! $id ) {
+			$found = Lookup::record( isset( $in['lookup'] ) ? $in['lookup'] : '' );
+			if ( ! $found ) {
+				return self::error( 'revnm_lookup', 'Please pick the address from the list again.', 409 );
+			}
+			// Tracking a home follows its city. Outside the lock below, which following takes itself.
+			$ok = self::follow( $user_id, $found['page'] );
+			if ( is_wp_error( $ok ) ) {
+				return $ok;
+			}
 		}
 		return \DOS_Accounts\Store::locked(
 			$user_id,
-			static function () use ( $user_id, $id, $facts, $tag, $label, $page, $found ) {
+			static function () use ( $user_id, $id, $tag, $label, $found ) {
 				global $wpdb;
 				$others = array_filter(
 					self::homes( $user_id ),
@@ -239,10 +190,10 @@ final class Homes {
 				if ( $found && self::has( $user_id, $found['zpid'] ) ) {
 					return self::error( 'revnm_have', 'You already track ' . $found['address'] . '.', 409 );
 				}
-				if ( ! $id && count( $others ) >= self::MAX_HOMES ) {
+				if ( $found && count( $others ) >= self::MAX_HOMES ) {
 					return self::error( 'revnm_limit', sprintf( 'You can track up to %d homes. Remove one to add another.', self::MAX_HOMES ), 409 );
 				}
-				if ( count( array_keys( array_column( $others, 'page_id' ), $page, true ) ) >= self::MAX_PER_CITY ) {
+				if ( $found && count( array_keys( array_column( $others, 'page_id' ), $found['page'], true ) ) >= self::MAX_PER_CITY ) {
 					return self::error( 'revnm_limit', sprintf( 'You can track up to %d homes in one city.', self::MAX_PER_CITY ), 409 );
 				}
 				if ( 'home' === $tag && in_array( 'home', array_column( $others, 'tag' ), true ) ) {
@@ -250,21 +201,25 @@ final class Homes {
 				}
 				$now  = gmdate( 'Y-m-d H:i:s' );
 				$data = array(
-					'page_id' => $page,
 					'label'   => $label,
 					'tag'     => $tag,
-					'facts'   => wp_json_encode( $facts ),
 					'updated' => $now,
 				);
-				if ( $found ) {
-					$data['zpid']     = $found['zpid'];
-					$data['place_id'] = $found['place_id'];
-				}
 				// phpcs:disable WordPress.DB.DirectDatabaseQuery
 				if ( $id ) {
 					$done = $wpdb->update( self::table(), $data, array( 'id' => (int) $id, 'user_id' => (int) $user_id ) );
 				} else {
-					$done = $wpdb->insert( self::table(), $data + array( 'user_id' => (int) $user_id, 'created' => $now ) );
+					$done = $wpdb->insert(
+						self::table(),
+						$data + array(
+							'user_id'  => (int) $user_id,
+							'page_id'  => $found['page'],
+							'zpid'     => $found['zpid'],
+							'place_id' => $found['place_id'],
+							'facts'    => wp_json_encode( $found['facts'] + array( 'address' => $found['address'] ) ),
+							'created'  => $now,
+						)
+					);
 				}
 				// phpcs:enable
 				if ( false === $done ) {

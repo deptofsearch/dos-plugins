@@ -130,7 +130,7 @@ final class Dashboard {
 		return $out;
 	}
 
-	/** A home as the member sees it: facts, value range and equity. */
+	/** A home as the member sees it: facts and value range. */
 	public static function home_card( array $home ) {
 		$city  = City_Data::city( $home['page_id'] );
 		$name  = $city ? $city['city'] : 'your city';
@@ -139,13 +139,12 @@ final class Dashboard {
 			$range['date'] = Market::date( $range['date'], 'M j, Y' );
 		}
 		return array(
-			'id'     => $home['id'],
-			'title'  => Homes::title( $home ),
-			'city'   => $city ? $city['name'] : '',
-			'owned'  => Homes::owned( $home ),
-			'facts'  => $home,
-			'range'  => $range,
-			'equity' => Homes::owned( $home ) ? Market::equity( $home, $range ) : null,
+			'id'    => $home['id'],
+			'title' => Homes::title( $home ),
+			'city'  => $city ? $city['name'] : '',
+			'owned' => Homes::owned( $home ),
+			'facts' => $home,
+			'range' => $range,
 		);
 	}
 

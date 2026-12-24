@@ -5,6 +5,28 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.3.0
+
+Adding a home takes an address or a link to its listing, and nothing else.
+
+- **The details boxes are gone:** home type, size, bedrooms, bathrooms, year, ZIP and city all come
+  from the property records. The owner asked for fewer options, so there is no "by hand" way in any
+  more. A home the records don't have, or list without a living area, can't be added.
+- **Paste a link.** Zillow, Redfin, Homes.com, Realtor.com and most local sites write the address (or
+  Zillow's property ID) in the link, so the page is never opened. Other sites' pages are opened once
+  and only an address is read. The facts still come from the property lookup, so every home has the
+  same ones. Big listing sites are never opened, and links are not stored.
+- **Opening links is guarded,** because a member chooses them: public servers only, connected to the IP
+  that was checked, redirects checked one by one, and nothing from the page is shown.
+- **The member confirms.** What the lookup found is shown under "Is this the right home?" before
+  anything is saved.
+- **A full address can be typed** without picking a suggestion, so a Google outage doesn't stop anyone.
+- **No equity tracker.** Its boxes (year bought, price paid, loan, rent) were removed, so the figures
+  are no longer shown. Numbers members had already saved stay with the home, in "Download my data",
+  until they remove it.
+- **Changing a home** changes only its name and what it is to them.
+- **Needs the lookup.** Without the n8n workflow, the tab says a home can't be added right now.
+
 ## 0.2.0
 
 Members add a home by typing its address.

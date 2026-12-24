@@ -12,7 +12,8 @@ defined( 'ABSPATH' ) || exit;
 
 final class Settings {
 
-	const OPTION = 'dos_accounts';
+	const OPTION    = 'dos_accounts';
+	const TURNSTILE = array( 'turnstile_key', 'turnstile_secret' );
 
 	public static function defaults() {
 		return array(
@@ -36,7 +37,37 @@ final class Settings {
 
 	public static function all() {
 		$saved = get_option( self::OPTION, array() );
-		return array_merge( self::defaults(), is_array( $saved ) ? $saved : array() );
+		$all   = array_merge( self::defaults(), is_array( $saved ) ? $saved : array() );
+		foreach ( self::TURNSTILE as $k ) {
+			$all[ $k ] = self::cloudflare( $all[ $k ] );
+		}
+		return $all;
+	}
+
+	/**
+	 * The value when it looks like a Turnstile key or secret ("0x4AAA…", or Cloudflare's 1x, 2x and
+	 * 3x test keys), else ''. The site key is printed on public pages, so nothing else may pass:
+	 * browsers have filled these fields with a saved login.
+	 */
+	public static function cloudflare( $v ) {
+		return is_string( $v ) && preg_match( '/^[0-3]x[A-Za-z0-9_-]{18,98}$/D', $v ) ? $v : '';
+	}
+
+	/** Remove stored Turnstile values that can't be keys. They may be someone's saved login. */
+	public static function drop_bad_turnstile() {
+		$saved = get_option( self::OPTION, array() );
+		if ( ! is_array( $saved ) ) {
+			return;
+		}
+		$clean = $saved;
+		foreach ( self::TURNSTILE as $k ) {
+			if ( isset( $clean[ $k ] ) ) {
+				$clean[ $k ] = self::cloudflare( $clean[ $k ] );
+			}
+		}
+		if ( $clean !== $saved ) {
+			update_option( self::OPTION, $clean );
+		}
 	}
 
 	/** Clean a settings form. An empty secret field keeps the stored secret. */
@@ -49,15 +80,16 @@ final class Settings {
 			$v = sanitize_email( $text( $k ) );
 			return is_email( $v ) ? $v : '';
 		};
-		$secret = $text( 'turnstile_secret' );
+		$key    = self::cloudflare( $text( 'turnstile_key' ) );
+		$secret = self::cloudflare( $text( 'turnstile_secret' ) );
 		return array(
 			'page_id'          => absint( $text( 'page_id' ) ),
 			'from_email'       => $mail( 'from_email' ),
 			'reply_to'         => $mail( 'reply_to' ),
 			'menu_location'    => sanitize_key( $text( 'menu_location' ) ),
 			'menu_label'       => $text( 'menu_label' ),
-			'turnstile_key'    => $text( 'turnstile_key' ),
-			'turnstile_secret' => '' === $text( 'turnstile_key' ) ? '' : ( '' !== $secret ? $secret : $old['turnstile_secret'] ),
+			'turnstile_key'    => $key,
+			'turnstile_secret' => '' === $key ? '' : ( '' !== $secret ? $secret : $old['turnstile_secret'] ),
 			'postal'           => $text( 'postal' ),
 			'batch'            => max( 1, min( 200, absint( $text( 'batch' ) ) ) ),
 			'consent'          => $text( 'consent' ),

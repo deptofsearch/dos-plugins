@@ -48,6 +48,10 @@ namespace {
 	function get_user_meta( $id, $k, $one = false ) { return $GLOBALS['meta'][ $id ][ $k ] ?? ''; }
 	function update_user_meta( $id, $k, $v ) { $GLOBALS['meta'][ $id ][ $k ] = $v; return true; }
 	function delete_user_meta( $id, $k ) { unset( $GLOBALS['meta'][ $id ][ $k ] ); }
+	function update_option( $k, $v ) { $GLOBALS['opt'][ $k ] = $v; return true; }
+	function sanitize_email( $s ) { return $s; }
+	function is_email( $s ) { return false !== strpos( $s, '@' ); }
+	function absint( $n ) { return abs( (int) $n ); }
 	function get_option( $k, $d = false ) { return $GLOBALS['opt'][ $k ] ?? $d; }
 	function wp_salt( $s ) { return "salt-$s"; }
 	function wp_generate_password( $n ) { return substr( bin2hex( random_bytes( $n ) ), 0, $n ); }
@@ -186,6 +190,20 @@ namespace DOS_Accounts {
 	Digests::queue( 'nothing', '2026-12' );
 	$is( 'unknown list', $GLOBALS['wpdb']->queries, array() );
 	$is( 'with an address', Digests::queue( 'news', '2026-12' ), 1 );
+
+	// Turnstile values: only Cloudflare-shaped ones are kept, used or printed.
+	$real = '0x4AAAAAAAabcdefghijklmn';
+	$is( 'real and test keys pass', array( Settings::cloudflare( $real ), Settings::cloudflare( '1x00000000000000000000AA' ) ), array( $real, '1x00000000000000000000AA' ) );
+	$is( 'logins do not', array( Settings::cloudflare( 'somebody1234' ), Settings::cloudflare( 'me@example.com' ), Settings::cloudflare( $real . "\n" ), Settings::cloudflare( array() ) ), array( '', '', '', '' ) );
+	$GLOBALS['opt'][ Settings::OPTION ] = array( 'turnstile_key' => 'somebody1234', 'turnstile_secret' => 'a saved password', 'postal' => 'PO Box 1' );
+	$is( 'a filled-in login leaves Turnstile off', array( Security::turnstile_enabled(), Security::turnstile_ok( '' ), Settings::get( 'turnstile_key' ) ), array( false, true, '' ) );
+	Settings::drop_bad_turnstile();
+	$is( 'and is deleted, the rest kept', $GLOBALS['opt'][ Settings::OPTION ], array( 'turnstile_key' => '', 'turnstile_secret' => '', 'postal' => 'PO Box 1' ) );
+	$s = Settings::sanitize( array( 'turnstile_key' => 'somebody1234', 'turnstile_secret' => 'a saved password' ) );
+	$is( 'never saved from the form', array( $s['turnstile_key'], $s['turnstile_secret'] ), array( '', '' ) );
+	$GLOBALS['opt'][ Settings::OPTION ] = array( 'turnstile_key' => $real, 'turnstile_secret' => $real );
+	$is( 'an empty secret keeps the stored one', Settings::sanitize( array( 'turnstile_key' => $real ) )['turnstile_secret'], $real );
+	$is( 'no password field on the settings page', strpos( file_get_contents( $inc . 'class-admin.php' ), "'password'" ), false );
 
 	ob_end_clean();
 	echo "$pass passed, $fail failed\n";

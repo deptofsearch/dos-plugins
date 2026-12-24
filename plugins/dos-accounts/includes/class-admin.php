@@ -52,6 +52,12 @@ final class Admin {
 	public static function save() {
 		self::guard( 'dos_accounts_save' );
 		update_option( Settings::OPTION, Settings::sanitize( wp_unslash( $_POST ) ) ); // phpcs:ignore WordPress.Security.NonceVerification -- guard().
+		foreach ( Settings::TURNSTILE as $k ) {
+			$typed = isset( $_POST[ $k ] ) && is_string( $_POST[ $k ] ) ? sanitize_text_field( wp_unslash( $_POST[ $k ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- guard().
+			if ( '' !== $typed && '' === Settings::cloudflare( $typed ) ) {
+				self::done( 'bad-key' );
+			}
+		}
 		self::done( 'saved' );
 	}
 
@@ -124,6 +130,7 @@ final class Admin {
 		$o    = Settings::all();
 		$msgs = array(
 			'saved'    => 'Settings saved.',
+			'bad-key'  => 'Settings saved, except the Turnstile keys: what was in those fields isn\'t a Cloudflare key, so it was not kept. Your browser may have filled them in.',
 			'page'     => 'The account page is ready as a draft. Publish it when you want members to sign in.',
 			'test-ok'  => 'The test email was accepted by the mail server. Check your inbox and the spam folder.',
 			'test-bad' => 'The mail server refused the test email.',
@@ -148,9 +155,10 @@ final class Admin {
 		echo '<h2>Settings</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="dos_accounts_save">';
 		wp_nonce_field( 'dos_accounts_save' );
 		echo '<table class="form-table" role="presentation">';
+		// No password field here: browsers fill one, and the field above it, with a saved login.
 		$text = static function ( $key, $label, $help = '', $type = 'text' ) use ( $o ) {
-			$value = 'password' === $type ? '' : $o[ $key ];
-			echo '<tr><th><label for="dos-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td><input class="regular-text" id="dos-' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" type="' . esc_attr( $type ) . '" value="' . esc_attr( $value ) . '" autocomplete="off">' . ( $help ? '<p class="description">' . esc_html( $help ) . '</p>' : '' ) . '</td></tr>';
+			$value = 'turnstile_secret' === $key ? '' : $o[ $key ];
+			echo '<tr><th><label for="dos-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td><input class="regular-text" id="dos-' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" type="' . esc_attr( $type ) . '" value="' . esc_attr( $value ) . '" autocomplete="off" data-1p-ignore data-bwignore data-lpignore="true" data-form-type="other">' . ( $help ? '<p class="description">' . esc_html( $help ) . '</p>' : '' ) . '</td></tr>';
 		};
 		$text( 'page_id', 'Account page ID', 'The page holding [dos_account].', 'number' );
 		$text( 'from_email', 'From address', 'A mailbox on this site\'s domain. Empty uses WordPress\'s default.', 'email' );
@@ -164,8 +172,8 @@ final class Admin {
 		}
 		echo '</select><p class="description">Adds "Sign in" at the end of this menu.</p></td></tr>';
 		$text( 'menu_label', 'Header text when signed in', 'Default: My account.' );
-		$text( 'turnstile_key', 'Turnstile site key', 'Cloudflare\'s free bot check. Empty turns it off.' );
-		$text( 'turnstile_secret', 'Turnstile secret', '' !== Settings::turnstile_secret() ? 'Saved. Leave empty to keep it.' : '', 'password' );
+		$text( 'turnstile_key', 'Turnstile site key', 'Optional: Cloudflare\'s free bot check. Starts with 0x. Empty turns it off.' );
+		$text( 'turnstile_secret', 'Turnstile secret', '' !== Settings::turnstile_secret() ? 'Saved. Leave empty to keep it.' : '' );
 		echo '</table><p><button class="button button-primary">Save settings</button></p></form>';
 
 		$smtp = Settings::smtp();

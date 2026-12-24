@@ -77,6 +77,8 @@ foreach ( array( 'accent', 'accent-tint', 'on-accent', 'ink', 'muted', 'border',
 	check( "sets the shared --dos-$t token", 1 === preg_match( '/--dos-' . preg_quote( $t, '/' ) . '\s*:/', $tokens ) );
 }
 
+check( 'footer menu links are not left in the theme\'s white', 1 === preg_match( '/body\.revnm-styles #footer \.footer-nav li a \{[^}]*color: var\(--revnm-muted\)/', $css_nc ) );
+
 $renderer = '';
 foreach ( glob( $root . '/docs/revnm-styles/*.js' ) as $f ) {
 	$renderer .= file_get_contents( $f );

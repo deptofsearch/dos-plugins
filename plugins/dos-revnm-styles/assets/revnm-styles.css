@@ -156,6 +156,12 @@ body.revnm-styles { font-family: var(--revnm-font); }
    (--rv-accent) and the City Search box's button color setting. */
 body.revnm-styles { --rv-accent: var(--revnm-accent); --theme_accent: var(--revnm-accent); }
 body.revnm-styles .revnm-home { --rv-accent: var(--revnm-accent); }
+/* The footer menu (Appearance > Menus > Footer). The theme colors its links white for a dark footer,
+   which this site doesn't have. The IDs are needed to out-rank the theme's own #footer rules. */
+body.revnm-styles #footer .footer-nav { margin: 24px auto; padding: 16px 0 0; border-top: 1px solid var(--revnm-border); }
+body.revnm-styles #footer .footer-nav li a { display: inline-block; padding: 10px 12px; font-size: 14px; color: var(--revnm-muted); }
+body.revnm-styles #footer .footer-nav li a:hover,
+body.revnm-styles #footer .footer-nav li a:focus-visible { color: var(--revnm-accent); text-decoration: underline; }
 body.revnm-styles .dos-city-search { --dos-cs-accent: var(--revnm-accent); }
 body.revnm-styles .dos-city-search .dos-cs-list li[aria-selected="true"],
 body.revnm-styles .dos-city-search .dos-cs-list li:hover { background: rgba(37, 99, 235, .1); }

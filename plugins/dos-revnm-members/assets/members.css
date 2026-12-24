@@ -132,6 +132,24 @@
 .rm-sale__top small { display: block; font-size: 13px; color: var(--acct-muted); }
 .dos-acct .rm-sale p { margin: 4px 0 0; }
 .dos-acct .rm-sale .rm-sale__adjusted { margin-top: 10px; padding: 6px 10px; border-radius: 6px; background: var(--acct-surface); }
+/* Two or more homes: one line each, opening in place. */
+.rm-homes { container-type: inline-size; border: 1px solid var(--acct-border); border-radius: var(--acct-radius); background: var(--acct-paper); overflow: hidden; }
+.rm-home + .rm-home { border-top: 1px solid var(--acct-border); }
+.dos-acct .rm-home > summary { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto minmax(200px, auto); gap: 16px; align-items: center; margin: 0; padding: 14px 20px; list-style: none; cursor: pointer; }
+.rm-home > summary::-webkit-details-marker { display: none; }
+.rm-home > summary::before { content: ''; width: 8px; height: 8px; border: solid var(--acct-accent); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.rm-home[open] > summary::before { transform: rotate(45deg); }
+.rm-home > summary:hover,
+.rm-home[open] > summary { background: var(--revnm-accent-tint, #eff6ff); }
+.dos-acct .rm-home > summary:focus { outline-offset: -3px; }
+.dos-acct .rm-home > summary:focus:not(:focus-visible) { outline: none; }
+.dos-acct .rm-home__name h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.dos-acct .rm-home__name .rm-fine { display: block; margin: 2px 0 0; }
+.rm-home__figures { display: contents; }
+.rm-home__figures .rm-pill { grid-column: 3; }
+.rm-home__range { grid-column: 4; font-size: 18px; font-weight: 700; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--acct-accent) 75%, #000); }
+.rm-home__range--none { font-size: 14px; font-weight: 400; color: var(--acct-muted); }
+.rm-home__body { padding: 16px 20px 20px; }
 /* By the card's width, not the screen's: themes differ in how much room the page gets. */
 /* One of the site's own colors per kind of figure and per section, so they are easy to tell apart.
    --rm-hue is the color, --rm-tint the pale version behind it. Text uses the hue darkened to stay readable. */
@@ -145,6 +163,10 @@
 .dos-acct .rm-sales[class*=rm-sales--] .rm-sale { border-color: color-mix(in srgb, var(--rm-hue) 25%, var(--acct-paper)); }
 
 @container (max-width: 640px) {
+	.dos-acct .rm-home > summary { grid-template-columns: 10px minmax(0, 1fr); gap: 6px 12px; padding: 14px 16px; }
+	.rm-home__figures { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+	.rm-home__range { order: -1; }
+	.rm-home__body { padding: 14px 16px 18px; }
 	.rm-band { grid-template-columns: minmax(0, 1fr); padding: 16px; }
 	.rm-band__why { padding: 10px 0 0; border: 0; border-top: 2px solid color-mix(in srgb, var(--acct-accent) 20%, transparent); }
 	.rm-sales { padding: 16px 12px; }

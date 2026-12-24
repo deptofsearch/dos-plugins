@@ -356,25 +356,48 @@
 		);
 	}
 
-	/* A home's value and market. Asks for a new one first when there is none, or behind an old one. */
-	function value( home, ctx ) {
+	/* A home's value and market. Asks for a new one first when there is none, or behind an old one.
+	   tell( home, failed ) hears about each change, for the home's line in the list. */
+	function value( home, ctx, tell ) {
 		var box = h( 'div', { class: 'rm-value' } );
 		function draw( home ) {
 			var v = home.value;
+			if ( tell ) { tell( home ); }
 			fill( box, v ? [
 				band( v, ctx ), v.estimate ? chips( v.facts, ctx ) : null, notes( v ), pace( v.speed, v.zip, ctx ), sales( v.comps, ctx ), home.owned ? listing( home, ctx ) : null,
 				h( 'p', { class: 'rm-fine rm-after' }, 'This is an automated estimate from public records and recent sales. We haven’t seen the inside of the home, so its condition and updates aren’t reflected. It is not an appraisal or a price opinion from a licensed agent. As of ' + v.date + '.' )
 			] : h( 'p', { class: 'rm-fine' }, 'This home was added without an address lookup, so we can’t find the sales near it. Remove it and add it by its address to see its value range.' ) );
 		}
 		function ask() {
+			if ( ! home.value && tell ) { tell( home ); }
 			if ( ! home.value ) { fill( box, h( 'p', { role: 'status' }, 'Finding recent sales near this home. This can take up to a minute.' ) ); }
 			ctx.api( api + 'homes/' + home.id + '/value', { method: 'POST', body: {} } ).then( draw ).catch( function ( e ) {
+				if ( tell ) { tell( home, true ); }
 				if ( ! home.value ) { fill( box, h( 'p', { class: 'dos-acct__error' }, e.message ), h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: ask }, 'Try again' ) ); }
 			} );
 		}
 		if ( home.value || ! home.due ) { draw( home ); }
 		if ( home.due ) { ask(); }
 		return box;
+	}
+
+	/* One home in the list: its range and market speed on the line, everything else under it when opened. open remembers which are, by id. */
+	function row( home, tag, body, open, ctx ) {
+		var figures = h( 'span', { class: 'rm-home__figures' } );
+		var line = h( 'details', { class: 'rm-home' },
+			h( 'summary', {}, h( 'span', { class: 'rm-home__name' }, h( 'h3', {}, home.title ), h( 'span', { class: 'rm-fine' }, [ home.title === tag ? '' : tag, home.city ].filter( Boolean ).join( ' · ' ) ) ), figures )
+		);
+		line.open = !! open[ home.id ];
+		line.addEventListener( 'toggle', function () { open[ home.id ] = line.open; } );
+		line.append( body( function ( now, failed ) {
+			var v = now.value, e = v && v.estimate, label = v && v.speed && v.speed.label;
+			fill( figures,
+				label ? h( 'span', { class: 'rm-pill rm-pill--' + label }, { fast: 'Fast', balanced: 'Balanced', slow: 'Slow' }[ label ] + ' market' ) : null,
+				e ? h( 'strong', { class: 'rm-home__range' }, ctx.money( e.low ) + ' – ' + ctx.money( e.high ) )
+					: h( 'span', { class: 'rm-home__range rm-home__range--none' }, ! v && now.due && ! failed ? 'Finding recent sales…' : 'No range yet' )
+			);
+		} ) );
+		return line;
 	}
 
 	/* City box with suggestions from the site's own city pages. choose( { id, name } ). */
@@ -610,24 +633,29 @@
 	} } );
 
 	window.DosAccounts.tab( 'homes', { render: function ( el, ctx ) {
+		var known = null, open = {};
 		return ctx.api( api + 'homes' ).then( function draw( d ) {
+			var many = d.homes.length > 1, before = known;
+			known = d.homes.map( function ( home ) { return home.id; } );
+			// A home that was just added opens itself. The rest stay as the member left them.
+			known.forEach( function ( id ) { if ( many && before && before.indexOf( id ) < 0 ) { open[ id ] = true; } } );
 			var intro = d.homes.length ? null : h( 'p', {}, 'Add your home by its address, or paste a link to its listing, and we’ll work out a value range from recent sales of similar homes near it.' );
 			var back = d.homes.length ? function () { draw( d ); } : null;
 			function show( form, focus ) {
 				fill( el, h( 'h2', {}, 'My homes' ), intro, form );
 				if ( focus ) { form.querySelector( 'select, input' ).focus(); }
 			}
-			function card( home ) {
+			function card( home, tell ) {
 				var f = home.facts;
 				var facts = homeFacts( f, ctx ) + ( f.zip ? ', ' + f.zip : '' );
 				var remove = h( 'button', { type: 'button', class: 'dos-acct-link', onclick: function () {
 					if ( remove.textContent === 'Remove' ) { remove.textContent = 'Remove for good?'; return; }
 					ctx.api( api + 'homes/' + home.id, { method: 'DELETE' } ).then( function ( n ) { ctx.say( 'Home removed.' ); draw( n ); } ).catch( fail( ctx ) );
 				}, onblur: function () { remove.textContent = 'Remove'; } }, 'Remove' );
-				return h( 'article', { class: 'dos-acct-card' },
-					h( 'h3', {}, home.title ),
-					h( 'p', { class: 'rm-fine' }, ( home.title === d.tags[ f.tag ] ? '' : d.tags[ f.tag ] + '. ' ) + ( f.address && f.address !== home.title ? f.address + ', ' : '' ) + home.city + '. ' + facts + '.' ),
-					value( home, ctx ),
+				return h( 'article', { class: many ? 'rm-home__body' : 'dos-acct-card' },
+					many ? null : h( 'h3', {}, home.title ),
+					h( 'p', { class: 'rm-fine' }, ( many || home.title === d.tags[ f.tag ] ? '' : d.tags[ f.tag ] + '. ' ) + ( f.address && f.address !== home.title ? f.address + ', ' + home.city + '. ' : many ? '' : home.city + '. ' ) + facts + '.' ),
+					value( home, ctx, tell ),
 					h( 'div', { class: 'dos-acct__row rm-actions' }, h( 'button', { type: 'button', class: 'dos-acct-link', onclick: function () { show( editForm( home, d, ctx, draw, back ), true ); } }, 'Change' ), remove )
 				);
 			}
@@ -637,7 +665,9 @@
 			}
 			fill( el,
 				h( 'div', { class: 'rm-head' }, h( 'h2', {}, 'My homes' ), d.homes.length < d.max ? h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: function () { show( addForm( d, ctx, draw, back ), true ); } }, 'Add a home' ) : null ),
-				d.homes.map( card )
+				many ? h( 'div', { class: 'rm-homes' }, d.homes.map( function ( home ) {
+					return row( home, d.tags[ home.facts.tag ], function ( tell ) { return card( home, tell ); }, open, ctx );
+				} ) ) : card( d.homes[ 0 ] )
 			);
 		} );
 	} } );

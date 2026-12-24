@@ -5,6 +5,18 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.7.0
+
+My homes with two or more homes is now a list.
+
+- **Why:** each home's card is about two screens tall, so with several homes the owner couldn't see them
+  together. The owner picked this from three layouts.
+- Each home is one line: name, city, market speed and value range. Opening a line shows the same details as
+  before, right under it. Lines start closed, except a home that was just added.
+- More than one can be open at a time, so two homes can be compared. The tab remembers which are open
+  after a change or a removal.
+- A single home still shows as a full card.
+
 ## 0.6.1
 
 - **A little more color on a followed city, to tell the figures apart (the owner's ask).** Sales, pace,

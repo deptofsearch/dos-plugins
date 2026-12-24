@@ -174,7 +174,7 @@ class SAAB_Restaurant_Browse {
 	}
 
 	/** Blog cuisine categories read "Vietnamese Food in Tri-Cities"; a pill or card only needs "Vietnamese Food". */
-	private static function short_cuisine( $name ) {
+	public static function short_cuisine( $name ) {
 		return trim( preg_replace( '/\s+in\s+.+$/i', '', $name ) );
 	}
 

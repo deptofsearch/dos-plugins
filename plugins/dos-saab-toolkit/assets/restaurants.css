@@ -625,6 +625,73 @@ body.saab-restaurant-page #content {
 	color: var(--saab-accent);
 }
 
+/* Where I've been: reviews of similar places, on pages the reviewer hasn't eaten at */
+
+.saab-restaurant__been-intro {
+	margin: 0 0 1em;
+	color: var(--saab-muted);
+}
+
+.saab-restaurant__been ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+	gap: 16px;
+}
+
+.saab-restaurant__been li {
+	margin: 0;
+}
+
+.saab-restaurant__been a {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	overflow: hidden;
+	border: 1px solid var(--saab-line);
+	border-radius: 8px;
+	background: var(--saab-surface);
+	color: var(--saab-ink);
+	text-decoration: none;
+}
+
+.saab-restaurant__been a:hover,
+.saab-restaurant__been a:focus-visible {
+	border-color: var(--saab-accent);
+}
+
+.saab-restaurant__been-photo {
+	display: block;
+	aspect-ratio: 4 / 3;
+	background: var(--saab-sunk);
+}
+
+.saab-restaurant__been-photo img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.saab-restaurant__been-body {
+	display: grid;
+	gap: 4px;
+	padding: 12px 14px 14px;
+	font-size: 0.9em;
+	line-height: 1.45;
+}
+
+.saab-restaurant__been-body strong {
+	font-size: 1.1em;
+}
+
+.saab-restaurant__been-city,
+.saab-restaurant__been-line {
+	color: var(--saab-muted);
+}
+
 /* Similar spots */
 
 .saab-restaurant__similar ul {

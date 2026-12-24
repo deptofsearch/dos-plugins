@@ -3,7 +3,7 @@ Contributors: departmentofsearch
 Requires at least: 6.6
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 0.9.8
+Stable tag: 0.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,10 +16,16 @@ Modules, each off until ticked under Settings → SAAB Toolkit:
 * SEO tags
 * Responsive image markup
 * Restaurant pages: the saab_restaurant post type filled by n8n, with its dish board, menu, photos and visit history
+* Thin pages: keeps pages with little on them out of search engines and the sitemap, and redirects restaurant-name archives
 
 Formerly "SAAB Toolkit" (saab-toolkit). Settings and data carry over: deactivate the old plugin, then activate this one.
 
 == Changelog ==
+
+= 0.10.0 =
+* New module, off until ticked: Thin pages. 89 listed restaurant pages, tags with fewer than three posts and other review archives with one are marked noindex and left out of the sitemap, and 93 restaurant-name archives redirect to the restaurant's page. Nothing is unpublished, and a page comes back by itself once it is reviewed or fills up.
+* A "Search engines" box on each restaurant overrides those rules.
+* Restaurant pages the reviewer hasn't eaten at show "Where I've Been That's Similar": up to four cards linking to reviews of places with the same cuisine or dishes, nearest first.
 
 = 0.9.8 =
 * No plugin file names a person. Nothing else changes.

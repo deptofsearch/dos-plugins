@@ -87,6 +87,12 @@
 .dos-acct .rm-band__why p + p { margin-top: 6px; }
 .rm-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; font-size: 14px; }
 .rm-chip { padding: 4px 12px; border: 1px solid var(--acct-border); border-radius: 8px; white-space: nowrap; }
+.rm-notes { margin-top: 16px; padding: 14px 18px; border-left: 3px solid var(--acct-accent); border-radius: 0 8px 8px 0; background: var(--acct-surface); }
+.dos-acct .rm-notes h4 { margin: 0 0 4px; font-size: 15px; }
+.dos-acct .rm-notes p { margin: 0; font-size: 14px; }
+.dos-acct .rm-notes ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 4px 24px; margin: 8px 0 12px; padding: 0 0 0 18px; font-size: 14px; }
+.dos-acct .rm-notes li { margin: 0; }
+.dos-acct .rm-notes .rm-notes__advice { font-weight: 600; }
 .rm-part { margin-top: 28px; }
 .dos-acct .rm-part h4 { margin: 0 0 8px; }
 .rm-pace { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; margin-top: 14px; }

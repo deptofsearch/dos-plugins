@@ -5,6 +5,14 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-market-images-v<version>`.
 
+## 1.10.0
+
+One URL per state search. `/washington-home-values-by-city/` and `/washington/` target the same searches, as do Oregon's and California's, so they compete with each other in Google. Department of Search LLC decided (2026-12-15) to redirect each roundup post to its state hub and have the hub carry the roundup.
+
+The three posts now 301 to their hubs and leave the sitemap. Each hub shows its roundup below its city list, with a link to it at the top. The content is read from the post at display time (`includes/state-roundups.php`, the_content priority 22), so the monthly n8n workflow keeps writing to the post as before and the hub follows without a change to either saved page. Nothing redirects unless both the post and the hub are published. The filter `dos_mi_state_roundups` (false) turns it off and the posts come back.
+
+Only Washington, Oregon and California are covered, because those are the three that were approved.
+
 ## 1.9.1
 
 No personal names in the plugin's files. The plugin's changelog, readme and

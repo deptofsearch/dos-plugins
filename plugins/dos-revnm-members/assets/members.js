@@ -28,8 +28,9 @@
 		return h( 'span', { class: 'rm-change' }, n === 0 ? 'Same as ' + since : ( n > 0 ? '▲ Up ' : '▼ Down ' ) + Math.abs( n ) + '% since ' + since );
 	}
 
-	function tile( label, value, note ) {
-		return h( 'div', { class: 'rm-tile' }, h( 'span', { class: 'rm-tile__label' }, label ), h( 'span', { class: 'rm-tile__value' }, value ), note );
+	/* kind is the figure's color on a city: count, pace, days or ppsf. */
+	function tile( label, value, note, kind ) {
+		return h( 'div', { class: 'rm-tile' + ( kind ? ' rm-tile--' + kind : '' ) }, h( 'span', { class: 'rm-tile__label' }, label ), h( 'span', { class: 'rm-tile__value' }, value ), note );
 	}
 
 	/* A partial city's count and days come from a list that was cut off, so they are left out. */
@@ -37,10 +38,10 @@
 		var active = c.mode === 'active';
 		var a = c.all;
 		return h( 'div', { class: 'rm-tiles' },
-			a.ppsf ? tile( 'Per square foot', ctx.money( a.ppsf ), change( c.change.ppsf, c.prev ) ) : null,
-			c.partial ? null : tile( active ? 'Homes for sale' : 'Sold in 30 days', ctx.num( a.count ), change( c.change.count, c.prev ) ),
-			a.perDay && ! active && ! c.partial ? tile( 'Selling', rate( a.perDay ) ) : null,
-			a.days && ! c.partial ? tile( active ? 'Median days listed' : 'Days to close', ctx.num( a.days ), change( c.change.days, c.prev ) ) : null
+			a.ppsf ? tile( 'Per square foot', ctx.money( a.ppsf ), change( c.change.ppsf, c.prev ), 'ppsf' ) : null,
+			c.partial ? null : tile( active ? 'Homes for sale' : 'Sold in 30 days', ctx.num( a.count ), change( c.change.count, c.prev ), 'count' ),
+			a.perDay && ! active && ! c.partial ? tile( 'Selling', rate( a.perDay ), null, 'pace' ) : null,
+			a.days && ! c.partial ? tile( active ? 'Median days listed' : 'Days to close', ctx.num( a.days ), change( c.change.days, c.prev ), 'days' ) : null
 		);
 	}
 
@@ -192,9 +193,9 @@
 	}
 
 	/* Median prices of the city's parts, as the same cards a home's nearby sales use. */
-	function groups( title, note, list, c, ctx ) {
+	function groups( kind, title, note, list, c, ctx ) {
 		if ( ! list.length ) { return null; }
-		return h( 'section', { class: 'rm-part rm-sales' }, h( 'h4', {}, title ), h( 'p', { class: 'rm-fine' }, note ),
+		return h( 'section', { class: 'rm-part rm-sales rm-sales--' + kind }, h( 'h4', {}, title ), h( 'p', { class: 'rm-fine' }, note ),
 			h( 'ol', {}, list.map( function ( g ) {
 				return h( 'li', { class: 'rm-sale' },
 					h( 'div', { class: 'rm-sale__top' }, h( 'strong', {}, g.name ), h( 'span', {}, h( 'strong', {}, ctx.money( g.median ) ), h( 'small', {}, ctx.num( g.count ) + ( c.mode === 'active' ? ' listed' : ' sold' ) ) ) ),
@@ -220,10 +221,10 @@
 			}
 			var trend = g.speed && g.speed.counts.length;
 			fill( body, h( 'div', { class: trend ? 'rm-pace' : 'rm-flat' }, trend ? speed( g.speed ) : null, h( 'div', { class: 'rm-tiles' },
-				tile( active ? 'Homes for sale' : 'Sold in ' + c.prices.days + ' days', ctx.num( g.count ), i ? h( 'span', { class: 'rm-change' }, Math.max( 1, Math.round( g.count / all.count * 100 ) ) + '% of all homes' ) : null ),
-				g.perDay ? tile( 'Selling', rate( g.perDay ) ) : null,
-				g.days ? tile( active ? 'Median days listed' : 'Days to close', ctx.num( g.days ), i && all.days ? h( 'span', { class: 'rm-change' }, 'All prices: ' + ctx.num( all.days ) ) : null ) : null,
-				g.ppsf ? tile( 'Per square foot', ctx.money( g.ppsf ), i && all.ppsf ? h( 'span', { class: 'rm-change' }, 'All prices: ' + ctx.money( all.ppsf ) ) : null ) : null
+				tile( active ? 'Homes for sale' : 'Sold in ' + c.prices.days + ' days', ctx.num( g.count ), i ? h( 'span', { class: 'rm-change' }, Math.max( 1, Math.round( g.count / all.count * 100 ) ) + '% of all homes' ) : null, 'count' ),
+				g.perDay ? tile( 'Selling', rate( g.perDay ), null, 'pace' ) : null,
+				g.days ? tile( active ? 'Median days listed' : 'Days to close', ctx.num( g.days ), i && all.days ? h( 'span', { class: 'rm-change' }, 'All prices: ' + ctx.num( all.days ) ) : null, 'days' ) : null,
+				g.ppsf ? tile( 'Per square foot', ctx.money( g.ppsf ), i && all.ppsf ? h( 'span', { class: 'rm-change' }, 'All prices: ' + ctx.money( all.ppsf ) ) : null, 'ppsf' ) : null
 			) ), g.speed && ! trend ? h( 'p', { class: 'rm-fine' }, g.speed.text ) : null );
 		}
 		show( 0 );
@@ -246,9 +247,9 @@
 			cityChips( c, ctx ),
 			c.prices ? byPrice( c, ctx ) : h( 'section', { class: 'rm-part' }, h( 'h4', {}, active ? 'What’s for sale' : 'How fast homes are selling' ), h( 'div', { class: c.speed ? 'rm-pace' : '' }, speed( c.speed ), tiles( c, ctx ) ) ),
 			trend( c.history, active ? 'Median asking price' : 'Median sale price', ctx ),
-			groups( 'Prices by ZIP code', 'Median price and size from ' + when + ', busiest ZIP codes first.', c.zips, c, ctx ),
-			groups( 'Prices by number of bedrooms', 'Median price and size from ' + when + '.', beds, c, ctx ),
-			groups( 'Houses and condos', 'Median price and size from ' + ( active ? when : 'sales in the last 30 days' ) + '.', types, c, ctx ),
+			groups( 'zip', 'Prices by ZIP code', 'Median price and size from ' + when + ', busiest ZIP codes first.', c.zips, c, ctx ),
+			groups( 'beds', 'Prices by number of bedrooms', 'Median price and size from ' + when + '.', beds, c, ctx ),
+			groups( 'type', 'Houses and condos', 'Median price and size from ' + ( active ? when : 'sales in the last 30 days' ) + '.', types, c, ctx ),
 			h( 'div', { class: 'rm-notes' }, h( 'p', {}, 'These are city-wide figures. A home’s own value depends on its size, condition, yard and setting.' ), h( 'p', { class: 'rm-notes__advice' }, c.advice ) ),
 			h( 'p', { class: 'rm-fine rm-after' }, 'Data as of ' + c.date + '.' )
 		);

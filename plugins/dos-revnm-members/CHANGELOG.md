@@ -5,6 +5,12 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.6.1
+
+- **A little more color on a followed city, to tell the figures apart (the owner's ask).** Sales, pace,
+  days and price per square foot each have a color, and so do the ZIP, bedroom and home type sections.
+  All of them come from DoS REVNM Styles' tokens. The trend word keeps its own colors and arrow.
+
 ## 0.6.0
 
 Market speed by price range on a followed city.

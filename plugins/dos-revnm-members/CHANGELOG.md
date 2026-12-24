@@ -5,6 +5,21 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.9.0
+
+My cities is a list that opens in place, with each city's numbers on its line.
+
+- **Why:** the owner asked for the same cleanup the Overview had. Every city was a full report, one under
+  another, with the follow form always on top.
+- Each line has what the city's Overview card has: median and its change, three months of sales, homes sold,
+  days to close and price per square foot. Opening it shows the rest. An only city, one just followed and one
+  picked on the Overview open themselves.
+- "Follow a city" is a button that opens the form, like "Add a home".
+- "Compare side by side" is gone, because the lines line up the same numbers.
+- An open city no longer repeats the figures on its line. ZIP codes, bedrooms and home types share one bar
+  list with a switch, in place of three sections of cards.
+- Where a city has price ranges, its bars use the same count as the "All prices" range, so they can't differ.
+
 ## 0.8.0
 
 The Overview shows the numbers themselves instead of links to them.

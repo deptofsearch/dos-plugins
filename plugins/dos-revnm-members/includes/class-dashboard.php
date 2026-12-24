@@ -129,10 +129,17 @@ final class Dashboard {
 		return $card;
 	}
 
+	/** Whether a city's numbers arrived after the member's last visit. */
+	private static function fresh( $user_id, $id ) {
+		$since = (int) get_user_meta( $user_id, \DOS_Accounts\Members::PREV_VISIT, true );
+		$s     = City_Data::snapshot( $id );
+		return $since && $s && $s['received'] > $since;
+	}
+
 	private static function city_cards( $user_id ) {
 		$out = array();
 		foreach ( Homes::cities( $user_id ) as $id => $tag ) {
-			$out[] = self::city_card( $id, $tag );
+			$out[] = self::city_card( $id, $tag ) + array( 'fresh' => self::fresh( $user_id, $id ) );
 		}
 		return $out;
 	}
@@ -203,16 +210,14 @@ final class Dashboard {
 	private static function overview( $user ) {
 		$cities = Homes::cities( $user->ID );
 		$homes  = Homes::homes( $user->ID );
-		$since  = (int) get_user_meta( $user->ID, \DOS_Accounts\Members::PREV_VISIT, true );
 		$lead   = self::lead_city( $cities, $homes );
 		if ( isset( $cities[ $lead ] ) ) {
 			$cities = array( $lead => $cities[ $lead ] ) + $cities;
 		}
 		$cards = array();
 		foreach ( $cities as $id => $tag ) {
-			$s             = City_Data::snapshot( $id );
 			$card          = array_intersect_key( self::city_card( $id, $tag ), array_flip( array( 'id', 'name', 'hasData', 'gone', 'mode', 'date', 'prev', 'all', 'change', 'partial', 'speed' ) ) );
-			$card['fresh'] = $since && $s && $s['received'] > $since;
+			$card['fresh'] = self::fresh( $user->ID, $id );
 			$cards[]       = $card;
 		}
 		return array(

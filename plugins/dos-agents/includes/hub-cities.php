@@ -155,7 +155,7 @@ function dos_agents_hub_merge_cities( $content, $state ) {
 	}
 	$missing = array();
 	foreach ( dos_agents_hub_city_pages( $state ) as list( $id, $slug, $city ) ) {
-		if ( ! isset( $linked[ $slug ] ) ) {
+		if ( ! isset( $linked[ $slug ] ) && null === dos_agents_duplicate_target( $slug ) ) {
 			$missing[ $slug ] = array( $id, $city );
 		}
 	}

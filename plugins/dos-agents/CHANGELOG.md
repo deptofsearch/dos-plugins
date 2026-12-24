@@ -5,6 +5,26 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-agents-v<version>`.
 
+## 0.4.2
+
+Ten places that had two city pages now have one address each.
+
+### Added
+- **A 301 from each duplicate city page to the page kept** (`includes/duplicates.php`). Why: these places were live twice, under a plain name and a "Township" name or a misspelling, with the same population, so the two pages competed in search. The page with more agents is kept; on a tie, the plain name.
+  - Hamilton, NJ to Hamilton Township, NJ
+  - Westchester, OH to West Chester, OH
+  - Macomb Township, MI to Macomb, MI
+  - Brick Township, NJ to Brick, NJ
+  - Cranberry, PA to Cranberry Township, PA
+  - Chesterfield Township, MI to Chesterfield, MI
+  - Grove, OH to Grove City, OH
+  - Monroe, NJ to Monroe Township, NJ
+  - Manalapan Township, NJ to Manalapan, NJ
+  - Wall Township, NJ to Wall, NJ
+- **The duplicates leave the homepage search, the state counts, the state hubs and the sitemap**, so nothing on the site links to an address that redirects.
+- **Nothing is written, so it can be undone.** The duplicate pages stay published with their content and agents, and the stored city index keeps their rows. An empty `dos_agents_duplicates` filter brings all ten back.
+- No redirect when the page kept is missing or not published.
+
 ## 0.4.1
 
 No personal names in the plugin's files. A plugin's changelog, readme and

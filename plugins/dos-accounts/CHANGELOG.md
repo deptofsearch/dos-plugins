@@ -5,6 +5,19 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-accounts-v<version>`.
 
+## 0.1.1
+
+A browser could fill the two Turnstile fields with a saved login when the
+settings were saved. The first one is printed on the sign-in page, which then
+showed "Invalid sitekey" and blocked sign-in.
+
+- The secret is no longer a password field, which is what browsers and password
+  managers look for, and every settings field asks them to stay out.
+- Only something shaped like a Cloudflare key is accepted, used or printed. The
+  settings page says when it dropped one.
+- Bad values that are already stored are deleted when the new version first
+  runs, since they may be someone's login. Sign-in then works without Turnstile.
+
 ## 0.1.0
 
 First version. For Sale By Owner In and Open Houses In each have their own

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       DoS Accounts
  * Description:       Free visitor accounts for Department of Search sites: sign-in with an emailed 6-digit code, a dashboard other plugins add tabs to, saved items, member email with one-click unsubscribe, and privacy export and deletion.
- * Version:           0.1.0
+ * Version:           0.1.1
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Department of Search
@@ -18,7 +18,7 @@ namespace DOS_Accounts;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '0.1.0';
+const VERSION     = '0.1.1';
 const PLUGIN_FILE = __FILE__;
 
 foreach ( array( 'settings', 'security', 'store', 'members', 'codes', 'mailer', 'lists', 'digests', 'privacy', 'rest', 'front', 'admin' ) as $dos_accounts_part ) {
@@ -34,6 +34,7 @@ Privacy::hooks();
 Rest::hooks();
 Front::hooks();
 Admin::hooks();
+add_action( 'init', array( Settings::class, 'drop_bad_turnstile' ), 4 );
 
 // Not behind is_admin(): WP-Cron and the REST API run the update check too.
 // Updater installs never fire the activation hook, so the tables and the role are checked on init.

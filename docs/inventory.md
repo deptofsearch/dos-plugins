@@ -27,7 +27,7 @@ Every DoS plugin's source is in one of two repositories. Nothing is released fro
 | DoS SAAB Gallery | 0.3.1 | `plugins/dos-saab-gallery` | shotandabeer.com |
 | DoS Tax Votes | 0.6.3 | `plugins/dos-tax-votes` | Elected or Appointed |
 | DoS Accounts | 0.1.1 | `plugins/dos-accounts` | platform: any site with visitor accounts. First user: Real Estate Values Near Me (not installed yet) |
-| DoS REVNM Members | 0.3.0 | `plugins/dos-revnm-members` | Real Estate Values Near Me |
+| DoS REVNM Members | 0.4.0 | `plugins/dos-revnm-members` | Real Estate Values Near Me |
 | DoS Open Houses In Core | 0.14.0 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
 | DoS Open Houses Accounts | 0.5.3 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
 | DoS Open Houses Homes | 0.1.3 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
@@ -51,6 +51,7 @@ A capability built once and reused should be a tier 1 or tier 2 plugin (see [`pl
 | Privacy export / erase | own copy | own copy | shared: DoS Accounts |
 | Member email list, unsubscribe | — | — | shared: DoS Accounts |
 | Lead delivery off the site | own copy (agent requests: email plus signed webhook) | none (accounts stay in WordPress) | none |
+| Home value from nearby sales | n8n home value service, own display | — | same n8n service, own display (DoS REVNM Members) |
 | City search | shared: DoS City Search | shared: DoS City Search | shared: DoS City Search |
 | GitHub updater | shared copy (from 0.32.0) | own updater in OHI Core | shared copy |
 | Site styles | inside FSBO Core | inside OHI Core | shared pattern: DoS REVNM Styles |

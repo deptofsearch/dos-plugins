@@ -44,7 +44,7 @@ final class Questions {
 			),
 			'updates'   => array(
 				'text'    => 'Planning any updates before you sell?',
-				'why'     => 'Your value range assumes a home in typical shape.',
+				'why'     => 'Your value range can’t see condition. It assumes a home in typical shape.',
 				'options' => array( 'none' => 'None', 'kitchen' => 'Kitchen', 'bath' => 'Bathroom', 'roof' => 'Roof', 'several' => 'More than one' ),
 			),
 			'rented'    => array(

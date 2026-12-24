@@ -17,7 +17,7 @@ final class Homes {
 	const MAX_CITIES   = 10;
 	const MAX_PER_CITY = 3;
 	const MAX_HOMES    = 10;
-	const DB_VERSION   = '1';
+	const DB_VERSION   = '2';
 	const DB_OPTION    = 'revnm_members_db';
 	const TAGS         = array(
 		'home'       => 'My home',
@@ -47,7 +47,10 @@ final class Homes {
 		}
 	}
 
-	/** zpid and place_id are set on homes added by address, and empty on homes typed in by hand before 0.3.0. */
+	/**
+	 * zpid and place_id are set on homes added by address, and empty on homes typed in by hand before
+	 * 0.3.0. analysis is Value::clean()'s answer and analyzed is when it was made.
+	 */
 	public static function install() {
 		global $wpdb;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -62,6 +65,8 @@ final class Homes {
 			label varchar(60) NOT NULL DEFAULT '',
 			tag varchar(16) NOT NULL,
 			facts longtext NOT NULL,
+			analysis longtext,
+			analyzed int(10) unsigned NOT NULL DEFAULT 0,
 			created datetime NOT NULL,
 			updated datetime NOT NULL,
 			PRIMARY KEY  (id),
@@ -122,13 +127,35 @@ final class Homes {
 		return array_merge(
 			is_array( $facts ) ? $facts : array(),
 			array(
-				'id'      => (int) $r->id,
-				'page_id' => (int) $r->page_id,
-				'label'   => $r->label,
-				'tag'     => $r->tag,
-				'zpid'    => $r->zpid,
+				'id'       => (int) $r->id,
+				'page_id'  => (int) $r->page_id,
+				'label'    => $r->label,
+				'tag'      => $r->tag,
+				'zpid'     => $r->zpid,
+				'analysis' => $r->analysis ? json_decode( $r->analysis, true ) : null,
+				'analyzed' => (int) $r->analyzed,
 			)
 		);
+	}
+
+	/** Store a property's analysis with every member who tracks it. */
+	public static function analyzed( $zpid, array $analysis, $when ) {
+		global $wpdb;
+		$wpdb->update( self::table(), array( 'analysis' => wp_json_encode( $analysis ), 'analyzed' => (int) $when ), array( 'zpid' => $zpid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/** The newest stored analysis of a property, whoever tracks it, or null. */
+	public static function analysis_of( $zpid ) {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE zpid=%s AND analyzed>0 ORDER BY analyzed DESC LIMIT 1', $zpid ) ); // phpcs:ignore WordPress.DB
+		return $row ? self::row( $row ) : null;
+	}
+
+	/** Homes last analyzed before a time, one per property, oldest first. */
+	public static function due( $before, $limit ) {
+		global $wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::table() . " WHERE id IN ( SELECT MIN(id) FROM " . self::table() . " WHERE zpid<>'' AND analyzed<%d GROUP BY zpid ) ORDER BY analyzed, id LIMIT %d", $before, $limit ) ); // phpcs:ignore WordPress.DB
+		return array_map( array( __CLASS__, 'row' ), (array) $rows );
 	}
 
 	/** Oldest first, with "My home" in front. */
@@ -267,7 +294,9 @@ final class Homes {
 			$city                              = City_Data::city( $home['page_id'] );
 			$home['city']                      = $city ? $city['name'] : '';
 			$home['tag']                       = self::TAGS[ $home['tag'] ];
-			$groups[ 'Home ' . $home['id'] ] = array_diff_key( $home, array( 'id' => 1, 'page_id' => 1 ) );
+			$range                             = Value::brief( $home );
+			$home['value range']               = $range ? Market::money( $range['low'] ) . ' to ' . Market::money( $range['high'] ) . '. ' . $range['note'] : '';
+			$groups[ 'Home ' . $home['id'] ] = array_diff_key( $home, array( 'id' => 1, 'page_id' => 1, 'analysis' => 1, 'analyzed' => 1 ) );
 		}
 		$answers = array();
 		foreach ( Questions::state( $user_id ) as $key => $a ) {

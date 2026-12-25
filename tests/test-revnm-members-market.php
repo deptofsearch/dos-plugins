@@ -241,6 +241,23 @@ $is( 'no snapshot', City_Data::settle( null ), null );
 	$is( 'no price range: all of them', Next_Home::gallery( $homes, Next_Home::clean( array() ), 5000 )['count'], 3 );
 	$many = Next_Home::gallery( array_fill( 0, 60, $homes[0] ), $home, 5000 );
 	$is( 'a long list is counted whole and sent in part', array( $many['count'], count( $many['list'] ) ), array( 60, 24 ) );
+	// The poster on each card: the kind of home, and for a house its age. Never a guess at the kind.
+	$art = static function ( $over, $wish = array() ) use ( $sale ) {
+		$list = Next_Home::clean_homes( array( 'sale' => array( 'homes' => array_map( static function ( $o ) use ( $sale ) { return $sale( 9, 500000, $o ); }, $over ) ) ) );
+		return array_column( Next_Home::gallery( $list, Next_Home::clean( $wish ), 5000 )['list'], 'poster' );
+	};
+	$is( 'a house by its age', $art( array( array( 'type' => 'house', 'built' => 1920 ), array( 'type' => 'house', 'built' => 1946 ), array( 'type' => 'house', 'built' => 2009 ), array( 'type' => 'house', 'built' => 2010 ) ) ), array( 'house-classic-1', 'house-midcentury-1', 'house-suburban-1', 'house-new-1' ) );
+	$is( 'the drawings take turns', $art( array_fill( 0, 3, array( 'type' => 'condo' ) ) ), array( 'condo-1', 'condo-2', 'condo-1' ) );
+	$is( 'no type: the one asked for, or no poster', array( $art( array( array( 'type' => 'boat' ) ), array( 'type' => array( 'townhome' ) ) ), $art( array( array() ), array( 'type' => array( 'house', 'condo' ) ) ) ), array( array( 'townhome-1' ), array( '' ) ) );
+	$missing = array();
+	foreach ( Next_Home::POSTERS as $kind => $n ) {
+		for ( $i = 1; $i <= $n; $i++ ) {
+			if ( ! is_file( __DIR__ . "/../plugins/dos-revnm-members/assets/posters/$kind-$i.webp" ) ) {
+				$missing[] = "$kind-$i";
+			}
+		}
+	}
+	$is( 'every poster is in the plugin', $missing, array() );
 	$is( 'no homes in the answer', Next_Home::clean_homes( array( 'found' => true ) ), array() );
 
 	// Stages and CSV.

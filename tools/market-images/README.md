@@ -19,6 +19,7 @@ The images, logs and credentials are kept out of git (see the root
 | `palettes.json` | Colour palettes sampled from the state images. The offline fallback for `post_images.py`; the dashboard under Tools → Market Images is the source of truth. |
 | `post_scenes.json`, `post_meta.json`, `post_palettes.json` | Per-post scene prompts, titles and tags, and which palette each post got. |
 | `uploads.json`, `post_uploads.json` | Ledgers of key (or post id) to media id. Written after every upload so a rerun resumes, and the reason uploads are idempotent. |
+| `home_posters.json` | Prompts for the 12 home-type posters on the member dashboard's listing cards. The finished files ship in `plugins/dos-revnm-members/assets/posters`. |
 | `featured_plan.json`, `home_ids.txt` | Records of the state page featured-image run and the homepage post ids. |
 
 ## Order

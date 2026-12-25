@@ -5,6 +5,21 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.20.0
+
+City pages in the homepage's design. Off until they are switched on, for a list of trial cities or for all of them.
+
+- **Why:** the owner asked for the new design on city pages too. They already hold what people search for, so this
+  only rearranges them: the same address, headings, sentences, figures and links.
+- **Nothing is re-rendered or edited.** The page is read and laid out again when it is shown, after the plugins that
+  change it on the way out, so switching it off brings the old look back at once.
+- **A page that would lose a number or a link is shown the old way.** About 3,000 pages go through this and nobody can
+  look at all of them, so each one is compared with its old self as it is shown.
+- **Trial cities first.** Google traffic is recovering, so a few cities can run for a couple of weeks before the rest.
+- The address box moves from under the headline figures to the top. Market speed joins those figures, and "Median days
+  to close" is left out of them when it isn't known.
+- Tables put the price first and the number of homes last. Summaries in the news box are folded under their headlines.
+
 ## 0.19.0
 
 State pages in the homepage's design. Off until they are switched on.

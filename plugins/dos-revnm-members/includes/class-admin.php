@@ -66,6 +66,8 @@ final class Admin {
 				'track_box' => ! empty( $_POST['track_box'] ), // phpcs:ignore WordPress.Security.NonceVerification -- guard().
 				'home_page' => ! empty( $_POST['home_page'] ), // phpcs:ignore WordPress.Security.NonceVerification -- guard().
 				'state_pages' => ! empty( $_POST['state_pages'] ), // phpcs:ignore WordPress.Security.NonceVerification -- guard().
+				'city_pages' => isset( $_POST['city_pages'] ) && in_array( $_POST['city_pages'], array( 'trial', 'all' ), true ) ? sanitize_key( $_POST['city_pages'] ) : '', // phpcs:ignore WordPress.Security.NonceVerification -- guard().
+				'city_trial' => City_Page::slugs( isset( $_POST['city_trial'] ) ? sanitize_textarea_field( wp_unslash( $_POST['city_trial'] ) ) : '' ), // phpcs:ignore WordPress.Security.NonceVerification -- guard().
 				'monthly'   => ! empty( $_POST['monthly'] ), // phpcs:ignore WordPress.Security.NonceVerification -- guard().
 			)
 		);
@@ -228,6 +230,11 @@ final class Admin {
 		echo '<p><label><input type="checkbox" name="track_box" value="1"' . checked( self::setting( 'track_box' ), true, false ) . '> Show the "What’s your home worth?" box on every city page, and carry an address from the homepage search to it</label></p>';
 		echo '<p><label><input type="checkbox" name="home_page" value="1"' . checked( self::setting( 'home_page' ), true, false ) . '> Show the new homepage, with a tab each for owners, buyers and people who follow a market</label> (<a href="' . esc_url( Home_Page::preview_url() ) . '">preview it</a>, only you can see it)</p>';
 		echo '<p><label><input type="checkbox" name="state_pages" value="1"' . checked( self::setting( 'state_pages' ), true, false ) . '> Show the new state pages, with prices for every city we have numbers for</label> (preview <a href="' . esc_url( State_Page::preview_url( 'washington' ) ) . '">Washington</a> or <a href="' . esc_url( State_Page::preview_url( 'texas' ) ) . '">Texas</a>, only you can see it)</p>';
+		echo '<fieldset><legend>New city pages (preview <a href="' . esc_url( City_Page::preview_url( 'seattle-wa' ) ) . '">Seattle</a> or <a href="' . esc_url( City_Page::preview_url( 'houston-tx' ) ) . '">Houston</a>, only you can see it)</legend>';
+		foreach ( array( '' => 'Off', 'trial' => 'On for the trial cities below', 'all' => 'On for every city page' ) as $value => $label ) {
+			echo '<p><label><input type="radio" name="city_pages" value="' . esc_attr( $value ) . '"' . checked( City_Page::mode(), $value, false ) . '> ' . esc_html( $label ) . '</label></p>';
+		}
+		echo '<p><label for="revnm-city-trial">Trial cities, one address per line, such as seattle-wa</label><br><textarea id="revnm-city-trial" name="city_trial" rows="6" cols="40">' . esc_textarea( implode( "\n", City_Page::trial() ) ) . '</textarea></p></fieldset>';
 		echo '<p><label><input type="checkbox" name="monthly" value="1"' . checked( self::setting( 'monthly' ), true, false ) . '> Send the monthly email, starting on the ' . (int) Monthly::DAY . 'th of each month</label></p>';
 		echo '<p>Adding a home by its address is <strong>' . ( Lookup::ready() ? 'on' : 'off' ) . '</strong>. It needs DoS City Search and the n8n workflow "REVNM v2 - Home Lookup". My next home uses the workflow "REVNM v2 - Home Match" beside it.</p>';
 		echo '<p><button class="button button-primary">Save</button></p></form>';

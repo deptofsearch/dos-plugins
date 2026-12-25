@@ -9,7 +9,7 @@ Real Estate Values Near Me: the member dashboard. Needs DoS Accounts.
 2. Send city data from n8n (below) and check the dashboard.
 3. Publish the account page, then turn on the switches under
    **Tools → REVNM Members**: the home value box on city pages, the homepage, the
-   state pages and the monthly email.
+   state pages, the city pages (for trial cities or all) and the monthly email.
 
 ## City data
 
@@ -45,6 +45,14 @@ the stored city data: the state's typical city, its busiest markets and a table 
 which are smaller towns, is read from the page, after DoS Market Images has split it. Each state's rows are kept for an
 hour, and dropped when one of its cities gets new numbers. Editors can see a page at `/washington/?revnm_state=1`
 before the switch is on. Tests: `tests/test-revnm-state-page.php`.
+
+## City pages
+
+`includes/class-city-page.php` lays the saved city page (template v2) out in the same design when it is shown, for a list
+of trial cities or for all of them. Everything on it still comes from the template, so change the words there. A new
+section in the template shows up by itself, above Nearby cities. If the new layout would drop a number or a link, that
+page keeps its old look (`City_Page::kept()`). Editors can see any city at `/seattle-wa/?revnm_city_page=1` before it is
+on. Tests: `tests/test-revnm-city-page.php`.
 
 ## Market speed on city pages
 

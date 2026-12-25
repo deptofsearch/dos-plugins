@@ -129,7 +129,7 @@ final class Digests {
 		}
 		$text = isset( $mail['text'] ) ? (string) $mail['text'] : wp_strip_all_tags( $mail['html'] );
 		$foot = self::footer( $user->ID, $row->list );
-		return Mailer::send_html( $user->user_email, $mail['subject'], $mail['html'] . $foot['html'], $text . $foot['text'], Lists::headers( $user->ID, $row->list ) ) ? 'sent' : 'failed';
+		return Mailer::send_html( Members::email( $user ), $mail['subject'], $mail['html'] . $foot['html'], $text . $foot['text'], Lists::headers( $user->ID, $row->list ) ) ? 'sent' : 'failed';
 	}
 
 	/** Every list email ends with who sent it, why, and how to stop it. */

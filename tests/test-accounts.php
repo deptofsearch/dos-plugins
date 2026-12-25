@@ -70,7 +70,16 @@ namespace {
 	function get_userdata( $id ) { return $GLOBALS['users'][ $id ] ?? false; }
 	function wp_get_current_user() { return new WP_User( 0, array(), array() ); }
 	function is_super_admin( $id ) { return 1 === $id; }
-	function get_users() { return array_keys( $GLOBALS['users'] ); }
+	function get_users( $q = array() ) {
+		if ( isset( $q['meta_key'] ) ) {
+			return array_values( array_filter( $GLOBALS['users'], static function ( $u ) use ( $q ) { return in_array( $q['role'], $u->roles, true ) && (string) get_user_meta( $u->ID, $q['meta_key'], true ) === (string) $q['meta_value']; } ) );
+		}
+		return array_keys( $GLOBALS['users'] );
+	}
+	function get_user_by( $field, $v ) {
+		foreach ( $GLOBALS['users'] as $u ) { if ( '' !== $v && $u->user_email === $v ) { return $u; } }
+		return false;
+	}
 	function home_url( $p = '' ) { return 'https://example.com' . $p; }
 	function site_url() { return 'https://example.com'; }
 	function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
@@ -181,6 +190,21 @@ namespace DOS_Accounts {
 	$is( 'a member is not', Members::is_staff( new \WP_User( 5, array( $role ), array( 'read' ) ) ), false );
 	$is( 'a subscriber can still join', Members::is_staff( new \WP_User( 8, array( 'subscriber' ), array( 'read' ) ) ), false );
 	$is( 'nobody is not', Members::is_staff( new \WP_User( 0, array(), array() ) ), false );
+
+	// A staff account's dashboard is a separate member account that reads the staff email.
+	$GLOBALS['users'] = array( 6 => new \WP_User( 6, array( 'editor' ), array( 'read', 'edit_posts' ) ), 9 => new \WP_User( 9, array( $role ), array( 'read' ) ) );
+	$is( 'staff without a dashboard', Members::by_email( 'u6@example.com' ), null );
+	$GLOBALS['users'][9]->user_email = '';
+	$GLOBALS['meta'][9]              = array( Members::OWNER => 6 );
+	$is( 'the staff email finds the member account', Members::by_email( 'u6@example.com' )->ID, 9 );
+	$is( 'mail goes to the staff email', Members::email( $GLOBALS['users'][9] ), 'u6@example.com' );
+	$is( 'the member account has no staff rights', Members::is_member( $GLOBALS['users'][9] ), true );
+	$is( 'an ordinary member keeps their own email', Members::email( new \WP_User( 5, array( $role ), array( 'read' ) ) ), 'u5@example.com' );
+	$GLOBALS['users'][9] = new \WP_User( 9, array( $role, 'editor' ), array( 'read', 'edit_posts' ) );
+	$is( 'a member account given staff rights no longer counts', Members::by_email( 'u6@example.com' ), null );
+	$is( 'only staff can open one without a code', Members::open_own( new \WP_User( 8, array( 'subscriber' ), array( 'read' ) ) )->code, 'dos_not_staff' );
+	$GLOBALS['users'] = array();
+	unset( $GLOBALS['meta'][9] );
 
 	// The member sign-in is apart from the WordPress login.
 	$name                        = Members::cookie_name();

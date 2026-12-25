@@ -17,6 +17,7 @@ final class Rest {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
 		add_action( 'wp_ajax_dos_accounts_session', array( __CLASS__, 'session' ) );
 		add_action( 'wp_ajax_nopriv_dos_accounts_session', array( __CLASS__, 'session' ) );
+		add_action( 'wp_ajax_dos_accounts_open', array( __CLASS__, 'open_own' ) );
 	}
 
 	/** Permission for every member route here and in other plugins: signed in, nonce checked by core. */
@@ -52,6 +53,21 @@ final class Rest {
 		register_rest_route( self::NS, '/sign-out', array( 'methods' => 'POST', 'permission_callback' => $member, 'callback' => array( __CLASS__, 'sign_out' ) ) );
 	}
 
+	/** Someone signed in to WordPress as staff opens their own dashboard, without a code. */
+	public static function open_own() {
+		nocache_headers();
+		$bad = self::foreign();
+		if ( $bad || ! check_ajax_referer( 'dos_accounts_open', 'nonce', false ) ) {
+			wp_send_json( array( 'message' => __( 'Please reload the page and try again.', 'dos-accounts' ) ), 403 );
+		}
+		$from = isset( $_POST['from'] ) && is_string( $_POST['from'] ) ? sanitize_key( wp_unslash( $_POST['from'] ) ) : '';
+		$user = Members::open_own( wp_get_current_user(), self::context( array( 'from' => $from ) ) );
+		if ( is_wp_error( $user ) ) {
+			wp_send_json( array( 'message' => $user->get_error_message() ), 403 );
+		}
+		wp_send_json( array( 'ok' => true ) );
+	}
+
 	/** Page caches can't hold a nonce, so the script asks for one after it loads. */
 	public static function session() {
 		nocache_headers();
@@ -66,8 +82,8 @@ final class Rest {
 				array(
 					'signedIn'   => false,
 					'staff'      => $staff,
-					// Their own address, to their own login only. Anyone else who types it must not learn it is a staff account.
 					'staffEmail' => $staff ? $user->user_email : '',
+					'open'       => $staff ? wp_create_nonce( 'dos_accounts_open' ) : '',
 				)
 			);
 		}
@@ -76,7 +92,7 @@ final class Rest {
 			array(
 				'signedIn' => true,
 				'first'    => Members::first_name( $user ),
-				'email'    => $user->user_email,
+				'email'    => Members::email( $user ),
 				'nonce'    => wp_create_nonce( 'wp_rest' ),
 			)
 		);
@@ -143,7 +159,7 @@ final class Rest {
 		}
 		return self::reply(
 			array(
-				'email'  => $user->user_email,
+				'email'  => Members::email( $user ),
 				'first'  => Members::first_name( $user ),
 				'lists'  => $lists,
 				'paused' => Lists::is_paused( $user->ID ),

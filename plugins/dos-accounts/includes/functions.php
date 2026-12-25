@@ -46,6 +46,11 @@ function dos_accounts_is_member( $user = null ) {
 	return \DOS_Accounts\Members::is_member( $user );
 }
 
+/** A member's email address. Use this rather than $user->user_email, which is empty when the account belongs to staff. */
+function dos_accounts_email( $user ) {
+	return \DOS_Accounts\Members::email( $user );
+}
+
 /** Save an item for a member. $data replaces what was stored; $limit caps the type (0 = no cap). */
 function dos_accounts_save_item( $user_id, $type, $object_id, array $data = array(), $limit = 0 ) {
 	return \DOS_Accounts\Store::save( $user_id, $type, $object_id, $data, $limit );

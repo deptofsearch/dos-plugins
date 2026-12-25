@@ -34,4 +34,5 @@ foreach ( array( 'mail', 'seed', 'paused', 'last_visit', 'prev_visit' ) as $dos_
 	delete_metadata( 'user', 0, 'dos_accounts_' . $dos_accounts_key, '', true );
 }
 delete_metadata( 'user', 0, 'dos_acct_from', '', true );
+delete_metadata( 'user', 0, 'dos_acct_owner', '', true );
 wp_clear_scheduled_hook( 'dos_accounts_send_batch' );

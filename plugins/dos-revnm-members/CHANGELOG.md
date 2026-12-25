@@ -5,6 +5,12 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.15.1
+
+The members list and its download show the email of a member account that belongs to staff.
+
+- **Why:** DoS Accounts 0.4.0 gives staff a member account with no email of its own, so the column was empty.
+
 ## 0.15.0
 
 Ways in: a header button, a box on city pages that starts with the visitor's address, and a count of which

@@ -22,7 +22,7 @@ final class Privacy {
 		$visit  = (int) get_user_meta( $user->ID, Members::LAST_VISIT, true );
 		$groups = array(
 			__( 'Account', 'dos-accounts' ) => array(
-				__( 'Email', 'dos-accounts' )      => $user->user_email,
+				__( 'Email', 'dos-accounts' )      => Members::email( $user ),
 				__( 'First name', 'dos-accounts' ) => Members::first_name( $user ),
 				__( 'Joined', 'dos-accounts' )     => $user->user_registered,
 				__( 'Last visit', 'dos-accounts' ) => $visit ? gmdate( 'Y-m-d H:i:s', $visit ) : '',
@@ -60,7 +60,7 @@ final class Privacy {
 	}
 
 	public static function wp_export( $email ) {
-		$user = get_user_by( 'email', $email );
+		$user = Members::by_email( $email );
 		$data = array();
 		if ( $user && Members::is_member( $user ) ) {
 			foreach ( self::export( $user ) as $group => $rows ) {
@@ -86,7 +86,7 @@ final class Privacy {
 	}
 
 	public static function wp_erase( $email ) {
-		$user = get_user_by( 'email', $email );
+		$user = Members::by_email( $email );
 		$gone = $user && Members::is_member( $user ) && Members::delete( $user->ID );
 		return array(
 			'items_removed'  => (bool) $gone,

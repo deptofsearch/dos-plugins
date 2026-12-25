@@ -105,7 +105,7 @@ final class Admin {
 		self::guard( 'dos_accounts_bounced' );
 		$text = isset( $_POST['emails'] ) ? sanitize_textarea_field( wp_unslash( $_POST['emails'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- guard().
 		foreach ( preg_split( '/[\s,;<>]+/', $text, -1, PREG_SPLIT_NO_EMPTY ) as $email ) {
-			$user = is_email( $email ) ? get_user_by( 'email', $email ) : false;
+			$user = is_email( $email ) ? Members::by_email( $email ) : false;
 			if ( $user && Members::is_member( $user ) ) {
 				Lists::pause( $user->ID );
 			}

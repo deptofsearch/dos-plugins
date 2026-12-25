@@ -95,7 +95,7 @@ final class Admin {
 			}
 			$visit = (int) get_user_meta( $user->ID, \DOS_Accounts\Members::LAST_VISIT, true );
 			$out[] = array(
-				'email'   => $user->user_email,
+				'email'   => function_exists( 'dos_accounts_email' ) ? dos_accounts_email( $user ) : $user->user_email,
 				'first'   => $user->first_name,
 				'stage'   => Questions::stage_of( $user->ID ),
 				'joined'  => substr( $user->user_registered, 0, 10 ),

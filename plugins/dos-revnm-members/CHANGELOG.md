@@ -5,6 +5,12 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.18.1
+
+- **Fixed:** the homepage's city search asks `revnm/v1/city-names`. 0.18.0 used `revnm/v1/cities`, which DoS City
+  Search already answers with its whole list for pages saved before its 2.0.0. The newer route answered first, so
+  city search on those saved pages would have stopped working.
+
 ## 0.18.0
 
 A homepage built around why someone came. Off until it is switched on.

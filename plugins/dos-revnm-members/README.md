@@ -8,7 +8,7 @@ Real Estate Values Near Me: the member dashboard. Needs DoS Accounts.
    README). Nothing on the public site changes yet.
 2. Send city data from n8n (below) and check the dashboard.
 3. Publish the account page, then turn on the two switches under
-   **Tools → REVNM Members**: the "Track home values" box and the monthly email.
+   **Tools → REVNM Members**: the home value box on city pages and the monthly email.
 
 ## City data
 

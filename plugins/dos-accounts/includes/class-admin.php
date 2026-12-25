@@ -170,8 +170,9 @@ final class Admin {
 		foreach ( get_registered_nav_menus() as $id => $label ) {
 			echo '<option value="' . esc_attr( $id ) . '"' . selected( $o['menu_location'], $id, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		echo '</select><p class="description">Adds "Sign in" at the end of this menu.</p></td></tr>';
-		$text( 'menu_label', 'Header text when signed in', 'Default: My account.' );
+		echo '</select><p class="description">Adds "Sign in" and the sign-up button at the end of this menu. Members see their own menu there instead.</p></td></tr>';
+		$text( 'menu_button', 'Sign-up button in the header', 'Empty uses the site\'s own wording, or no button when it has none.' );
+		$text( 'menu_label', 'Header text when signed in', 'Empty uses the site\'s own wording, or My account.' );
 		$text( 'turnstile_key', 'Turnstile site key', 'Optional: Cloudflare\'s free bot check. Starts with 0x. Empty turns it off.' );
 		$text( 'turnstile_secret', 'Turnstile secret', '' !== Settings::turnstile_secret() ? 'Saved. Leave empty to keep it.' : '' );
 		echo '</table><p><button class="button button-primary">Save settings</button></p></form>';

@@ -468,7 +468,7 @@
 	 * One box takes an address (Google's suggestions help) or a link to the home's listing. The lookup
 	 * finds the home, and the member says it's the right one before it is saved.
 	 */
-	function addForm( data, ctx, done, cancel ) {
+	function addForm( data, ctx, done, cancel, start ) {
 		var place = null, found = null, asked = 0, busy = false;
 		var note = h( 'p', { class: 'rm-fine', role: 'status' } );
 		var problem = h( 'p', { class: 'dos-acct__error', role: 'alert' } );
@@ -530,6 +530,12 @@
 		step();
 		if ( window.dosCitySearch ) {
 			window.dosCitySearch.attach( address, function ( d ) { reset(); place = d.place_id ? d : null; unit.value = ''; unitRow.hidden = true; look(); } );
+		}
+		// An address typed before signing in: look it up right away.
+		if ( start ) {
+			address.value = start.place ? start.place.address || start.label : start.text;
+			place = start.place || null;
+			look();
 		}
 		return form;
 	}
@@ -984,14 +990,22 @@
 		} );
 	} } );
 
-	window.DosAccounts.tab( 'homes', { render: function ( el, ctx ) {
-		var known = null, open = {}, go = picked.home;
+	// Without it (an older DoS Accounts), a member still gets everything but the carried address.
+	var door = window.RevnmDoor || { take: function () { return null; }, count: function () {} };
+	window.DosAccounts.tab( 'homes', { door: door.homes, render: function ( el, ctx ) {
+		var known = null, open = {}, start = door.take(), via = start && start.from || 'account';
+		// The box on a city page can name the home to open.
+		try { picked.home = picked.home || Number( sessionStorage.getItem( 'revnmOpen' ) ); sessionStorage.removeItem( 'revnmOpen' ); } catch ( e ) { /* private mode */ }
+		var go = picked.home;
 		if ( go ) { open[ go ] = true; delete picked.home; }
 		return ctx.api( api + 'homes' ).then( function draw( d ) {
 			var many = d.homes.length > 1, before = known;
 			known = d.homes.map( function ( home ) { return home.id; } );
 			// A home that was just added opens itself. The rest stay as the member left them.
 			known.forEach( function ( id ) { if ( many && before && before.indexOf( id ) < 0 ) { open[ id ] = true; } } );
+			if ( before && known.length > before.length ) { door.count( 'home_added', via ); via = 'account'; }
+			var carried = start;
+			start = null;
 			var intro = d.homes.length ? null : h( 'p', {}, 'Add your home by its address, or paste a link to its listing, and we’ll work out a value range from recent sales of similar homes near it.' );
 			var back = d.homes.length ? function () { draw( d ); } : null;
 			function show( form, focus ) {
@@ -1013,7 +1027,11 @@
 				);
 			}
 			if ( ! d.homes.length ) {
-				show( addForm( d, ctx, draw, null ), false );
+				show( addForm( d, ctx, draw, null, carried ), false );
+				return;
+			}
+			if ( carried && d.homes.length < d.max ) {
+				show( addForm( d, ctx, draw, back, carried ), false );
 				return;
 			}
 			fill( el,

@@ -17,6 +17,8 @@ final class Members {
 	const PREV_VISIT   = 'dos_accounts_prev_visit';
 	/** Not a login: only tells cached pages to say "My account" instead of "Sign in". */
 	const HINT_COOKIE  = 'dos_member';
+	/** Which button or box the account was opened from. */
+	const FROM         = 'dos_acct_from';
 	/** Our script sends this header with every call it makes for a member. */
 	const HEADER       = 'HTTP_X_DOS_MEMBER';
 
@@ -215,6 +217,8 @@ final class Members {
 		self::start_session( $user->ID );
 		self::set_hint();
 		if ( $created ) {
+			$from = is_array( $context ) && isset( $context['from'] ) ? substr( sanitize_key( $context['from'] ), 0, 40 ) : '';
+			update_user_meta( $user->ID, self::FROM, '' !== $from ? $from : 'account' );
 			do_action( 'dos_accounts_created', $user->ID );
 		}
 		do_action( 'dos_accounts_signed_in', $user->ID, $context );

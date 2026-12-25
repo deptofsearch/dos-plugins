@@ -5,6 +5,25 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-accounts-v<version>`.
 
+## 0.3.0
+
+A header menu that can ask visitors to sign up, and a record of which button brought each account.
+
+- **Why:** nothing in a site's header led to the dashboard, and one "My account" link gives a visitor no reason
+  to open an account and a member no way to reach a section directly.
+- **Visitors** see Sign in and, where one is set, a sign-up button. **Members** see one button that opens a menu
+  of every dashboard section, with Sign out at the end.
+- **Both versions are in every page,** and a small script in the head shows the right one before anything is
+  drawn. Pages are cached and the same for everybody, so the server can't choose. The readable cookie it looks
+  at is only a hint: nothing private depends on it, and it is cleared when the real sign-in has ended.
+- **On small screens** the menu folds away, so the button can also stand beside the menu icon. It gives way to
+  the logo on the narrowest phones.
+- A site's own plugin sets the words with the `dos_accounts_menu` filter. What is typed in the settings wins.
+- **Which button** an account was opened from is saved once, when it is opened. It is in the member's data
+  download, and the suggested privacy text mentions it.
+- A dashboard tab can show visitors its own first step instead of the plain sign-in form.
+- The header menu stays off until a menu is chosen in the settings.
+
 ## 0.2.0
 
 Signing in as a member no longer signs an administrator out of WordPress.

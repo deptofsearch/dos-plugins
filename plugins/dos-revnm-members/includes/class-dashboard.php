@@ -28,8 +28,9 @@ final class Dashboard {
 	}
 
 	public static function register() {
-		wp_register_script( 'revnm-members', plugins_url( 'assets/members.js', PLUGIN_FILE ), array( 'dos-accounts' ), VERSION, true );
-		wp_register_style( 'revnm-members', plugins_url( 'assets/members.css', PLUGIN_FILE ), array( 'dos-accounts' ), VERSION );
+		Track_Box::register_assets();
+		wp_register_script( 'revnm-members', plugins_url( 'assets/members.js', PLUGIN_FILE ), array( 'dos-accounts', 'revnm-door' ), VERSION, true );
+		wp_register_style( 'revnm-members', plugins_url( 'assets/members.css', PLUGIN_FILE ), array( 'dos-accounts', 'revnm-door' ), VERSION );
 		$assets = array(
 			'scripts' => array( 'revnm-members' ),
 			'styles'  => array( 'revnm-members' ),
@@ -69,6 +70,7 @@ final class Dashboard {
 		};
 		$add( 'overview', 'GET', 'overview' );
 		$add( 'search', 'GET', 'search' );
+		$add( 'door/(?P<id>\d+)', 'GET', 'door' );
 		$add( 'cities', 'GET', 'cities' );
 		$add( 'cities', 'POST', 'follow' );
 		$add( 'cities/(?P<id>\d+)', 'DELETE', 'unfollow' );
@@ -254,6 +256,56 @@ final class Dashboard {
 			'months'   => $v && $v['speed'] ? $v['speed']['monthsOfSupply'] : null,
 			'date'     => $v ? $v['date'] : '',
 		);
+	}
+
+	/** What a member sees in the box on one city's page: their home there, or whether they follow it. */
+	private static function door( $user, $req ) {
+		$id   = (int) $req['id'];
+		$city = City_Data::city( $id, true );
+		if ( ! $city ) {
+			return new \WP_Error( 'revnm_city', "We don't have a page for that city yet.", array( 'status' => 404 ) );
+		}
+		$here = array_values(
+			array_filter(
+				Homes::homes( $user->ID ),
+				static function ( $home ) use ( $id ) {
+					return $home['page_id'] === $id;
+				}
+			)
+		);
+		$out  = array(
+			'follows' => isset( Homes::cities( $user->ID )[ $id ] ),
+			'change'  => self::moved( City_Data::snapshot( $id ), $city['city'] ),
+			'more'    => count( $here ) > 1,
+			'home'    => null,
+		);
+		if ( $here ) {
+			// Homes come with "My home" first.
+			$line        = self::home_line( $here[0] );
+			$e           = $line['estimate'];
+			$out['home'] = array(
+				'id'         => $line['id'],
+				'title'      => $line['title'],
+				'range'      => $e ? '$' . number_format( $e['low'] ) . ' – $' . number_format( $e['high'] ) : '',
+				'confidence' => $e ? (string) $e['confidence'] : '',
+				'speed'      => $line['label'],
+				'months'     => $line['months'],
+			);
+		}
+		return $out;
+	}
+
+	/** "Kennewick's median sale price is down 1% since Dec 16.", or '' when there is nothing to compare. */
+	public static function moved( $s, $city ) {
+		if ( ! $s || empty( $s['prev'] ) || ! empty( $s['partial'] ) ) {
+			return '';
+		}
+		$n = Market::change( $s, 'median' );
+		if ( null === $n ) {
+			return '';
+		}
+		$n = (int) round( $n );
+		return sprintf( '%s’s median %s price is %s since %s.', $city, 'active' === $s['mode'] ? 'asking' : 'sale', 0 === $n ? 'about the same' : ( $n > 0 ? 'up ' : 'down ' ) . abs( $n ) . '%', Market::date( $s['prev']['date'] ) );
 	}
 
 	private static function search( $user, $req ) {

@@ -26,6 +26,7 @@ final class Privacy {
 				__( 'First name', 'dos-accounts' ) => Members::first_name( $user ),
 				__( 'Joined', 'dos-accounts' )     => $user->user_registered,
 				__( 'Last visit', 'dos-accounts' ) => $visit ? gmdate( 'Y-m-d H:i:s', $visit ) : '',
+				__( 'Opened from', 'dos-accounts' ) => (string) get_user_meta( $user->ID, Members::FROM, true ),
 			),
 		);
 		$mail   = array();
@@ -99,7 +100,7 @@ final class Privacy {
 		if ( function_exists( 'wp_add_privacy_policy_content' ) ) {
 			wp_add_privacy_policy_content(
 				'DoS Accounts',
-				'<p>' . esc_html__( 'If you open a free account, we keep your email address, your first name if you give it, what you save to your account, your email choices and a record of the updates we sent you. We use them only to run your account and send the emails you leave on. We sign you in with a code sent to your email and a cookie that lasts 30 days. You can download or delete everything from your account page at any time, and deletion is immediate.', 'dos-accounts' ) . '</p>'
+				'<p>' . esc_html__( 'If you open a free account, we keep your email address, your first name if you give it, what you save to your account, your email choices, which button on our site you signed up from and a record of the updates we sent you. We use them only to run your account and send the emails you leave on. We sign you in with a code sent to your email and a cookie that lasts 30 days. You can download or delete everything from your account page at any time, and deletion is immediate.', 'dos-accounts' ) . '</p>'
 			);
 		}
 	}

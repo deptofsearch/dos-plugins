@@ -1,0 +1,37 @@
+/*
+ * DoS Accounts: the header menu. Both versions are in the page; html.dos-member shows the member's.
+ * Themes style "#some-menu li a", so the links here say !important where they would lose.
+ */
+html.dos-member .dos-acct-menu--out,
+html:not(.dos-member) .dos-acct-menu--in,
+html.dos-member .dos-acct-phone--out,
+html:not(.dos-member) .dos-acct-phone--in { display: none !important; }
+
+.dos-acct-menu { position: relative; }
+/* The link keeps the theme's own size, so the button lines up with the other menu items. */
+.dos-acct-menu__btn,
+a.dos-acct-phone { display: inline-block !important; box-sizing: border-box; width: auto !important; height: auto; padding: 9px 15px !important; border: 0; border-radius: 8px; background: var(--dos-accent, #1d4ed8) !important; color: var(--dos-on-accent, #fff) !important; font: inherit; font-weight: 600; line-height: 1.35 !important; letter-spacing: inherit; text-transform: inherit; text-decoration: none !important; white-space: nowrap; cursor: pointer; }
+.dos-acct-menu__btn { margin: -9px 0; }
+a:hover > .dos-acct-menu__btn,
+a.dos-acct-phone:hover { filter: brightness(.92); }
+.dos-acct-menu a:focus-visible:has(> .dos-acct-menu__btn) { outline: none; }
+a:focus-visible > .dos-acct-menu__btn,
+.dos-acct-menu__list :focus-visible,
+a.dos-acct-phone:focus-visible { outline: 2px solid var(--dos-accent, #1d4ed8); outline-offset: 2px; }
+.dos-acct-menu__phone[hidden] { display: none !important; }
+.dos-acct-menu--in .dos-acct-menu__btn::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+.dos-acct-menu__list { display: none; position: absolute; right: 0; top: 100%; z-index: 1000; width: 230px; padding: 8px; border: 1px solid var(--dos-border, #d1d5db); border-radius: 12px; background: var(--dos-paper, #fff); box-shadow: 0 12px 32px rgba(0, 0, 0, .14); text-align: left; }
+.dos-acct-menu__open[aria-expanded=true] + .dos-acct-menu__list { display: block; }
+.dos-acct-menu .dos-acct-menu__list a,
+.dos-acct-menu .dos-acct-menu__list button { display: block !important; box-sizing: border-box; width: 100% !important; margin: 0 !important; padding: 10px 12px !important; border: 0; border-radius: 8px; background: none; color: var(--dos-ink, #1f2937) !important; font: 400 15px/1.35 var(--dos-font, system-ui, sans-serif) !important; letter-spacing: 0 !important; text-align: left; text-transform: none !important; text-decoration: none !important; cursor: pointer; }
+.dos-acct-menu .dos-acct-menu__list a:hover,
+.dos-acct-menu .dos-acct-menu__list button:hover { background: var(--dos-surface, #f3f4f6); }
+.dos-acct-menu .dos-acct-menu__list button { margin-top: 6px !important; border-top: 1px solid var(--dos-border, #d1d5db); border-radius: 0 0 8px 8px; }
+
+/* The menu is folded into a drawer (menu.js says when): the list lies open in it, and the button stands in the header. */
+a.dos-acct-phone { display: none !important; margin: 0; padding: 7px 11px !important; font-size: 13px; z-index: 9; }
+html.dos-acct-folded:not(.dos-member) a.dos-acct-phone--out,
+html.dos-acct-folded.dos-member a.dos-acct-phone--in { display: inline-block !important; }
+html.dos-acct-folded .dos-acct-menu__list { display: block; position: static; width: auto; margin-top: 6px; box-shadow: none; }
+html.dos-acct-folded .dos-acct-menu--in .dos-acct-menu__open { display: none !important; }

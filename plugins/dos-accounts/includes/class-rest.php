@@ -57,6 +57,10 @@ final class Rest {
 		nocache_headers();
 		$user = wp_get_current_user();
 		if ( ! Members::is_member( $user ) ) {
+			// Pages show the member's version on the hint alone, so a stale one has to go.
+			if ( isset( $_COOKIE[ Members::HINT_COOKIE ] ) ) {
+				Members::clear_hint();
+			}
 			wp_send_json(
 				array(
 					'signedIn' => false,

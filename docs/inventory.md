@@ -12,7 +12,7 @@ Every DoS plugin's source is in one of two repositories. Nothing is released fro
 |---|---|---|---|
 | DoS Toolkit | 0.22.2 | `plugins/dos-toolkit` | platform: every site that installs it |
 | DoS City Search | 2.3.0 | `plugins/dos-city-search` | Real Estate Values Near Me, every Open Houses In market, For Sale By Owner In |
-| DoS Market Images | 1.12.0 | `plugins/dos-market-images` | Real Estate Values Near Me |
+| DoS Market Images | 1.13.0 | `plugins/dos-market-images` | Real Estate Values Near Me |
 | DoS Market News | 0.2.0 | `plugins/dos-market-news` | Real Estate Values Near Me |
 | DoS Noindex | 1.1.0 | `plugins/dos-noindex` | Real Estate Values Near Me |
 | DoS REVNM Styles | 0.4.1 | `plugins/dos-revnm-styles` | Real Estate Values Near Me |

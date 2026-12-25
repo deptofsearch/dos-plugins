@@ -5,6 +5,18 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-market-images-v<version>`.
 
+## 1.13.0
+
+Headings and links now point at the city pages people search for (`includes/link-targets.php`). An audit on 2026-12-25 found three gaps, and Department of Search LLC approved fixing all three.
+
+**City pages had no main heading.** Template v2 pages now open with an `<h1>` under the breadcrumb, built from the page title: "Kennewick, WA home values: what's my home worth?", or "homes for sale" in states that don't publish sale prices.
+
+**State pages sent most of their links to pages kept out of Google.** Of 19,198 city links, 3,035 went to indexable pages. Those cities now come first, and the rest sit in a folded list below. The `_revnm_noindex` flag is read on each render, so a city moves up by itself when its flag is cleared. The page's filter box still searches both lists.
+
+**Old posts repeated the same two phrases as links to the homepage.** Posts Google may index now link once to their city page as "Seattle home values", and their other homepage links become plain text. Search Console shows no searches for "real estate values near me", while "<city> home values" is the most common pattern. Hidden posts are left alone.
+
+All of it happens at display time (the_content, priority 21), so no saved page changes. It starts on six trial pages. `POST revnm/v1/link-targets {"mode":"all"}` turns it on everywhere, `trial` goes back and `off` stops it, without a release. The filter `dos_mi_link_targets` (false) turns it off. It is passed `heading`, `states` or `posts`, so one part can be turned off alone.
+
 ## 1.12.0
 
 Older posts redirect to the guide that replaces them (`includes/guide-redirects.php`). The blog had several thin posts on each of three Seattle topics, and one good guide per topic now replaces them. 22 posts 301 to three guides and leave the sitemap.

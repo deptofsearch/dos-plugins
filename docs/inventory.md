@@ -15,7 +15,7 @@ Every DoS plugin's source is in one of two repositories. Nothing is released fro
 | DoS Market Images | 1.12.0 | `plugins/dos-market-images` | Real Estate Values Near Me |
 | DoS Market News | 0.2.0 | `plugins/dos-market-news` | Real Estate Values Near Me |
 | DoS Noindex | 1.1.0 | `plugins/dos-noindex` | Real Estate Values Near Me |
-| DoS REVNM Styles | 0.4.0 | `plugins/dos-revnm-styles` | Real Estate Values Near Me |
+| DoS REVNM Styles | 0.4.1 | `plugins/dos-revnm-styles` | Real Estate Values Near Me |
 | DoS For Sale By Owner Core | 0.51.0 | `plugins/dos-fsbo-core` (moved here 2026-12-09) | For Sale By Owner In markets |
 | DoS Agents | 0.4.2 | `plugins/dos-agents` | Best Real Estate Agents Near Me |
 | DoS Best Lenders | 0.8.2 | `plugins/dos-best-lenders` | Best Lenders Near Me |
@@ -27,7 +27,7 @@ Every DoS plugin's source is in one of two repositories. Nothing is released fro
 | DoS SAAB Gallery | 0.3.1 | `plugins/dos-saab-gallery` | shotandabeer.com |
 | DoS Tax Votes | 0.6.3 | `plugins/dos-tax-votes` | Elected or Appointed |
 | DoS Accounts | 0.4.0 | `plugins/dos-accounts` | platform: any site with visitor accounts. First user: Real Estate Values Near Me (live) |
-| DoS REVNM Members | 0.15.1 | `plugins/dos-revnm-members` | Real Estate Values Near Me |
+| DoS REVNM Members | 0.16.0 | `plugins/dos-revnm-members` | Real Estate Values Near Me |
 | DoS Open Houses In Core | 0.14.0 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
 | DoS Open Houses Accounts | 0.5.3 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
 | DoS Open Houses Homes | 0.1.3 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |

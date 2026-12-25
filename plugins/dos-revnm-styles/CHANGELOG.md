@@ -3,6 +3,13 @@
 Every entry says why, not only what. Versions are tagged
 `dos-revnm-styles-v<version>`.
 
+## 0.4.1
+
+Colors for the market speed label that DoS REVNM Members 0.16.0 puts on city
+pages, the same as in the member dashboard: orange for heating up, blue for
+cooling, gray for steady. The old label used orange for cooling, so the two
+would have contradicted each other. Pages with the old label look the same.
+
 ## 0.4.0
 
 The "Median sale price by month" chart on city pages is redrawn. Its text grew

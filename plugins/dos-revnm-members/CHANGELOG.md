@@ -5,6 +5,22 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.16.0
+
+City pages label market speed by the dashboard's rule.
+
+- **Why:** the public page compared the last 30 days with two months earlier, so the usual winter slowdown made
+  about three labeled cities in four "Cooling" in December 2026. The dashboard compares a city with the rest of
+  its state, so the two could disagree about the same city. The owner asked for the dashboard's rule on both.
+- **Done when a page is shown,** by the same function the dashboard uses. No page is re-rendered, and there is
+  no second copy of the rule to keep in step.
+- **All four places change together:** the market speed card, the line under "What stands out", the FAQ answer
+  and the FAQ schema. The card now says why, with the city's change next to the state's.
+- **No label when it can't be judged** (too few sales, or too few cities in the state with recent numbers). The
+  card says so, and the other places leave it out.
+- Colors match the dashboard: orange for heating up, blue for cooling. They come from DoS REVNM Styles 0.4.1.
+- Off without a release: `add_filter( 'revnm_city_speed', '__return_false' );`
+
 ## 0.15.1
 
 The members list and its download show the email of a member account that belongs to staff.

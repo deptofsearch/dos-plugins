@@ -232,6 +232,9 @@ body.revnm-styles .dos-city-search .dos-cs-list li:hover { background: rgba(37, 
 .revnm-speed__word { padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--revnm-surface); color: var(--revnm-ink); }
 .revnm-speed--rising .revnm-speed__word { background: var(--revnm-buyer-tint); color: var(--revnm-buyer); }
 .revnm-speed--cooling .revnm-speed__word { background: var(--revnm-seller-tint); color: var(--revnm-seller); }
+.revnm-speed--hot .revnm-speed__word { background: var(--revnm-seller-tint); color: var(--revnm-seller); }
+.revnm-speed--cold .revnm-speed__word { background: var(--revnm-accent-tint); color: var(--revnm-accent); }
+.revnm-speed__why { margin: -4px 0 18px; font-size: 14px; line-height: 1.5; color: var(--revnm-ink); }
 .revnm-bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .revnm-bars__track { display: flex; align-items: flex-end; height: 120px; }
 .revnm-bars__bar { width: 100%; border-radius: 6px 6px 0 0; background: var(--revnm-on-accent-muted); }

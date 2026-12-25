@@ -29,6 +29,11 @@ others' pages, up to 50 cities a call:
 Each part is optional. The answer says how many were saved and what was wrong
 with the rest.
 
+## Market speed on city pages
+
+`includes/class-city-speed.php` replaces the label n8n wrote into the page with the dashboard's (`Market::heat`) when the
+page is shown. `add_filter( 'revnm_city_speed', '__return_false' );` shows the saved label again.
+
 ## Adding a home by address
 
 Members type an address or paste a link to a listing (`includes/class-link.php`).

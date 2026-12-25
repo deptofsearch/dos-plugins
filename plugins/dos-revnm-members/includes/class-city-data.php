@@ -127,7 +127,9 @@ final class City_Data {
 			}
 			$snapshot['received'] = $old && $old['date'] === $snapshot['date'] ? $old['received'] : time();
 			update_post_meta( $id, self::SNAPSHOT, wp_slash( wp_json_encode( $snapshot ) ) );
-			delete_transient( 'revnm_peers_' . strtoupper( substr( (string) get_post_field( 'post_name', $id ), -2 ) ) );
+			$state = strtoupper( substr( (string) get_post_field( 'post_name', $id ), -2 ) );
+			delete_transient( 'revnm_peers_' . $state );
+			delete_transient( State_Page::CACHE . $state );
 		}
 		if ( isset( $item['history'] ) && is_array( $item['history'] ) ) {
 			update_post_meta( $id, self::HISTORY, wp_slash( wp_json_encode( self::merge_history( self::history( $id ), self::whole_months( $item['history'], $snapshot, isset( $item['snapshot']['coverageStart'] ) ? self::ymd( $item['snapshot']['coverageStart'] ) : '' ) ) ) ) );
@@ -436,17 +438,19 @@ final class City_Data {
 		return $name;
 	}
 
-	/** Published city pages whose name starts with what was typed. Uses the slug index. */
-	public static function search( $q, $limit = 8 ) {
+	/** Published city pages whose name starts with what was typed, in one state if its two letters are given. Uses the slug index. */
+	public static function search( $q, $limit = 8, $state = '' ) {
 		global $wpdb;
 		$slug = sanitize_title( str_replace( array( "'", '’', '.' ), '', $q ) );
 		if ( strlen( $slug ) < 2 ) {
 			return array();
 		}
+		$in   = isset( self::STATES[ strtoupper( $state ) ] ) ? strtolower( $state ) : '[a-z]{2}';
 		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->prepare(
-				"SELECT ID, post_title, post_name FROM {$wpdb->posts} WHERE post_name LIKE %s AND post_type='page' AND post_status='publish' AND post_parent=0 AND post_name REGEXP '-[a-z]{2}$' ORDER BY CHAR_LENGTH(post_name), post_name LIMIT 60",
-				$wpdb->esc_like( $slug ) . '%'
+				"SELECT ID, post_title, post_name FROM {$wpdb->posts} WHERE post_name LIKE %s AND post_type='page' AND post_status='publish' AND post_parent=0 AND post_name REGEXP %s ORDER BY CHAR_LENGTH(post_name), post_name LIMIT 60",
+				$wpdb->esc_like( $slug ) . '%',
+				'-' . $in . '$'
 			)
 		);
 		$out  = array();

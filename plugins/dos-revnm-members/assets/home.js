@@ -1,5 +1,6 @@
 /*
- * The homepage's three forms, and a member's own numbers in their place.
+ * The homepage's three forms, and a member's own numbers in their place. State pages use the same forms;
+ * a member keeps the page there, and the address and buyer tabs lead to their dashboard.
  *
  * What a visitor types is kept in this browser tab only (sessionStorage) until the dashboard picks it
  * up after the email code. Nothing is looked up before that.
@@ -12,6 +13,7 @@
 	if ( ! D || ! D.signIn || ! Door || ! Door.ask || ! root ) { return; }
 	var h = D.h, fill = D.fill;
 	var cfg = JSON.parse( root.getAttribute( 'data-revnm-home' ) );
+	var FROM = cfg.from || 'home';
 	var FREE = 'Free. We email you a code to open it, no password.';
 
 	function fine( text ) { return h( 'p', { class: 'rm-home__note' }, text ); }
@@ -30,7 +32,7 @@
 		if ( focus ) { tab.focus(); }
 	}
 	tabs.forEach( function ( t, i ) {
-		t.addEventListener( 'click', function () { open( t ); Door.count( 'intent', 'home_' + t.getAttribute( 'data-tab' ) ); } );
+		t.addEventListener( 'click', function () { open( t ); Door.count( 'intent', FROM + '_' + t.getAttribute( 'data-tab' ) ); } );
 		t.addEventListener( 'keydown', function ( ev ) {
 			var to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[ ev.key ];
 			if ( to === undefined ) { return; }
@@ -111,10 +113,10 @@
 
 	var forms = {
 		own: function ( el ) {
-			function start( focus ) { Door.ask( el, { from: 'home_own', focus: focus, below: fine( FREE ) }, function ( v ) { log( v ); step( v ); } ); }
+			function start( focus ) { Door.ask( el, { from: FROM + '_own', focus: focus, below: fine( FREE ) }, function ( v ) { log( v ); step( v ); } ); }
 			function step( v ) {
 				Door.email( el, v, function ( box ) {
-					D.signIn( box, { focus: true, context: { from: 'home_own' }, done: function () { location.href = cfg.url + '#homes'; } } );
+					D.signIn( box, { focus: true, context: { from: FROM + '_own' }, done: function () { location.href = cfg.url + '#homes'; } } );
 				}, function () { start( true ); } );
 			}
 			start( false );
@@ -143,7 +145,7 @@
 				city.settle().then( function ( c ) {
 					var wish = { beds: beds.value, baths: baths.value, max: top, city: { id: c.id, name: c.name }, at: Date.now() };
 					try { sessionStorage.setItem( 'revnmWish', JSON.stringify( wish ) ); } catch ( e ) { /* the dashboard asks for it again */ }
-					Door.count( 'home', 'home_buy' );
+					Door.count( 'home', FROM + '_buy' );
 					step( c );
 				} ).catch( function ( e ) { problem.textContent = e.message; city.input.focus(); } ).then( function () { go.disabled = false; } );
 			} }, h( 'div', { class: 'rm-home__wish' }, beds, baths, max ), h( 'div', { class: 'dos-acct__row' }, city.el, go ), problem );
@@ -151,14 +153,14 @@
 			function step( c ) {
 				var box = h( 'div', { class: 'dos-acct-form' } );
 				fill( el, h( 'p', {}, 'Prices for this home in ', h( 'strong', {}, c.name ), ' are one step away. Where should we send your sign-in code?' ), box, link( 'Change the home or city', start ) );
-				D.signIn( box, { focus: true, context: { from: 'home_buy' }, done: function () { location.href = cfg.url + '#next'; } } );
+				D.signIn( box, { focus: true, context: { from: FROM + '_buy' }, done: function () { location.href = cfg.url + '#next'; } } );
 			}
 			start();
 		},
 
 		follow: function ( el ) {
 			var problem = h( 'p', { class: 'dos-acct__error', role: 'alert' } );
-			function visit( c ) { Door.count( 'city', 'home_follow' ); location.href = c.url; }
+			function visit( c ) { Door.count( 'city', FROM + '_follow' ); location.href = c.url; }
 			var city = cityBox( 'Type a city', function ( c ) { problem.textContent = ''; if ( c && ! settling ) { visit( c ); } } );
 			var settling = false;
 			fill( el, h( 'div', { class: 'dos-acct-form' }, h( 'form', { onsubmit: function ( ev ) {
@@ -214,7 +216,11 @@
 		} ).catch( function () { hero( 'Your numbers could not be loaded here.', [], [ button( 'Open my dashboard', '' ) ] ); } );
 	}
 
-	function boot() { if ( D.member() ) { member(); } else { visitor(); } }
+	function boot() {
+		if ( ! D.member() ) { visitor(); return; }
+		if ( FROM === 'home' ) { member(); return; }
+		root.querySelectorAll( '[data-form=follow]' ).forEach( forms.follow );
+	}
 	// City Search's script may load after this one.
 	if ( document.readyState === 'loading' ) { document.addEventListener( 'DOMContentLoaded', boot ); } else { setTimeout( boot, 0 ); }
 }() );

@@ -5,6 +5,13 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-accounts-v<version>`.
 
+## 0.3.1
+
+The signed-out account page is centered: email, code and any first step a tab shows visitors.
+
+- **Why:** the narrow form sat at the left edge of a wide page while the footer under it was centered, so the
+  page looked unfinished. The owner asked for it.
+
 ## 0.3.0
 
 A header menu that can ask visitors to sign up, and a record of which button brought each account.

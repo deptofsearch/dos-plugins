@@ -5,6 +5,24 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.11.0
+
+A city shows its market speed and which way it is heading, not days to close.
+
+- **Why:** the owner asked for market speed with an arrow or color for heating up or cooling, and how fast.
+  Days to close was missing for many cities and jumped around in the rest.
+- The speed is homes sold a day over the last 30 days. Five steps say where it is heading: Cooling fast,
+  Cooling, Steady, Heating up, Heating up fast, each with an arrow, a color and a five-step meter.
+- **Each city is compared with the rest of its state over the same weeks.** Sales slow down every winter and
+  the newest ones take weeks to be recorded, so against its own last month three cities in four would read
+  "Cooling" in December. The gap to the state is what is the city's own. 5% is a move, 15% is a fast one.
+- A move also has to be more than chance for that many sales, and needs 30 of them. Small cities would
+  otherwise swing between hot and cold every week. The card says so when that is the reason for "Steady".
+- Without at least five other cities in the state with numbers from about the same time, the speed shows
+  alone, with no direction.
+- Price ranges use the same rule, and the monthly email says the speed and direction in words.
+- Cities where only homes for sale are known keep days listed.
+
 ## 0.10.0
 
 The pipeline can ask which cities members follow, so those refresh every week.

@@ -84,9 +84,10 @@ final class Monthly {
 			}
 			++$fresh;
 			$line  = Market::sentence( $s, $city['city'] );
-			$html .= self::p( $line ) . self::table( self::figures( $s ) );
+			$rows  = self::figures( $s, Dashboard::city_card( $id, '' )['speed'] );
+			$html .= self::p( $line ) . self::table( $rows );
 			$text .= $line . "\n";
-			foreach ( self::figures( $s ) as $label => $value ) {
+			foreach ( $rows as $label => $value ) {
 				$text .= $label . ': ' . $value . "\n";
 			}
 			foreach ( $homes as $home ) {
@@ -138,7 +139,7 @@ final class Monthly {
 	}
 
 	/** The four headline numbers, each with its change. */
-	private static function figures( array $s ) {
+	private static function figures( array $s, $speed ) {
 		$all    = $s['summary']['All'];
 		$active = 'active' === $s['mode'];
 		$with   = static function ( $value, $field ) use ( $s ) {
@@ -156,8 +157,11 @@ final class Monthly {
 		if ( $whole ) {
 			$out[ $active ? 'Homes for sale' : 'Homes sold in 30 days' ] = $with( number_format( $all['count'] ), 'count' );
 		}
-		if ( $all['days'] && $whole ) {
-			$out[ $active ? 'Median days listed' : 'Days from listing to closing' ] = $with( number_format( $all['days'] ), 'days' );
+		if ( ! $active && $whole && $all['perDay'] ) {
+			$out['Market speed'] = Market::rate( $all['perDay'] ) . ( $speed && $speed['heat'] ? ', ' . strtolower( $speed['heat']['name'] ) : '' );
+		}
+		if ( $active && $whole && $all['days'] ) {
+			$out['Median days listed'] = $with( number_format( $all['days'] ), 'days' );
 		}
 		$out['Data as of'] = Market::date( $s['date'], 'F j, Y' );
 		return $out;

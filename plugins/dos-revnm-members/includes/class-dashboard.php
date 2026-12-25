@@ -120,12 +120,17 @@ final class Dashboard {
 		$card['capped']  = $card['partial'] || ! empty( $s['capped'] );
 		$card['zips']    = isset( $s['zips'] ) ? $s['zips'] : array();
 		$card['beds']    = isset( $s['beds'] ) ? $s['beds'] : array();
-		$card['prices']  = Market::ranges( $s, $city['city'], gmdate( 'Y-m-d' ) );
+		$state           = City_Data::state_pace( $id, $city['state'], $s['date'] );
+		$card['prices']  = Market::ranges( $s, $city['city'], gmdate( 'Y-m-d' ), $state );
 		$card['advice']  = Value::ADVICE;
 		$card['house']   = $s['summary']['singleFamily'];
 		$card['condo']   = $s['summary']['condoTownhome'];
 		$card['history'] = array_slice( City_Data::history( $id ), -12 );
-		$card['speed']   = Market::speed( $s, City_Data::rows( $id ), $city['city'], gmdate( 'Y-m-d' ) );
+		$card['speed']   = Market::speed( $s, City_Data::rows( $id ), $city['city'], gmdate( 'Y-m-d' ), $state );
+		// Price ranges come with their own count of every sale, so the city's line and the section under it agree.
+		if ( ! empty( $card['prices']['groups'][0]['speed']['counts'] ) ) {
+			$card['speed'] = $card['prices']['groups'][0]['speed'];
+		}
 		return $card;
 	}
 

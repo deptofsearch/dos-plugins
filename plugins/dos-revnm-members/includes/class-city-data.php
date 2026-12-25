@@ -127,6 +127,7 @@ final class City_Data {
 			}
 			$snapshot['received'] = $old && $old['date'] === $snapshot['date'] ? $old['received'] : time();
 			update_post_meta( $id, self::SNAPSHOT, wp_slash( wp_json_encode( $snapshot ) ) );
+			delete_transient( 'revnm_peers_' . strtoupper( substr( (string) get_post_field( 'post_name', $id ), -2 ) ) );
 		}
 		if ( isset( $item['history'] ) && is_array( $item['history'] ) ) {
 			update_post_meta( $id, self::HISTORY, wp_slash( wp_json_encode( self::merge_history( self::history( $id ), self::whole_months( $item['history'], $snapshot, isset( $item['snapshot']['coverageStart'] ) ? self::ymd( $item['snapshot']['coverageStart'] ) : '' ) ) ) ) );
@@ -298,6 +299,69 @@ final class City_Data {
 			$out[] = array( $zip, $type, (int) self::n( $r, Market::SQFT ), (int) self::n( $r, Market::BEDS ), $date, (int) self::n( $r, Market::DAYS ), (int) self::n( $r, Market::PRICE ), (int) self::n( $r, Market::LIST ) );
 		}
 		return $out;
+	}
+
+	/* ---------- The state's pace ---------- */
+
+	const PEER_DAYS  = 14;  // A peer's numbers must end this close to the city's, or the seasons differ.
+	const PEERS      = 5;
+	const PEER_SALES = 200;
+
+	/**
+	 * How the rest of the state moved over the same weeks: sales in the last 30 days over the 30 before.
+	 *
+	 * @return array|null name and ratio. Null when too few cities have numbers from around that date.
+	 */
+	public static function state_pace( $id, $state, $date ) {
+		if ( ! isset( self::STATES[ $state ] ) || '' === self::ymd( $date ) ) {
+			return null;
+		}
+		$ratio = self::ratio( self::peers( $state ), $id, $date );
+		return $ratio ? array(
+			'name'  => self::STATES[ $state ],
+			'ratio' => $ratio,
+		) : null;
+	}
+
+	/** @param array $peers Lists of page ID, date, sales in the 30 days before, sales in the last 30. */
+	public static function ratio( array $peers, $id, $date ) {
+		$n      = 0;
+		$before = 0;
+		$now    = 0;
+		foreach ( $peers as $p ) {
+			if ( (int) $id !== $p[0] && abs( strtotime( $p[1] . ' UTC' ) - strtotime( $date . ' UTC' ) ) <= self::PEER_DAYS * DAY_IN_SECONDS ) {
+				++$n;
+				$before += $p[2];
+				$now    += $p[3];
+			}
+		}
+		return $n >= self::PEERS && $before >= self::PEER_SALES && $now ? $now / $before : null;
+	}
+
+	/** Every city in the state with a whole 90 days of sales. Kept an hour. */
+	private static function peers( $state ) {
+		global $wpdb;
+		$key   = 'revnm_peers_' . $state;
+		$peers = get_transient( $key );
+		if ( is_array( $peers ) ) {
+			return $peers;
+		}
+		$rows  = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				"SELECT p.ID id, m.meta_value v FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id=p.ID AND m.meta_key=%s WHERE p.post_type='page' AND p.post_parent=0 AND p.post_status IN ('publish','draft') AND p.post_name LIKE %s",
+				self::SNAPSHOT,
+				'%' . $wpdb->esc_like( '-' . strtolower( $state ) )
+			)
+		);
+		$peers = array();
+		foreach ( (array) $rows as $row ) {
+			$s = json_decode( $row->v, true );
+			if ( is_array( $s ) && 'sold' === $s['mode'] && empty( $s['capped'] ) && empty( $s['partial'] ) && 3 === count( $s['buckets'] ) && $s['buckets'][1]['count'] && $s['buckets'][2]['count'] ) {
+				$peers[] = array( (int) $row->id, $s['date'], $s['buckets'][1]['count'], $s['buckets'][2]['count'] );
+			}
+		}
+		set_transient( $key, $peers, HOUR_IN_SECONDS );
+		return $peers;
 	}
 
 	/* ---------- Reading ---------- */

@@ -10,6 +10,11 @@
  * a backfill can send only what it has. The route is separate from the page's public REST fields,
  * so none of this shows up in a public response.
  *
+ *   GET /wp-json/revnm/v1/followed-cities  (the same permission)
+ *   { "pageIds": [ 9, 104 ] }
+ *
+ * tells n8n which cities to refresh weekly. It names the cities only: never who follows one, or how many do.
+ *
  * @package DOS_REVNM_Members
  */
 
@@ -34,17 +39,36 @@ final class City_Data {
 	}
 
 	public static function routes() {
+		$n8n = static function () {
+			return current_user_can( 'edit_others_pages' );
+		};
 		register_rest_route(
 			'revnm/v1',
 			'/city-data',
 			array(
 				'methods'             => 'POST',
-				'permission_callback' => static function () {
-					return current_user_can( 'edit_others_pages' );
-				},
+				'permission_callback' => $n8n,
 				'callback'            => array( __CLASS__, 'receive' ),
 			)
 		);
+		register_rest_route(
+			'revnm/v1',
+			'/followed-cities',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => $n8n,
+				'callback'            => array( __CLASS__, 'followed' ),
+			)
+		);
+	}
+
+	/** Every city at least one member follows, by page ID. */
+	public static function followed() {
+		global $wpdb;
+		$ids      = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT object_id FROM ' . \DOS_Accounts\Store::saved_table() . ' WHERE item_type=%s ORDER BY object_id', Homes::CITY ) ); // phpcs:ignore WordPress.DB
+		$response = rest_ensure_response( array( 'pageIds' => array_map( 'intval', $ids ) ) );
+		$response->header( 'Cache-Control', 'no-store' );
+		return $response;
 	}
 
 	public static function receive( \WP_REST_Request $req ) {

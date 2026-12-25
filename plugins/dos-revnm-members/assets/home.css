@@ -27,6 +27,7 @@ body.revnm-front #content { padding-top: 0; padding-bottom: 0; }
 .rm-home__band--sand::before { background: var(--sand); }
 .rm-home__band--flush { padding-top: 0; }
 .rm-home__wrap { position: relative; z-index: 1; }
+.rm-home__hero .rm-home__wrap { z-index: 5; } /* Address and city suggestions open over the section below. */
 
 /* The drawing sits at the right edge of the window and fades out before it reaches the words. */
 .rm-home__art { position: absolute; z-index: 0; top: 0; bottom: 0; right: calc(50% - 50vw); width: 54vw; background: right 46%/cover no-repeat; -webkit-mask-image: linear-gradient(90deg, transparent 12%, #000 52%); mask-image: linear-gradient(90deg, transparent 12%, #000 52%); }
@@ -47,6 +48,7 @@ html:not(.dos-member) .rm-home__in { display: none; }
 .rm-home .rm-home__box .rm-home__note { margin: 12px 0 0; color: var(--muted); font-size: 13.5px; }
 .rm-home .dos-acct-form input,
 .rm-home .dos-acct-form select { width: 100%; max-width: none; height: 50px; margin: 0; padding: 8px 14px; border: 1px solid #8b93a1; border-radius: 8px; background-color: #fff; color: var(--ink); font: inherit; }
+.rm-home .dos-acct-form input:focus { background: #fff; }
 .rm-home .dos-acct-form input::placeholder { color: #5b6472; opacity: 1; }
 .rm-home .dos-acct-btn { min-height: 50px; border-radius: 8px; }
 .rm-home .dos-acct-btn:not(.dos-acct-btn--quiet):hover,

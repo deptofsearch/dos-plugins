@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       DoS Accounts
  * Description:       Free visitor accounts for Department of Search sites: sign-in with an emailed 6-digit code, a dashboard other plugins add tabs to, saved items, member email with one-click unsubscribe, and privacy export and deletion.
- * Version:           0.3.2
+ * Version:           0.3.3
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Department of Search
@@ -18,7 +18,7 @@ namespace DOS_Accounts;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '0.3.2';
+const VERSION     = '0.3.3';
 const PLUGIN_FILE = __FILE__;
 
 foreach ( array( 'settings', 'security', 'store', 'members', 'codes', 'mailer', 'lists', 'digests', 'privacy', 'rest', 'front', 'admin' ) as $dos_accounts_part ) {

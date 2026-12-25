@@ -1,0 +1,12 @@
+{
+  "name": "news-images",
+  "private": true,
+  "description": "Hero images for news posts",
+  "scripts": { "build": "python3 news_images.py && node render.js" },
+  "dependencies": {
+    "@fontsource/oswald": "5.3.1",
+    "@fontsource/source-serif-4": "5.3.2",
+    "@fontsource/unifrakturcook": "5.3.1",
+    "playwright": "1.63.0"
+  }
+}

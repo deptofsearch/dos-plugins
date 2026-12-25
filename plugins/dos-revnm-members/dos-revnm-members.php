@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       DoS REVNM Members
  * Description:       The free member dashboard for Real Estate Values Near Me: followed cities, home value ranges, market speed for similar homes, what the home they want costs in other cities and a monthly email. Runs on DoS Accounts.
- * Version:           0.17.0
+ * Version:           0.18.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Requires Plugins:  dos-accounts
@@ -19,10 +19,10 @@ namespace REVNM_Members;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '0.17.0';
+const VERSION     = '0.18.0';
 const PLUGIN_FILE = __FILE__;
 
-foreach ( array( 'market', 'city-data', 'city-speed', 'homes', 'value', 'lookup', 'link', 'questions', 'next-home', 'dashboard', 'track-box', 'monthly', 'admin' ) as $revnm_members_part ) {
+foreach ( array( 'market', 'city-data', 'city-speed', 'homes', 'value', 'lookup', 'link', 'questions', 'next-home', 'dashboard', 'track-box', 'home-page', 'monthly', 'admin' ) as $revnm_members_part ) {
 	require_once __DIR__ . '/includes/class-' . $revnm_members_part . '.php';
 }
 
@@ -35,6 +35,7 @@ Lookup::hooks();
 Admin::hooks();
 Dashboard::hooks();
 Track_Box::hooks();
+Home_Page::hooks();
 Monthly::hooks();
 
 // Not behind is_admin(): WP-Cron and the REST API run the update check too.

@@ -752,6 +752,15 @@
 		return box;
 	}
 
+	/* The home someone described on the homepage before signing in, once. */
+	function takeWish() {
+		try {
+			var v = JSON.parse( sessionStorage.getItem( 'revnmWish' ) );
+			sessionStorage.removeItem( 'revnmWish' );
+			return v && v.city && Date.now() - v.at < 30 * 60000 ? v : null;
+		} catch ( e ) { return null; }
+	}
+
 	/* The kind of home and the cities to compare it in. */
 	function wishForm( d, ctx, done, cancel ) {
 		var was = d.home || { type: [ 'house' ], must: [], beds: '', baths: '', built: '', lot: '' };
@@ -1047,7 +1056,21 @@
 	} } );
 
 	window.DosAccounts.tab( 'next', { render: function ( el, ctx ) {
-		return ctx.api( api + 'next' ).then( function draw( d, change ) {
+		return ctx.api( api + 'next' ).then( function ( d ) {
+			var wish = d.ready ? takeWish() : null;
+			if ( ! wish ) { return d; }
+			// Someone who already described a home checks the change first. For anybody else it is their first one, so it goes straight in.
+			if ( d.home ) { return Object.assign( d, { wish: wish } ); }
+			return ctx.api( api + 'next', { method: 'POST', body: { type: [], must: [], beds: wish.beds, baths: wish.baths, max: wish.max, cities: [ wish.city.id ] } } ).catch( function () { return d; } );
+		} ).then( function draw( d, change ) {
+			if ( d.wish ) {
+				var asked = d.wish;
+				delete d.wish;
+				var cities = d.cities.some( function ( c ) { return c.id === asked.city.id; } ) ? d.cities : [ asked.city ].concat( d.cities ).slice( 0, d.max );
+				fill( el, h( 'h2', {}, 'My next home' ), h( 'p', {}, 'Here is the home you just described, on top of the one you saved before. Check it, then compare.' ),
+					wishForm( Object.assign( {}, d, { cities: cities, home: Object.assign( {}, d.home, { beds: asked.beds, baths: asked.baths, max: asked.max || d.home.max, min: asked.max && d.home.min > asked.max ? 0 : d.home.min } ) } ), ctx, draw, function () { draw( d ); } ) );
+				return;
+			}
 			if ( d.home && change !== true ) {
 				fill( el, h( 'h2', {}, 'My next home' ), comparison( d, ctx, function ( n, edit ) {
 					draw( n, edit );

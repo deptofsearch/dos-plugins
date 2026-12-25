@@ -7,8 +7,9 @@ Real Estate Values Near Me: the member dashboard. Needs DoS Accounts.
 1. Install DoS Accounts, then this plugin, and set up DoS Accounts (see its
    README). Nothing on the public site changes yet.
 2. Send city data from n8n (below) and check the dashboard.
-3. Publish the account page, then turn on the two switches under
-   **Tools → REVNM Members**: the home value box on city pages and the monthly email.
+3. Publish the account page, then turn on the switches under
+   **Tools → REVNM Members**: the home value box on city pages, the homepage and the
+   monthly email.
 
 ## City data
 
@@ -28,6 +29,14 @@ others' pages, up to 50 cities a call:
 
 Each part is optional. The answer says how many were saved and what was wrong
 with the rest.
+
+## The homepage
+
+`includes/class-home-page.php` replaces the front page's content when it is shown: three tabs (own a
+home, want to buy, follow a market), or a signed-in member's own numbers. The page itself is not
+changed, so turning the switch off brings the old one back. The questions, explanations and city
+pictures are read from the page, so edit them there. Someone who can edit pages can see it at
+`/?revnm_home=1` before it is on.
 
 ## Market speed on city pages
 

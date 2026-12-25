@@ -456,6 +456,7 @@ final class City_Data {
 				$out[] = array(
 					'id'   => (int) $row->ID,
 					'name' => $name['city'] . ', ' . $name['state'],
+					'url'  => home_url( '/' . $row->post_name . '/' ),
 				);
 			}
 			if ( count( $out ) >= $limit ) {

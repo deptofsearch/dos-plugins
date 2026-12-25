@@ -22,6 +22,7 @@ final class Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_post_revnm_members_save', array( __CLASS__, 'save' ) );
 		add_action( 'admin_post_revnm_members_csv', array( __CLASS__, 'csv' ) );
+		add_filter( 'dos_accounts_report', array( __CLASS__, 'report' ), 10, 3 );
 		add_action( 'admin_notices', array( __CLASS__, 'needs_accounts' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( PLUGIN_FILE ), array( __CLASS__, 'link' ) );
 	}
@@ -123,6 +124,58 @@ final class Admin {
 	public static function top_cities( $limit = 50 ) {
 		global $wpdb;
 		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT object_id page_id, COUNT(*) n FROM ' . \DOS_Accounts\Store::saved_table() . ' WHERE item_type=%s GROUP BY object_id ORDER BY n DESC, object_id LIMIT %d', Homes::CITY, $limit ) ); // phpcs:ignore WordPress.DB
+	}
+
+	/** Counts for DoS Accounts' weekly report. It is emailed, so nothing from the members' answers goes in, labels included. */
+	public static function report( $report, $new, $all ) {
+		global $wpdb;
+		$new    = array_flip( $new );
+		$all    = array_flip( $all );
+		$cities = array();
+		$follow = array();
+		$homes  = array();
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT user_id, object_id FROM ' . \DOS_Accounts\Store::saved_table() . ' WHERE item_type=%s', Homes::CITY ) ) as $row ) { // phpcs:ignore WordPress.DB
+			if ( isset( $all[ (int) $row->user_id ] ) ) {
+				$id                             = (int) $row->object_id;
+				$follow[ (int) $row->user_id ] = 1;
+				$cities[ $id ]                  = isset( $cities[ $id ] ) ? $cities[ $id ] : array( 0, 0 );
+				++$cities[ $id ][0];
+				$cities[ $id ][1] += isset( $new[ (int) $row->user_id ] ) ? 1 : 0;
+			}
+		}
+		foreach ( (array) $wpdb->get_col( 'SELECT DISTINCT user_id FROM ' . Homes::table() ) as $id ) { // phpcs:ignore WordPress.DB
+			if ( isset( $all[ (int) $id ] ) ) {
+				$homes[ (int) $id ] = 1;
+			}
+		}
+		$with = static function ( $n, $fresh ) {
+			return $n . ( $fresh ? ' (' . $fresh . ' new)' : '' );
+		};
+		uasort(
+			$cities,
+			static function ( $a, $b ) {
+				return $b <=> $a;
+			}
+		);
+		$top = array();
+		foreach ( array_slice( $cities, 0, 5, true ) as $id => $n ) {
+			$city = City_Data::city( $id );
+			if ( $city ) {
+				$top[ $city['name'] ] = $with( $n[0], $n[1] );
+			}
+		}
+		$sources = array();
+		foreach ( $report['sources'] as $key => $n ) {
+			$sources[ Track_Box::source( $key ) ] = $n;
+		}
+		$report['sources']                          = $sources;
+		$report['sections']['What members track']   = array(
+			'Follow a city' => $with( count( $follow ), count( array_intersect_key( $follow, $new ) ) ),
+			'Track a home'  => $with( count( $homes ), count( array_intersect_key( $homes, $new ) ) ),
+		);
+		$report['sections']['Most-followed cities'] = $top;
+		$report['url']                              = self::url();
+		return $report;
 	}
 
 	private static function signups() {

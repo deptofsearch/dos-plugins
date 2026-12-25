@@ -14,7 +14,9 @@ other plugins add tabs to, member email lists, data download and deletion.
    (and `_PORT`, `_SECURE` if not 465 with SSL). The domain needs SPF, DKIM and
    DMARC records.
 4. Send yourself the test email.
-5. Choose the **Header menu** that gets Sign in, the sign-up button and the
+5. For a weekly report on sign-ups, fill in **Weekly member report to**, and list
+   your test addresses under it so they aren't counted.
+6. Choose the **Header menu** that gets Sign in, the sign-up button and the
    member's menu. Clear the page cache afterwards.
 
 Turnstile is optional; its secret can be `DOS_ACCOUNTS_TURNSTILE_SECRET`.
@@ -39,7 +41,8 @@ sign-in form. The `dos_accounts_menu` filter sets the header's words and the
 small-screen button (see `Front::menu_words()`).
 The rest of the PHP functions are in `includes/functions.php`. Hooks:
 `dos_accounts_created`, `dos_accounts_signed_in`, `dos_accounts_delete_user`
-(delete your data here), `dos_accounts_export`, `dos_accounts_build_<list>`.
+(delete your data here), `dos_accounts_export`, `dos_accounts_build_<list>`,
+`dos_accounts_report` (add counts to the weekly report).
 
 Releases are tagged `dos-accounts-v<version>` and publish `dos-accounts-<version>.zip`. The plugin
 updates itself from them; see the repository README's Rollout section.

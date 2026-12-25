@@ -28,6 +28,8 @@ final class Settings {
 			'postal'           => '',
 			'batch'            => 50,
 			'consent'          => '',
+			'report_to'        => '',
+			'report_skip'      => '',
 		);
 	}
 
@@ -95,6 +97,8 @@ final class Settings {
 			'postal'           => $text( 'postal' ),
 			'batch'            => max( 1, min( 200, absint( $text( 'batch' ) ) ) ),
 			'consent'          => $text( 'consent' ),
+			'report_to'        => $mail( 'report_to' ),
+			'report_skip'      => implode( "\n", array_filter( preg_split( '/[\s,;<>]+/', isset( $in['report_skip'] ) && is_string( $in['report_skip'] ) ? sanitize_textarea_field( $in['report_skip'] ) : '' ), 'is_email' ) ),
 		);
 	}
 

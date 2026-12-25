@@ -27,7 +27,7 @@ $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}dos_accounts_saved" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}dos_accounts_mail" );
 // phpcs:enable
 
-foreach ( array( 'dos_accounts', 'dos_accounts_db', 'dos_accounts_mail_stalled' ) as $dos_accounts_option ) {
+foreach ( array( 'dos_accounts', 'dos_accounts_db', 'dos_accounts_mail_stalled', 'dos_accounts_report_last', 'dos_accounts_closed' ) as $dos_accounts_option ) {
 	delete_option( $dos_accounts_option );
 }
 foreach ( array( 'mail', 'seed', 'paused', 'last_visit', 'prev_visit' ) as $dos_accounts_key ) {

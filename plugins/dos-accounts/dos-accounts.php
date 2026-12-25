@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       DoS Accounts
- * Description:       Free visitor accounts for Department of Search sites: sign-in with an emailed 6-digit code, a dashboard other plugins add tabs to, saved items, member email with one-click unsubscribe, and privacy export and deletion.
- * Version:           0.4.0
+ * Description:       Free visitor accounts for Department of Search sites: sign-in with an emailed 6-digit code, a dashboard other plugins add tabs to, saved items, member email with one-click unsubscribe, a weekly sign-up report for the owner, and privacy export and deletion.
+ * Version:           0.5.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Department of Search
@@ -18,10 +18,10 @@ namespace DOS_Accounts;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '0.4.0';
+const VERSION     = '0.5.0';
 const PLUGIN_FILE = __FILE__;
 
-foreach ( array( 'settings', 'security', 'store', 'members', 'codes', 'mailer', 'lists', 'digests', 'privacy', 'rest', 'front', 'admin' ) as $dos_accounts_part ) {
+foreach ( array( 'settings', 'security', 'store', 'members', 'codes', 'mailer', 'lists', 'digests', 'report', 'privacy', 'rest', 'front', 'admin' ) as $dos_accounts_part ) {
 	require_once __DIR__ . '/includes/class-' . $dos_accounts_part . '.php';
 }
 require_once __DIR__ . '/includes/functions.php';
@@ -30,6 +30,7 @@ Store::hooks();
 Members::hooks();
 Lists::hooks();
 Digests::hooks();
+Report::hooks();
 Privacy::hooks();
 Rest::hooks();
 Front::hooks();

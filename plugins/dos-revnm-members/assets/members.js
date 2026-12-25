@@ -814,7 +814,7 @@
 			go.disabled = true;
 			ctx.api( api + 'next', { method: 'POST', body: body } ).then( done ).catch( function ( e ) { problem.textContent = e.message; go.disabled = false; } );
 		} },
-			h( 'h3', {}, 'The home you want' ), h( 'p', { class: 'rm-fine' }, 'Fill in what matters and leave the rest. Everything here is optional, and we never share it.' ),
+			h( 'h3', {}, 'The home you want' ), h( 'p', { class: 'rm-fine' }, 'Fill in what matters and leave the rest. Everything here is optional, and we don’t give it to agents, lenders or advertisers.' ),
 			h( 'div', { class: 'rm-asks' }, range( 'Price', min, max ), range( 'Size, sq ft', small, big ) ),
 			choose( 'type', 'Home type', true ),
 			h( 'div', { class: 'rm-asks' }, choose( 'beds', 'Bedrooms' ), choose( 'baths', 'Bathrooms' ), choose( 'built', 'Year built' ), choose( 'lot', 'Lot size' ) ),

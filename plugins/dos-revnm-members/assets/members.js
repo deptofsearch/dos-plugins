@@ -1062,7 +1062,7 @@
 			function group( key ) {
 				var list = d.questions.filter( function ( q ) { return q.group === key; } );
 				if ( ! list.length ) { return null; }
-				return h( 'section', { class: 'dos-acct-card' },
+				return h( 'section', { class: 'dos-acct-card rm-group rm-group--' + key },
 					h( 'div', { class: 'rm-over__head' }, h( 'h3', {}, d.groups[ key ] ), h( 'span', { class: 'rm-pill' }, list.filter( function ( q ) { return q.answer; } ).length + ' of ' + list.length ) ),
 					key === 'buy' ? h( 'div', { class: 'rm-ask' }, h( 'strong', {}, 'The home you want' ), d.next ? details( ( d.next.budget ? [ d.next.budget ] : [] ).concat( d.next.details ) ) : null, h( 'p', { class: 'rm-info__next' }, h( 'a', { href: '#next' }, d.next ? 'See it in each city, or change it' : 'Describe it, and see what it costs in each city' ) ) ) : null,
 					list.map( ask )

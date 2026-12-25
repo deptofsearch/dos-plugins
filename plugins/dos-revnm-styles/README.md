@@ -28,6 +28,9 @@ over Themify Magazine:
   setting. All three are pointed at the token here, so no other plugin or
   setting has to change.
 
+**The city page price chart** (`includes/city-chart.php`). Redraws the saved
+"Median sale price by month" chart from the table under it when a page is shown.
+
 ## Tokens
 
 | Token | Value | Use |
@@ -65,6 +68,8 @@ The Process City node bodies that write these are in
 
 ## Turning it off without a release
 
+- `add_filter( 'dos_revnm_city_chart', '__return_false' );` shows the price chart
+  as saved in the page.
 - `add_filter( 'dos_revnm_styles_site', '__return_false' );` keeps the
   components and drops the site overrides (Verdana and the theme's own blues
   come back).

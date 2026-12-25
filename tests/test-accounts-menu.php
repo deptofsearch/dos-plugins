@@ -56,6 +56,16 @@ namespace DOS_Accounts {
 	$html = Front::menu_item( '', $main );
 	$is( 'typed words win, escaped', array( strpos( $html, 'Track my home' ), substr_count( $html, 'Dash &amp; co' ), substr_count( $html, '>Join<' ) ), array( false, 1, 1 ) );
 
+	// Themify files its finished menu under the arguments: they must change when our part does.
+	$args = array( 'theme_location' => 'main' );
+	$join = Front::menu_args( $args );
+	$is( 'same menu, same mark', Front::menu_args( $join ), $join );
+	$set( array( 'menu_location' => 'main', 'page_id' => 7, 'menu_button' => 'Start' ) );
+	$is( 'new words, new mark', Front::menu_args( $args ) === $join, false );
+	$is( 'other menus keep their arguments', Front::menu_args( array( 'theme_location' => 'footer' ) ), array( 'theme_location' => 'footer' ) );
+	$set( array() );
+	$is( 'and so does this one when it is off', Front::menu_args( $args ), $args );
+
 	echo "$pass passed, $fail failed\n";
 	exit( $fail > 0 ? 1 : 0 );
 }

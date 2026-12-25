@@ -3,7 +3,7 @@
  * Plugin Name: DoS - Market Images
  * Plugin URI: https://github.com/deptofsearch/dos-plugins
  * Description: Illustrated market images for Real Estate Values Near Me — a city carousel in the homepage "Popular Real Estate Markets" section and image buttons on the By State page. Manage under Tools → Market Images. Also adds 2-post topic grids to homepage sections. Shortcodes: [revnm_market_carousel], [revnm_state_buttons].
- * Version: 1.11.0
+ * Version: 1.12.0
  * Author: Department of Search
  * Text Domain: dos-market-images
  * Update URI: https://github.com/deptofsearch/dos-plugins
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOS_MI_VERSION', '1.11.0' );
+define( 'DOS_MI_VERSION', '1.12.0' );
 define( 'DOS_MI_PALETTES', 'dos_market_images_palettes' );
 define( 'DOS_MI_DATA', 'dos_market_images_data' );
 define( 'DOS_MI_OPTION', 'dos_market_images_settings' );
@@ -33,6 +33,8 @@ require_once __DIR__ . '/includes/no-lead-form.php';
 require_once __DIR__ . '/includes/city-hero.php';
 // State roundup posts 301 to their state hubs, which show the roundup (1.10.0).
 require_once __DIR__ . '/includes/state-roundups.php';
+// Older posts 301 to the guide that replaces them, once it is published (1.12.0).
+require_once __DIR__ . '/includes/guide-redirects.php';
 // Brand only: accounts not listed in public, and the image filename prefix swap (1.11.0).
 require_once __DIR__ . '/includes/brand-only.php';
 

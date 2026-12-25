@@ -209,6 +209,16 @@
 .rm-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .rm-figure { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; background: var(--rm-tint); font-size: 12px; }
 .rm-figure strong { font-size: 18px; color: color-mix(in srgb, var(--rm-hue) 75%, #000); }
+.rm-figures--speed { grid-template-columns: minmax(max-content, 1.5fr) repeat(2, minmax(0, 1fr)); }
+/* Orange is heating up, blue is cooling, gray is steady. The arrow, the words and the lit step say it too. */
+.rm-heat { --rm-heat: var(--acct-muted); display: inline-flex; flex-direction: column; gap: 4px; }
+.rm-heat--hot { --rm-heat: var(--revnm-seller, #c2410c); }
+.rm-heat--cold { --rm-heat: #1d4ed8; }
+.rm-heat__name { color: var(--rm-heat); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.rm-speed .rm-heat__name { font-size: 15px; }
+.rm-heat__steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; min-width: 90px; }
+.rm-heat__steps i { height: 5px; border-radius: 3px; background: var(--acct-border); }
+.rm-heat__steps .rm-heat__on { background: var(--rm-heat); }
 .rm-news { gap: 6px; }
 .rm-news strong { font-size: 16px; line-height: 1.35; }
 .rm-news__summary { display: -webkit-box; overflow: hidden; font-size: 14px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
@@ -218,7 +228,7 @@
 /* One of the site's own colors per kind of figure and per section, so they are easy to tell apart.
    --rm-hue is the color, --rm-tint the pale version behind it. Text uses the hue darkened to stay readable. */
 .rm-tile--count, .rm-figure--count { --rm-hue: var(--revnm-accent, #2563eb); --rm-tint: var(--revnm-accent-tint, #eff6ff); }
-.rm-tile--pace { --rm-hue: var(--revnm-condo, #0891b2); --rm-tint: var(--revnm-condo-tint, #ecfeff); }
+.rm-tile--pace, .rm-figure--pace { --rm-hue: var(--revnm-condo, #0891b2); --rm-tint: var(--revnm-condo-tint, #ecfeff); }
 .rm-tile--days, .rm-figure--days { --rm-hue: var(--revnm-warn, #92400e); --rm-tint: var(--revnm-warn-tint, #fffbeb); }
 .rm-tile--ppsf, .rm-figure--ppsf { --rm-hue: var(--revnm-buyer, #059669); --rm-tint: var(--revnm-buyer-tint, #ecfdf5); }
 .rm-tile[class*=rm-tile--] { border-left: 4px solid var(--rm-hue); background: var(--rm-tint); }
@@ -246,4 +256,8 @@
 	.rm-ranges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.rm-ranges--few { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.dos-acct .rm-range { padding: 6px 8px; }
+}
+@container (max-width: 340px) {
+	.rm-figures--speed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.rm-figures--speed .rm-figure--pace { grid-column: 1 / -1; }
 }

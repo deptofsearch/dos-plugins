@@ -91,11 +91,29 @@ namespace REVNM_Members {
 	$rows = array_merge( array_fill( 0, 10, $row( 75, '99336', 2000, 400000, 60 ) ), array_fill( 0, 9, $row( 45, '99336', 2000, 400000, 55 ) ), array_fill( 0, 5, $row( 10, '99336', 2000, 400000, 60 ) ) );
 	$s    = Market::speed( $snap, $rows, 'Kennewick', '2026-12-24' );
 	$is( 'windows oldest first', $s['counts'], array( 10, 9, 5 ) );
-	$is( 'a drop still filling in is not cooling', array( $s['word'], $s['filling'] ), array( 'steady', true ) );
-	$s = Market::speed( $snap, $rows, 'Kennewick', '2027-01-10' );
-	$is( 'the same drop once filled in is', $s['word'], 'cooling' );
+	$is( 'fourteen sales have no direction', array( $s['heat'], $s['filling'] ), array( null, true ) );
+	$wa    = array( 'name' => 'Washington', 'ratio' => 0.9 );
+	$level = static function ( $before, $now, $state ) {
+		$h = Market::heat( $before, $now, $state )['heat'];
+		return $h ? $h['level'] : null;
+	};
+	$is( 'falling with the state is steady', $level( 1000, 900, $wa ), 0 );
+	$is( 'levels', array( $level( 1000, 700, $wa ), $level( 1000, 820, $wa ), $level( 1000, 1000, $wa ), $level( 1000, 1100, $wa ) ), array( -2, -1, 1, 2 ) );
+	$is( 'the same drop in a small city is chance', array( $level( 50, 35, $wa ), $level( 1000, 700, $wa ) ), array( 0, -2 ) );
+	$is( 'too few, or no state to compare with', array( $level( 14, 15, $wa ), $level( 1000, 700, null ), $level( 0, 40, $wa ) ), array( null, null, null ) );
+	$is( 'said plainly', Market::heat( 6000, 5100, $wa )['text'], 'Sales are down 15% from the 30 days before. Across the rest of Washington, they fell 10%.' );
+	$is( 'why a gap can be steady', Market::heat( 100, 80, $wa )['text'], 'Sales are down 20% from the 30 days before. Across the rest of Washington, they fell 10%. That difference is within the normal ups and downs for this many sales.' );
+	$is( 'level', Market::heat( 600, 600, array( 'name' => 'Ohio', 'ratio' => 1.0 ) )['text'], 'Sales are level with the 30 days before. Across the rest of Ohio, they held level.' );
+	$peers = array();
+	for ( $i = 1; $i <= 6; $i++ ) {
+		$peers[] = array( $i, '2026-12-18', 100, 80 );
+	}
+	$is( 'the state leaves the city itself out', City_Data::ratio( array_merge( $peers, array( array( 9, '2026-12-24', 1000, 100 ) ) ), 9, '2026-12-24' ), 0.8 );
+	$is( 'old numbers are another season', City_Data::ratio( $peers, 9, '2027-01-04' ), null );
+	$is( 'four cities are not a state', City_Data::ratio( array_slice( $peers, 0, 4 ), 9, '2026-12-24' ), null );
+	$is( 'rates', array( Market::rate( 2.73 ), Market::rate( 1.0 ), Market::rate( 0.5 ), Market::rate( 0.1 ) ), array( '2.7 homes sold a day', '1 home sold a day', '3.5 homes sold a week', '1 home sold every 10 days' ) );
 	$is( 'cut-off pulls give no trend', Market::speed( array( 'capped' => true ) + $snap, $rows, 'K', '2026-12-24' ), null );
-	$is( 'too few sales', Market::speed( $snap, array( $row( 1 ) ), 'K', '2026-12-24' )['word'], '' );
+	$is( 'too few sales', Market::speed( $snap, array( $row( 1 ) ), 'K', '2026-12-24' )['heat'], null );
 	$is( 'more sales but slower is mixed', Market::trend( array( 10, 10, 20 ), array( 30, 30, 60 ), false ), 'mixed' );
 	$is( 'faster closings alone is rising', Market::trend( array( 10, 10, 10 ), array( 60, 50, 40 ), false ), 'rising' );
 
@@ -144,12 +162,12 @@ namespace REVNM_Members {
 	};
 	$prices = array( 'days' => 90, 'all' => $group( 0, null, array( 20, 20, 30 ) ), 'ranges' => array( $group( 0, 350000, array( 10, 12, 20 ) ), $group( 350000, 450000, array( 1, 2, 1 ) ), $group( 450000, 2000000, array( 2, 2, 2 ) ), $group( 2000000, null, array( 0, 0, 0 ) ) ) );
 	$c      = City_Data::clean_snapshot( $raw( array( 'prices' => $prices ) ) );
-	$r      = Market::ranges( $c, 'Kennewick', '2026-12-24' );
+	$r      = Market::ranges( $c, 'Kennewick', '2026-12-24', $wa );
 	$is( 'range names, without an empty top one', array_column( $r['groups'], 'name' ), array( 'All prices', '$0 to $350,000', '$350,000 to $450,000', '$450,000 to $2,000,000' ) );
 	$is( 'pace over 90 days', $r['groups'][1]['perDay'], 0.467 );
-	$is( 'a busy range has a trend', $r['groups'][1]['speed']['word'], 'rising' );
+	$is( 'a busy range has a direction', $r['groups'][1]['speed']['heat']['level'], 2 );
 	$is( 'four sales show only the count', array_slice( $r['groups'][2], 1 ), array( 'count' => 4, 'few' => true, 'perDay' => 0, 'days' => 0, 'ppsf' => 0, 'speed' => null ) );
-	$is( 'six sales have days but no trend', array( $r['groups'][3]['days'], $r['groups'][3]['speed']['word'] ), array( 40, '' ) );
+	$is( 'six sales have a pace, no direction and no days', array( $r['groups'][3]['perDay'], $r['groups'][3]['days'], $r['groups'][3]['speed']['heat'] ), array( 0.067, 0, null ) );
 	$is( 'no ranges for a cut-off city', Market::ranges( array( 'partial' => true ) + $c, 'K', '2026-12-24' ), null );
 	$is( 'no ranges sent', array( $snap['prices'], Market::ranges( $snap, 'K', '2026-12-24' ) ), array( null, null ) );
 	$prices['all']['count'] = 'x';

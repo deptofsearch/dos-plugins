@@ -99,17 +99,27 @@
 		);
 	}
 
-	/* Sales a month over three 30-day windows, 90 days ago on the left. */
+	/* Heating up or cooling, and how fast: five steps from cooling fast to heating up fast, with the city's lit. */
+	function heat( t ) {
+		var way = t.level > 0 ? 'hot' : t.level < 0 ? 'cold' : 'even';
+		return h( 'span', { class: 'rm-heat rm-heat--' + way },
+			h( 'span', { class: 'rm-heat__name' }, ( { hot: '▲ ', cold: '▼ ', even: '' } )[ way ] + t.name ),
+			h( 'span', { class: 'rm-heat__steps', 'aria-hidden': 'true' }, [ -2, -1, 0, 1, 2 ].map( function ( n ) { return h( 'i', { class: n === t.level ? 'rm-heat__on' : '' } ); } ) )
+		);
+	}
+
+	/* Sales a month over three 30-day windows, 90 days ago on the left. A city has heat; the sales near one home have a word. */
 	function speed( s ) {
 		if ( ! s ) { return null; }
 		if ( ! s.counts.length ) { return h( 'div', { class: 'rm-speed' }, h( 'h4', {}, 'Market speed' ), h( 'p', { class: 'rm-fine' }, s.text ) ); }
 		var top = Math.max.apply( null, s.counts ) || 1;
 		var when = [ '90 to 61 days ago', '60 to 31 days ago', 'Latest 30 days' ];
-		var arrow = { rising: '▲ ', cooling: '▼ ', steady: '', mixed: '' }[ s.word ];
-		var days = s.days.every( function ( d ) { return d; } ) ? s.days.join( ' → ' ) + ' days from listing to closing' : '';
+		var arrow = { rising: '▲ ', cooling: '▼ ' }[ s.word ] || '';
+		var days = s.days && s.days.every( function ( d ) { return d; } ) ? s.days.join( ' → ' ) + ' days from listing to closing' : '';
 		return h( 'div', { class: 'rm-speed' },
 			h( 'h4', {}, 'Market speed: ' + s.label ),
-			h( 'p', { class: 'rm-speed__line' }, h( 'span', { class: 'rm-pill rm-pill--' + s.word }, arrow + s.text ), h( 'strong', {}, s.counts.join( ' → ' ) + ' sales a month' ) ),
+			h( 'p', { class: 'rm-speed__line' }, s.word ? h( 'span', { class: 'rm-pill rm-pill--' + s.word }, arrow + s.text ) : s.heat ? heat( s.heat ) : null, h( 'strong', {}, s.counts.join( ' → ' ) + ' sales a month' ) ),
+			s.word ? null : h( 'p', { class: 'rm-fine' }, s.text ),
 			days ? h( 'p', { class: 'rm-fine' }, days ) : null,
 			h( 'div', { class: 'rm-bars' }, s.counts.map( function ( n, i ) {
 				var bar = h( 'span', { class: 'rm-bars__bar' + ( i === 2 && s.filling ? ' rm-bars__bar--open' : '' ) } );
@@ -207,17 +217,16 @@
 			var trend = g.speed && g.speed.counts.length;
 			fill( body, h( 'div', { class: trend ? 'rm-pace' : 'rm-flat' }, trend ? speed( g.speed ) : null, h( 'div', { class: 'rm-tiles' },
 				tile( active ? 'Homes for sale' : 'Sold in ' + c.prices.days + ' days', ctx.num( g.count ), i ? h( 'span', { class: 'rm-change' }, Math.max( 1, Math.round( g.count / all.count * 100 ) ) + '% of all homes' ) : null, 'count' ),
-				g.perDay ? tile( 'Selling', rate( g.perDay ), null, 'pace' ) : null,
-				g.days ? tile( active ? 'Median days listed' : 'Days to close', ctx.num( g.days ), i && all.days ? h( 'span', { class: 'rm-change' }, 'All prices: ' + ctx.num( all.days ) ) : null, 'days' ) : null,
+				g.perDay ? tile( c.prices.days === 30 ? 'Selling' : 'Selling, 90-day average', rate( g.perDay ), null, 'pace' ) : null,
+				g.days ? tile( 'Median days listed', ctx.num( g.days ), i && all.days ? h( 'span', { class: 'rm-change' }, 'All prices: ' + ctx.num( all.days ) ) : null, 'days' ) : null,
 				g.ppsf ? tile( 'Per square foot', ctx.money( g.ppsf ), i && all.ppsf ? h( 'span', { class: 'rm-change' }, 'All prices: ' + ctx.money( all.ppsf ) ) : null, 'ppsf' ) : null
 			) ), g.speed && ! trend ? h( 'p', { class: 'rm-fine' }, g.speed.text ) : null );
 		}
 		show( 0 );
 		return h( 'section', { class: 'rm-part' }, h( 'h4', {}, active ? 'What’s for sale by price range' : 'Market speed by price range' ),
 			h( 'div', { class: 'rm-ranges', role: 'group', 'aria-label': 'Price range' }, buttons ), body,
-			h( 'details', { class: 'rm-more' }, h( 'summary', {}, 'Compare all price ranges' ), table( active ? [ 'Price range', 'For sale', 'Days listed' ] : [ 'Price range', 'Sold', 'Selling', 'Days to close' ], list.map( function ( g ) {
-				var days = g.days ? ctx.num( g.days ) : '–';
-				return active ? [ g.name, ctx.num( g.count ), days ] : [ g.name, ctx.num( g.count ), g.perDay ? rate( g.perDay ) : '–', days ];
+			h( 'details', { class: 'rm-more' }, h( 'summary', {}, 'Compare all price ranges' ), table( active ? [ 'Price range', 'For sale', 'Days listed' ] : [ 'Price range', 'Sold', 'Selling', 'Market speed' ], list.map( function ( g ) {
+				return active ? [ g.name, ctx.num( g.count ), g.days ? ctx.num( g.days ) : '–' ] : [ g.name, ctx.num( g.count ), g.perDay ? rate( g.perDay ) : '–', g.speed && g.speed.heat ? g.speed.heat.name : '–' ];
 			} ) ), h( 'p', { class: 'rm-fine' }, ( active ? 'Homes for sale as of ' + c.date + '.' : 'Homes sold ' + when + ' to ' + c.date + '.' ) + ' A dash means too few homes to say.' ) )
 		);
 	}
@@ -598,9 +607,7 @@
 
 	/* Three months of sales, oldest first. An outlined bar is still filling in. */
 	function spark( c, ctx ) {
-		// Price ranges come with their own count of every sale, so the line and the section below it agree.
-		var all = c.prices ? c.prices.groups[ 0 ].speed : null;
-		var s = all && all.counts.length ? all : c.speed;
+		var s = c.speed;
 		if ( ! s || ! s.counts.length ) { return null; }
 		var top = Math.max.apply( null, s.counts ) || 1;
 		return h( 'span', { class: 'rm-spark', role: 'img', 'aria-label': 'Sales a month, oldest first: ' + s.counts.join( ', ' ) }, s.counts.map( function ( n, i ) {
@@ -610,14 +617,15 @@
 		} ), h( 'small', {}, 'Sales a month' ) );
 	}
 
-	/* A partial city's count and days come from a list that was cut off, so they are left out. */
+	/* A partial city's count and pace come from a list that was cut off, so they are left out. Homes for sale have no pace, so they keep days listed. */
 	function figures( c, ctx ) {
 		var a = c.all, active = c.mode === 'active';
 		function moved( n ) { return n ? h( 'span', { class: 'rm-moved' }, ( n > 0 ? '▲ ' : '▼ ' ) + Math.abs( n ) + '%' ) : null; }
 		function figure( kind, label, value, n ) { return h( 'span', { class: 'rm-figure rm-figure--' + kind }, h( 'span', {}, label ), h( 'strong', {}, value ), moved( n ) ); }
-		return h( 'span', { class: 'rm-figures' },
-			c.partial ? null : figure( 'count', active ? 'For sale' : 'Sold, 30 days', ctx.num( a.count ), c.change.count ),
-			a.days && ! c.partial ? figure( 'days', active ? 'Days listed' : 'Days to close', ctx.num( a.days ), c.change.days ) : null,
+		return h( 'span', { class: 'rm-figures' + ( active ? '' : ' rm-figures--speed' ) },
+			! active && ! c.partial && a.perDay ? h( 'span', { class: 'rm-figure rm-figure--pace' }, h( 'span', {}, 'Market speed' ), h( 'strong', {}, rate( a.perDay ) ), c.speed && c.speed.heat ? heat( c.speed.heat ) : null ) : null,
+			c.partial ? null : figure( 'count', active ? 'For sale' : 'Sold, 30 days', ctx.num( a.count ), active ? c.change.count : 0 ),
+			active && a.days && ! c.partial ? figure( 'days', 'Days listed', ctx.num( a.days ), c.change.days ) : null,
 			a.ppsf ? figure( 'ppsf', 'Per sq ft', ctx.money( a.ppsf ), c.change.ppsf ) : null
 		);
 	}

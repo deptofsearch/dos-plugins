@@ -712,6 +712,7 @@
 		var each = x.sqft ? Math.round( x.price / x.sqft ) : 0, gap = each && c.ppsf ? Math.round( ( each / c.ppsf - 1 ) * 100 ) : 0;
 		var listed = x.days === null ? '' : x.days ? 'Listed ' + some( x.days, 'day', 'days' ) + ' ago' : 'Listed today';
 		return h( 'li', { class: 'rm-over__tile rm-fit' },
+			x.poster ? h( 'span', { class: 'rm-fit__art' }, h( 'img', { src: c.homes.posters + x.poster + '.webp', alt: '', width: '800', height: '450', loading: 'lazy' } ), h( 'small', {}, 'Illustration' ) ) : null,
 			h( 'span', { class: 'rm-over__head' }, h( 'span', { class: 'rm-fit__price' }, ctx.money( x.price ) ), x.days !== null && x.days <= 7 ? h( 'span', { class: 'rm-new' }, 'New' ) : null ),
 			h( 'strong', {}, x.street || 'Address on Zillow' ),
 			h( 'span', {}, c.name + ' ' + x.zip ),

@@ -273,6 +273,10 @@
 .dos-acct .rm-fits > h3 { margin: 0 0 12px; font-size: 20px; }
 .dos-acct .rm-fits ul { margin: 14px 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 .dos-acct .rm-fit { margin: 0; font-size: 14px; }
+/* A poster drawing of the kind of home, edge to edge. The label keeps it from passing for a photo of this one. */
+.rm-fit__art { position: relative; display: block; margin: -18px -20px 10px; overflow: hidden; border-radius: 11px 11px 0 0; background: var(--revnm-accent-tint, #eff6ff); }
+.dos-acct .rm-fit__art img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.dos-acct .rm-fit__art small { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #1f2937; font-size: 12px; line-height: 1.5; }
 .rm-fit > strong { font-size: 16px; }
 .rm-fit__out { margin-left: 6px; }
 .rm-fit__price { font-size: 24px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }

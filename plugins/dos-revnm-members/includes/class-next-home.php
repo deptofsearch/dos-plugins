@@ -36,6 +36,8 @@ final class Next_Home {
 	const WINDOW     = 90;
 
 	const TYPES = array( 'house' => 'House', 'townhome' => 'Townhome', 'condo' => 'Condo' );
+	/** The poster drawings in assets/posters, as <kind>-<n>.webp, and how many there are of each. */
+	const POSTERS = array( 'house-classic' => 2, 'house-midcentury' => 2, 'house-suburban' => 2, 'house-new' => 2, 'townhome' => 2, 'condo' => 2 );
 	const BEDS  = array( '' => 'Any', '2' => '2+', '3' => '3+', '4' => '4+', '5' => '5+' );
 	const BATHS = array( '' => 'Any', '1.5' => '1.5+', '2' => '2+', '3' => '3+', '4' => '4+' );
 	const BUILT = array( '' => 'Any', '1980' => '1980+', '2000' => '2000+', '2015' => '2015+', '2024' => '2024+' );
@@ -171,6 +173,7 @@ final class Next_Home {
 				'built'  => (int) $n( $home, 'built' ),
 				'listed' => (int) $n( $home, 'listed' ),
 				'broker' => $text( $home, 'broker' ),
+				'type'   => isset( $home['type'], self::TYPES[ $home['type'] ] ) ? $home['type'] : '',
 			);
 		}
 		return $out;
@@ -192,18 +195,41 @@ final class Next_Home {
 				return $b['listed'] - $a['listed'];
 			}
 		);
+		$drawn = array();
 		return array(
 			'count' => count( $fit ),
 			'list'  => array_map(
-				static function ( $h ) use ( $now ) {
+				static function ( $h ) use ( $now, $home, &$drawn ) {
+					$kind = self::poster( $h, $home );
+					if ( $kind ) {
+						$drawn[ $kind ] = isset( $drawn[ $kind ] ) ? $drawn[ $kind ] + 1 : 0;
+						$kind          .= '-' . ( $drawn[ $kind ] % self::POSTERS[ $kind ] + 1 );
+					}
+					$h['poster'] = $kind;
 					$h['days'] = $h['listed'] ? max( 0, (int) floor( ( $now - $h['listed'] ) / DAY_IN_SECONDS ) ) : null;
 					$h['url']  = 'https://www.zillow.com/homedetails/' . $h['id'] . '_zpid/';
-					unset( $h['id'], $h['listed'] );
+					unset( $h['id'], $h['listed'], $h['type'] );
 					return $h;
 				},
 				array_slice( $fit, 0, self::GALLERY )
 			),
 		);
+	}
+
+	/**
+	 * The kind of poster for a home: its type, and for a house its age. Empty when the type isn't known,
+	 * because a drawing of the wrong kind of home is worse than none.
+	 */
+	private static function poster( array $h, array $home ) {
+		$type = ! empty( $h['type'] ) ? $h['type'] : ( 1 === count( $home['type'] ) ? $home['type'][0] : '' );
+		if ( 'house' !== $type ) {
+			return $type;
+		}
+		$built = $h['built'];
+		if ( ! $built ) {
+			return 'house-suburban';
+		}
+		return $built < 1946 ? 'house-classic' : ( $built < 1980 ? 'house-midcentury' : ( $built < 2010 ? 'house-suburban' : 'house-new' ) );
 	}
 
 	/** The percent of homes at or under a price, read off the steps. */
@@ -325,7 +351,7 @@ final class Next_Home {
 		$snap = City_Data::snapshot( $city['id'] );
 		// The Overview needs neither the homes nor the check on them, so it doesn't load the list.
 		$homes = $gallery ? get_transient( $key . '_homes' ) : array();
-		$show  = $gallery ? array( 'homes' => self::gallery( is_array( $homes ) ? $homes : array(), $home, time() ) ) : array();
+		$show  = $gallery ? array( 'homes' => self::gallery( is_array( $homes ) ? $homes : array(), $home, time() ) + array( 'posters' => plugins_url( 'assets/posters/', PLUGIN_FILE ) ) ) : array();
 		return $show + array(
 			'due'     => ! self::fresh( $got, $homes ),
 			'date'    => wp_date( 'M j, Y', $got['time'] ),

@@ -176,6 +176,12 @@ namespace DOS_Accounts {
 	$is( 'super admin', Members::is_member( new \WP_User( 1, array( $role ), array( 'read' ) ) ), false );
 	$is( 'subscriber', Members::is_member( new \WP_User( 8, array( 'subscriber' ), array( 'read' ) ) ), false );
 
+	// Who is told their WordPress email can't have a dashboard.
+	$is( 'an editor is staff', Members::is_staff( new \WP_User( 6, array( 'editor' ), array( 'read', 'edit_posts' ) ) ), true );
+	$is( 'a member is not', Members::is_staff( new \WP_User( 5, array( $role ), array( 'read' ) ) ), false );
+	$is( 'a subscriber can still join', Members::is_staff( new \WP_User( 8, array( 'subscriber' ), array( 'read' ) ) ), false );
+	$is( 'nobody is not', Members::is_staff( new \WP_User( 0, array(), array() ) ), false );
+
 	// The member sign-in is apart from the WordPress login.
 	$name                        = Members::cookie_name();
 	$GLOBALS['users'][5]         = new \WP_User( 5, array( $role ), array( 'read' ) );

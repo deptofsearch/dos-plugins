@@ -5,6 +5,16 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-accounts-v<version>`.
 
+## 0.3.3
+
+An administrator who types their own WordPress email is told to use another one before a code is sent.
+
+- **Why:** the refusal came only after the code was entered, which looked like a broken sign-in. The refusal
+  itself stays: a mailbox alone must never open a staff account.
+- **Only that login hears it.** Showing it to anyone who types the address would tell strangers which emails are
+  staff accounts, so everyone else still learns nothing until they have entered the code.
+- A plain subscriber is no longer told they have a staff account. They can become a member.
+
 ## 0.3.2
 
 The header menu shows as soon as it is switched on, on Themify themes too.

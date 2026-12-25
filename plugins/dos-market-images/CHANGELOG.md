@@ -5,6 +5,12 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-market-images-v<version>`.
 
+## 1.12.0
+
+Older posts redirect to the guide that replaces them (`includes/guide-redirects.php`). The blog had several thin posts on each of three Seattle topics, and one good guide per topic now replaces them. 22 posts 301 to three guides and leave the sitemap.
+
+A post redirects only while its guide is published. The guides go out a week apart, so each set of redirects switches on by itself and never points at a page that isn't there. Two posts on nearby subjects (late property taxes, and taxes on rentals) stay as they are because no guide covers them. The filter `dos_mi_guide_redirects` (false) turns it off.
+
 ## 1.11.0
 
 The site must not name an individual, and two things still did. Department of Search LLC approved fixing both on 2026-12-24 (`includes/brand-only.php`).

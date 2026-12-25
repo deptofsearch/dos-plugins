@@ -5,6 +5,17 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-toolkit-v<version>`.
 
+## Unreleased
+
+**Utilities → Download plugin** names the file `<slug>-<version>.zip`.
+
+It used to be `<slug>-<date>-<time>.zip`, which says when it was made but
+not what it holds. Ryan wants every plugin ZIP to carry its version, the same
+as the release ZIPs (`dos-fsbo-core-0.32.0.zip`). The version comes from the
+plugin header; with none, the name is `<slug>.zip`. The ZIP's top-level
+folder is still the bare slug, so installing it keeps the same plugin folder.
+The temporary file on disk keeps its timestamp so two downloads never clash.
+
 ## 0.22.2
 
 Toolkit now installs its own releases, with no click on any site.

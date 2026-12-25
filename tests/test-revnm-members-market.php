@@ -330,6 +330,15 @@ $is( 'no snapshot', City_Data::settle( null ), null );
 		'Permits | Example Herald',
 	) ), array( 'Area News: Supply Tops 5 Months and Rates Hold', 'Building permits rise again - what buyers should know', 'Permits | Example Herald' ) );
 
+	// The city page box: what changed in a followed city.
+	$moved = static function ( $was, $now, $more = array() ) {
+		return Dashboard::moved( $more + array( 'mode' => 'sold', 'summary' => array( 'All' => array( 'median' => $now ) ), 'prev' => array( 'date' => '2026-12-16', 'All' => array( 'median' => $was ) ) ), 'Kennewick' );
+	};
+	$is( 'down', $moved( 435000, 431000 ), 'Kennewick’s median sale price is down 1% since Dec 16.' );
+	$is( 'up, asking', $moved( 400000, 420000, array( 'mode' => 'active' ) ), 'Kennewick’s median asking price is up 5% since Dec 16.' );
+	$is( 'level', $moved( 431000, 431200 ), 'Kennewick’s median sale price is about the same since Dec 16.' );
+	$is( 'nothing to compare', array( $moved( 0, 431000 ), $moved( 435000, 431000, array( 'partial' => true ) ), Dashboard::moved( null, 'Kennewick' ) ), array( '', '', '' ) );
+
 	echo "$pass passed, $fail failed\n";
 	exit( $fail > 0 ? 1 : 0 );
 }

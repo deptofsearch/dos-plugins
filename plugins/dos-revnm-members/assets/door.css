@@ -1,0 +1,36 @@
+/* The home value box on city pages. Colors come from the --revnm-* and --dos-* tokens of DoS REVNM Styles. */
+.rm-door { --acct-accent: var(--dos-accent, #2563eb); --acct-on: var(--dos-on-accent, #fff); --acct-ink: var(--dos-ink, #1f2937); --acct-border: var(--dos-border, #d1d5db); --acct-paper: var(--dos-paper, #fff); box-sizing: border-box; min-height: 188px; margin: 24px 0 0; padding: 22px 24px; border-radius: 14px; background: var(--revnm-accent-tint, #eff6ff); color: var(--dos-ink, #1f2937); font: 400 15px/1.5 var(--dos-font, inherit); }
+.rm-door p { margin: 0 0 14px; color: inherit; font-size: 15px; line-height: 1.5; }
+.rm-door .rm-door__title { margin: 0 0 4px; font-size: 20px; font-weight: 700; line-height: 1.3; }
+html.dos-member .rm-door__out,
+html:not(.dos-member) .rm-door__in { display: none; }
+.rm-door .dos-acct-form { max-width: none; }
+.rm-door .rm-door__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rm-door .dos-acct__row > .dos-cs-awrap { flex: 1 1 260px; min-width: 0; }
+.rm-door .dos-acct__row input { box-sizing: border-box; max-width: none; }
+.rm-door .dos-cs-awrap > input,
+.dos-acct .dos-acct__row .dos-cs-awrap > input { box-sizing: border-box; width: 100%; max-width: none; }
+.rm-door .rm-door__alt { margin: 12px 0 0; font-size: 14px; }
+.rm-door .rm-door__alt .dos-acct-link,
+.rm-door .rm-door__alt a { color: var(--dos-accent, #2563eb); font-weight: 600; }
+.rm-door .dos-acct__fine { margin: 10px 0 0; font-size: 13px; }
+.rm-door .dos-acct__error { margin: 10px 0 0; color: #b91c1c; }
+.rm-door a.dos-acct-btn { text-decoration: none; }
+.rm-door__home { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 12px 24px; align-items: center; }
+.rm-door__home > a { grid-column: -2; }
+.rm-door .rm-door__kicker { margin: 0; color: var(--dos-accent, #2563eb); font-size: 14px; font-weight: 700; }
+.rm-door .rm-door__range { margin: 0; font-size: 27px; font-weight: 700; line-height: 1.25; }
+.rm-door .rm-door__small { margin: 0; font-size: 14px; }
+.rm-door__small span { display: block; }
+
+/* The same address step on the account page. */
+.dos-acct .dos-acct__signin .dos-acct__fine { margin-top: 12px; }
+.dos-acct .rm-door__label { font-weight: 600; }
+.dos-acct .dos-acct__row > .dos-cs-awrap { flex: 1 1 260px; min-width: 0; }
+
+@media (max-width: 600px) {
+	.rm-door { min-height: 270px; padding: 18px; }
+	.rm-door .dos-acct__row > .dos-acct-btn { flex: 1 1 100%; }
+	.rm-door__home { grid-template-columns: minmax(0, 1fr); }
+	.rm-door__home > a { grid-column: 1; }
+}

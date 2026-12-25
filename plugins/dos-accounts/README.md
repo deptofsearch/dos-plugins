@@ -14,6 +14,8 @@ other plugins add tabs to, member email lists, data download and deletion.
    (and `_PORT`, `_SECURE` if not 465 with SSL). The domain needs SPF, DKIM and
    DMARC records.
 4. Send yourself the test email.
+5. Choose the **Header menu** that gets Sign in, the sign-up button and the
+   member's menu. Clear the page cache afterwards.
 
 Turnstile is optional; its secret can be `DOS_ACCOUNTS_TURNSTILE_SECRET`.
 Behind a proxy, return the visitor's address from the `dos_accounts_client_ip`
@@ -32,6 +34,9 @@ add_action( 'dos_accounts_register', function () {
 
 A tab's script calls `DosAccounts.tab( id, { render: function ( el, ctx ) {} } )`.
 Build with `ctx.h` and `DosAccounts.fill`, which write text and never HTML.
+A tab with `door( el, signIn, from )` shows visitors that instead of the plain
+sign-in form. The `dos_accounts_menu` filter sets the header's words and the
+small-screen button (see `Front::menu_words()`).
 The rest of the PHP functions are in `includes/functions.php`. Hooks:
 `dos_accounts_created`, `dos_accounts_signed_in`, `dos_accounts_delete_user`
 (delete your data here), `dos_accounts_export`, `dos_accounts_build_<list>`.

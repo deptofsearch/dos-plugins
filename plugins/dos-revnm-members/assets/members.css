@@ -67,8 +67,6 @@
 .rm-suggest li:hover,
 .rm-suggest li[aria-selected=true] { background: var(--acct-surface); }
 .dos-acct-card > .dos-acct-link { margin-top: 16px; font-size: 14px; }
-.revnm-track { max-width: none; }
-.revnm-track .dos-acct-form { max-width: 480px; margin: 0 auto; }
 
 /* A home's value: the range in a band, the facts used, the market's pace and the sales behind it. */
 .rm-value { margin-top: 16px; container-type: inline-size; }

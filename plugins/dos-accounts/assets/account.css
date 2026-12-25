@@ -21,7 +21,7 @@
 .dos-acct__panel:focus { outline: none; }
 
 .dos-acct-btn,
-a.dos-acct-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 46px; padding: 8px 20px; border: 1px solid var(--acct-accent); border-radius: 6px; background: var(--acct-accent); color: var(--acct-on); font: inherit; font-weight: 600; line-height: 1.2; text-decoration: none; text-transform: none; letter-spacing: 0; cursor: pointer; }
+a.dos-acct-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 46px; padding: 8px 20px; border: 1px solid var(--acct-accent); border-radius: 6px; background: var(--acct-accent); color: var(--acct-on); font: inherit; font-weight: 600; line-height: 1.2; text-decoration: none; text-transform: none; letter-spacing: 0; cursor: pointer; }
 .dos-acct-btn:hover { filter: brightness(.92); }
 .dos-acct-btn[disabled] { opacity: .6; cursor: default; }
 .dos-acct-btn--quiet,

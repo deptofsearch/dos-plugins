@@ -99,6 +99,7 @@ final class Admin {
 				'first'   => $user->first_name,
 				'stage'   => Questions::stage_of( $user->ID ),
 				'joined'  => substr( $user->user_registered, 0, 10 ),
+				'from'    => Track_Box::source( get_user_meta( $user->ID, 'dos_acct_from', true ) ),
 				'visit'   => $visit ? gmdate( 'Y-m-d', $visit ) : '',
 				'cities'  => implode( '; ', $names ),
 				'homes'   => implode(
@@ -148,7 +149,7 @@ final class Admin {
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="revnm-members-' . gmdate( 'Y-m-d' ) . '.csv"' );
 		$out = fopen( 'php://output', 'w' );
-		fputcsv( $out, array( 'Email', 'First name', 'Stage', 'Joined', 'Last visit', 'Cities', 'Homes', 'Next home', 'Answers', 'Monthly email' ), ',', '"', '' );
+		fputcsv( $out, array( 'Email', 'First name', 'Stage', 'Joined', 'Came from', 'Last visit', 'Cities', 'Homes', 'Next home', 'Answers', 'Monthly email' ), ',', '"', '' );
 		foreach ( self::members() as $m ) {
 			fputcsv( $out, array_map( array( __CLASS__, 'cell' ), array_values( $m ) ), ',', '"', '' );
 		}
@@ -169,7 +170,7 @@ final class Admin {
 		}
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="revnm_members_save">';
 		wp_nonce_field( 'revnm_members_save' );
-		echo '<p><label><input type="checkbox" name="track_box" value="1"' . checked( self::setting( 'track_box' ), true, false ) . '> Show the "Track home values" box on every city page</label></p>';
+		echo '<p><label><input type="checkbox" name="track_box" value="1"' . checked( self::setting( 'track_box' ), true, false ) . '> Show the "What’s your home worth?" box on every city page, and carry an address from the homepage search to it</label></p>';
 		echo '<p><label><input type="checkbox" name="monthly" value="1"' . checked( self::setting( 'monthly' ), true, false ) . '> Send the monthly email, starting on the ' . (int) Monthly::DAY . 'th of each month</label></p>';
 		echo '<p>Adding a home by its address is <strong>' . ( Lookup::ready() ? 'on' : 'off' ) . '</strong>. It needs DoS City Search and the n8n workflow "REVNM v2 - Home Lookup". My next home uses the workflow "REVNM v2 - Home Match" beside it.</p>';
 		echo '<p><button class="button button-primary">Save</button></p></form>';
@@ -183,7 +184,7 @@ final class Admin {
 		}
 		echo '</p><p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=revnm_members_csv' ), 'revnm_members_csv' ) ) . '">Download CSV</a> The newest 500 show here; the CSV has everyone. Members were told their details are not shared.</p>';
 		self::table(
-			array( 'Email', 'First name', 'Stage', 'Joined', 'Last visit', 'Cities', 'Homes', 'Next home', 'Answers', 'Monthly email' ),
+			array( 'Email', 'First name', 'Stage', 'Joined', 'Came from', 'Last visit', 'Cities', 'Homes', 'Next home', 'Answers', 'Monthly email' ),
 			array_filter(
 				$all,
 				static function ( $m ) use ( $stage ) {
@@ -201,6 +202,12 @@ final class Admin {
 		}
 		echo '<h2>Most-followed cities</h2>';
 		self::table( array( 'City', 'Members', 'Data date' ), $rows, 'Nobody follows a city yet.' );
+		$rows = array();
+		foreach ( Track_Box::sources() as $name => $n ) {
+			$rows[] = array( $name, $n );
+		}
+		echo '<h2>Where sign-ups came from</h2>';
+		self::table( array( 'Button or box', 'Members' ), $rows, 'No sign-ups have been counted yet. Members from before this was added are not counted.' );
 		echo '<h2>Sign-ups by week</h2>';
 		self::table(
 			array( 'Week of', 'Sign-ups' ),

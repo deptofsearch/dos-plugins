@@ -5,6 +5,11 @@
  *   h( tag, attrs, ...children )  build an element; strings become text, never HTML
  *   api( path, { method, body } ) call a REST route as the member; rejects with Error( message )
  *   user, go( tab ), say( message ), money( n ), num( n )
+ * A tab may also have door( el, signIn ): what a signed-out visitor sees when they open that tab's address.
+ *
+ * For pages of their own, plugins also get DosAccounts.session(), .api(), .signIn( el, opts ) and
+ * .member() (the hint only). Each step of a sign-up fires "dos-accounts" on document, with
+ * detail { step: 'code_sent' | 'signed_in', from }. It never carries the email address.
  */
 ( function () {
 	'use strict';
@@ -45,7 +50,11 @@
 	function loadSession() {
 		return fetch( cfg.ajax + '?action=dos_accounts_session', { credentials: 'same-origin', cache: 'no-store' } )
 			.then( function ( r ) { return r.json(); } )
-			.then( function ( s ) { session = s; return s; } );
+			.then( function ( s ) {
+				session = s;
+				document.documentElement.classList.toggle( 'dos-member', !! s.signedIn );
+				return s;
+			} );
 	}
 
 	function request( path, opts, retried ) {
@@ -75,6 +84,17 @@
 			} );
 	}
 
+	function hinted() { return /(?:^|; )dos_member=1/.test( document.cookie ); }
+
+	/** The button that led here from another page, once. */
+	function cameFrom() {
+		try {
+			var from = sessionStorage.getItem( 'dosAcctFrom' );
+			sessionStorage.removeItem( 'dosAcctFrom' );
+			return from;
+		} catch ( e ) { return null; }
+	}
+
 	/* ---------- Sign in ---------- */
 
 	function signIn( root, opts ) {
@@ -88,11 +108,15 @@
 		}
 		function fail( e ) { note.textContent = e.message; }
 
+		function tell( step ) {
+			document.dispatchEvent( new CustomEvent( 'dos-accounts', { detail: { step: step, from: ( opts.context || {} ).from || 'account' } } ) );
+		}
+
 		function askCode() {
 			var token = widget !== null && window.turnstile ? window.turnstile.getResponse( widget ) : '';
 			var trap = root.querySelector( '[name=website]' );
 			return request( 'dos-accounts/v1/code', { method: 'POST', body: { email: email, website: trap ? trap.value : '', turnstile: token || '', context: opts.context || {} } } )
-				.then( function ( r ) { pending = r.pending; } );
+				.then( function ( r ) { pending = r.pending; tell( 'code_sent' ); } );
 		}
 
 		function emailStep() {
@@ -136,7 +160,7 @@
 				note.textContent = '';
 				busy( form, true );
 				request( 'dos-accounts/v1/verify', { method: 'POST', body: { pending: pending, code: input.value } } )
-					.then( function () { return opts.done(); } )
+					.then( function () { tell( 'signed_in' ); return opts.done(); } )
 					.catch( function ( e ) { fail( e ); busy( form, false ); input.select(); } );
 			}
 			form = h( 'form', { onsubmit: function ( ev ) { ev.preventDefault(); submit(); } },
@@ -156,13 +180,30 @@
 		}
 
 		emailStep();
+		if ( opts.focus ) { root.querySelector( 'input[type=email]' ).focus(); }
 	}
 
 	/* ---------- Dashboard ---------- */
 
+	var from = null;
 	function dashboard( root ) {
 		loadSession().then( function ( s ) {
 			if ( s.signedIn ) { shell( root ); return; }
+			from = from || cameFrom() || 'account';
+			var hash = location.hash;
+			window.addEventListener( 'hashchange', function again() {
+				window.removeEventListener( 'hashchange', again );
+				if ( ! session.signedIn && location.hash !== hash ) { from = cameFrom() || from; dashboard( root ); }
+			} );
+			var wanted = tabs[ hash.slice( 1 ) ];
+			if ( wanted && wanted.door ) {
+				var door = h( 'div', { class: 'dos-acct__signin' } );
+				fill( root, door );
+				wanted.door( door, function ( el, opts ) {
+					signIn( el, Object.assign( { context: { from: from } }, opts, { done: function () { return dashboard( root ); } } ) );
+				}, from );
+				return;
+			}
 			var box = h( 'div', { class: 'dos-acct-form' } );
 			fill( root, h( 'div', { class: 'dos-acct__signin' },
 				h( 'h2', {}, 'Sign in or open a free account' ),
@@ -170,7 +211,7 @@
 				s.staff ? h( 'p', { class: 'dos-acct__fine' }, 'You are signed in to WordPress with a staff account, which has no dashboard. Use another email to see what members see. You will stay signed in to WordPress.' ) : null,
 				box
 			) );
-			signIn( box, { done: function () { return dashboard( root ); } } );
+			signIn( box, { context: { from: from }, done: function () { return dashboard( root ); } } );
 		} ).catch( function () {
 			fill( root, h( 'p', { class: 'dos-acct__error', role: 'alert' }, 'Your account could not be loaded. Please reload the page.' ) );
 		} );
@@ -291,7 +332,7 @@
 
 	window.DosAccounts = {
 		tab: function ( id, def ) { tabs[ id ] = def; },
-		h: h, fill: fill
+		h: h, fill: fill, session: loadSession, api: request, signIn: signIn, member: hinted
 	};
 
 	function start() {
@@ -299,7 +340,7 @@
 		document.querySelectorAll( '[data-dos-signin]' ).forEach( function ( root ) {
 			var opts = JSON.parse( root.getAttribute( 'data-dos-signin' ) );
 			// The hint cookie saves a request per page view; the account page checks for real.
-			if ( /(?:^|; )dos_member=1/.test( document.cookie ) ) {
+			if ( hinted() ) {
 				fill( root, h( 'a', { class: 'dos-acct-btn', href: opts.redirect }, opts.signedIn ) );
 				return;
 			}

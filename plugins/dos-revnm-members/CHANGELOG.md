@@ -5,6 +5,26 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.15.0
+
+Ways in: a header button, a box on city pages that starts with the visitor's address, and a count of which
+one people use. Needs DoS Accounts 0.3.0; with an older one the new parts stay off.
+
+- **Why:** the dashboard was live, but no page on the site led to it.
+- **City pages ask for the address first,** then the email. The owner chose this over asking people to follow
+  the city: someone reading what homes sell for there mostly wants to know about one of them. Following is a
+  small link underneath for people without a home there.
+- **The home is looked up only after sign-in.** Lookups cost money and are limited to 100 a day for the site,
+  so a visitor who types an address and leaves costs nothing.
+- **Members see their own version:** their home's range, what changed in a city they follow, or a one-tap
+  button to follow it.
+- **An address picked in the homepage search comes along** to the city page, so nobody types it twice. It
+  stays in the visitor's own browser for 30 minutes at most and is never in a web address or in analytics.
+- **Nothing is locked.** Every number a visitor could read before is still there without an account.
+- Tools > REVNM Members shows where sign-ups came from. Google Analytics, where the site has it, gets the
+  steps in between with the button's name and nothing about the person.
+- The box is off until it is switched on, as before.
+
 ## 0.13.0
 
 A new tab, My next home, and a fuller Your info.

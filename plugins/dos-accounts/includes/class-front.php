@@ -1,6 +1,6 @@
 <?php
 /**
- * The account page ([dos_account]), the sign-in form, and the header menu item.
+ * The account page ([dos_account]), the sign-in form, and the header menu.
  *
  * All of it is safe on cached pages: the HTML is the same for everybody, and the script asks who
  * is signed in after it loads.
@@ -26,7 +26,8 @@ final class Front {
 		add_filter( 'wp_robots', array( __CLASS__, 'robots' ), 30 );
 		add_filter( 'wp_sitemaps_posts_query_args', array( __CLASS__, 'sitemap' ) );
 		add_filter( 'wp_nav_menu_items', array( __CLASS__, 'menu_item' ), 10, 2 );
-		add_action( 'wp_footer', array( __CLASS__, 'menu_script' ) );
+		add_action( 'wp_head', array( __CLASS__, 'mark_member' ), 1 );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_menu' ) );
 	}
 
 	public static function register_tab( $id, array $args ) {
@@ -123,6 +124,14 @@ final class Front {
 		nocache_headers();
 	}
 
+	/**
+	 * Before anything draws, so a cached page never shows a member the signed-out version first. The
+	 * class only picks what is shown; every call still checks the real sign-in.
+	 */
+	public static function mark_member() {
+		echo '<script>if(/(?:^|; )' . esc_js( Members::HINT_COOKIE ) . '=1/.test(document.cookie)){document.documentElement.classList.add("dos-member")}</script>' . "\n";
+	}
+
 	/** In the head on the account page, so it doesn't flash unstyled. */
 	public static function enqueue_on_page() {
 		if ( self::on_account_page() ) {
@@ -178,21 +187,83 @@ final class Front {
 		return '<div class="dos-acct-form" data-dos-signin="' . esc_attr( wp_json_encode( $data ) ) . '"><a class="dos-acct-btn" href="' . esc_url( self::url() ) . '">' . esc_html__( 'Sign in', 'dos-accounts' ) . '</a></div>';
 	}
 
-	/* ---------- Header item ---------- */
+	/* ---------- Header menu ---------- */
 
-	public static function menu_item( $items, $args ) {
-		$location = (string) Settings::get( 'menu_location' );
-		if ( '' === $location || ! isset( $args->theme_location ) || $args->theme_location !== $location || ! Settings::get( 'page_id' ) ) {
-			return $items;
+	/**
+	 * What the header says. A site's own plugin fills this with the dos_accounts_menu filter; the
+	 * settings page wins where the owner typed something.
+	 *
+	 *   label        the member's menu
+	 *   button       the sign-up button for visitors, '' for none
+	 *   tab          the tab the button opens
+	 *   phone_before a CSS selector: under it, on small screens, the button also stands in the header,
+	 *                since the menu itself is folded away there. '' for no phone button.
+	 *   phone_beside a CSS selector for the logo, which narrows to make room for that button
+	 *   phone_label  the member's version of that phone button
+	 */
+	private static function menu_words() {
+		$words = (array) apply_filters( 'dos_accounts_menu', array() ) + array(
+			'label'        => __( 'My account', 'dos-accounts' ),
+			'button'       => '',
+			'tab'          => '',
+			'phone_before' => '',
+			'phone_beside' => '',
+			'phone_label'  => '',
+		);
+		foreach ( array( 'label' => 'menu_label', 'button' => 'menu_button' ) as $word => $setting ) {
+			$typed = (string) Settings::get( $setting );
+			if ( '' !== $typed ) {
+				$words[ $word ] = $typed;
+			}
 		}
-		$label = (string) Settings::get( 'menu_label' );
-		return $items . '<li class="menu-item dos-acct-menu"><a href="' . esc_url( self::url() ) . '" data-in="' . esc_attr( '' !== $label ? $label : __( 'My account', 'dos-accounts' ) ) . '">' . esc_html__( 'Sign in', 'dos-accounts' ) . '</a></li>';
+		return $words;
 	}
 
-	public static function menu_script() {
-		if ( '' === (string) Settings::get( 'menu_location' ) ) {
+	private static function menu_on() {
+		return '' !== (string) Settings::get( 'menu_location' ) && Settings::get( 'page_id' ) && 'publish' === get_post_status( (int) Settings::get( 'page_id' ) );
+	}
+
+	public static function enqueue_menu() {
+		if ( ! self::menu_on() ) {
 			return;
 		}
-		echo '<script>if(/(?:^|; )' . esc_js( Members::HINT_COOKIE ) . '=1/.test(document.cookie)){document.querySelectorAll(".dos-acct-menu a[data-in]").forEach(function(a){a.textContent=a.getAttribute("data-in")})}</script>' . "\n";
+		$words = self::menu_words();
+		wp_enqueue_style( 'dos-accounts-menu', plugins_url( 'assets/menu.css', PLUGIN_FILE ), array(), VERSION );
+		wp_enqueue_script( 'dos-accounts-menu', plugins_url( 'assets/menu.js', PLUGIN_FILE ), array(), VERSION, true );
+		wp_add_inline_script(
+			'dos-accounts-menu',
+			'window.DosAccountsMenu=' . wp_json_encode(
+				array(
+					'ajax'   => admin_url( 'admin-ajax.php' ),
+					'rest'   => esc_url_raw( rest_url() ),
+					'before' => (string) $words['phone_before'],
+					'beside' => (string) $words['phone_beside'],
+				),
+				JSON_HEX_TAG | JSON_HEX_AMP
+			) . ';',
+			'before'
+		);
+	}
+
+	/**
+	 * Both versions are in the page, and mark_member()'s class shows one of them. That way the header
+	 * is right from the first paint, and a cached page works for everybody.
+	 */
+	public static function menu_item( $items, $args ) {
+		if ( ! self::menu_on() || ! isset( $args->theme_location ) || $args->theme_location !== (string) Settings::get( 'menu_location' ) ) {
+			return $items;
+		}
+		$words  = self::menu_words();
+		$items .= '<li class="menu-item dos-acct-menu dos-acct-menu--out"><a rel="nofollow" href="' . esc_url( self::url() ) . '">' . esc_html__( 'Sign in', 'dos-accounts' ) . '</a></li>';
+		if ( '' !== $words['button'] ) {
+			$items .= '<li class="menu-item dos-acct-menu dos-acct-menu--out dos-acct-menu--cta"><a rel="nofollow" data-dos-from="header" href="' . esc_url( self::url( $words['tab'] ) ) . '"><span class="dos-acct-menu__btn">' . esc_html( $words['button'] ) . '</span></a></li>';
+		}
+		$links = '';
+		foreach ( self::tabs() as $id => $tab ) {
+			$links .= '<a rel="nofollow" href="' . esc_url( self::url( $id ) ) . '">' . esc_html( $tab['label'] ) . '</a>';
+		}
+		return $items . '<li class="menu-item dos-acct-menu dos-acct-menu--in"><a rel="nofollow" class="dos-acct-menu__open" aria-expanded="false" aria-controls="dos-acct-menu-list" href="' . esc_url( self::url() ) . '"><span class="dos-acct-menu__btn">' . esc_html( $words['label'] ) . '</span></a>'
+			. '<div class="dos-acct-menu__list" id="dos-acct-menu-list">' . $links . '<button type="button" data-dos-signout>' . esc_html__( 'Sign out', 'dos-accounts' ) . '</button></div>'
+			. ( '' !== $words['phone_label'] ? '<a rel="nofollow" hidden class="dos-acct-menu__phone" href="' . esc_url( self::url( $words['tab'] ) ) . '">' . esc_html( $words['phone_label'] ) . '</a>' : '' ) . '</li>';
 	}
 }

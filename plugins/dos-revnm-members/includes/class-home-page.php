@@ -53,6 +53,11 @@ final class Home_Page {
 		if ( ! self::on() ) {
 			return;
 		}
+		self::assets();
+	}
+
+	/** The box of tabs and the page's look, which the state pages use too. */
+	public static function assets() {
 		Track_Box::enqueue();
 		wp_enqueue_script( 'revnm-home', plugins_url( 'assets/home.js', PLUGIN_FILE ), array( 'dos-accounts', 'revnm-door' ), VERSION, true );
 		wp_enqueue_style( 'revnm-home', plugins_url( 'assets/home.css', PLUGIN_FILE ), array( 'revnm-door' ), VERSION );
@@ -66,7 +71,7 @@ final class Home_Page {
 				'methods'             => 'GET',
 				'permission_callback' => '__return_true', // Names and addresses of public pages.
 				'callback'            => static function ( $req ) {
-					$found = is_string( $req['q'] ) ? City_Data::search( substr( $req['q'], 0, 60 ) ) : array();
+					$found = is_string( $req['q'] ) ? City_Data::search( substr( $req['q'], 0, 60 ), 8, is_string( $req['state'] ) ? $req['state'] : '' ) : array();
 					$res   = new \WP_REST_Response( $found );
 					$res->header( 'Cache-Control', 'public, max-age=3600' );
 					return $res;
@@ -158,37 +163,53 @@ final class Home_Page {
 	}
 
 	private static function hero() {
-		$lookup = Lookup::ready();
-		$tabs   = array();
-		if ( $lookup ) {
-			$tabs['own'] = array( 'I own a home', 'What is your address?', 'Get a value range from similar homes that sold nearby.', dos_accounts_url() . '#homes', 'See my home’s value' );
-		}
-		if ( Lookup::connected() ) {
-			$tabs['buy'] = array( 'I want to buy', 'What kind of home, and where?', 'See what it costs in the cities you’re weighing.', dos_accounts_url() . '#next', 'Compare cities' );
-		}
-		$tabs['follow'] = array( 'I follow a market', 'Which city?', 'Open its report now. Follow it there to see what changes.', self::state_list_url(), 'See the market' );
+		return '<section class="rm-home__hero" ' . self::settings( 'home' ) . '><div class="rm-home__art" style="background-image:url(' . esc_url( plugins_url( 'assets/home-hero.webp', PLUGIN_FILE ) ) . ')"></div><div class="rm-home__wrap">'
+			. '<div class="rm-home__out"><h1>What’s My Home Worth?</h1><p class="rm-home__lead">Real sale prices for cities across the country. Tell us what you’re here for and we’ll start there.</p>'
+			. self::box( array( 'own' => 'I own a home', 'buy' => 'I want to buy', 'follow' => 'I follow a market' ), 'Which city?', 'Open its report now. Follow it there to see what changes.' ) . '</div>'
+			. '<div class="rm-home__in" aria-live="polite"><p class="rm-home__hi">Welcome back</p><p class="rm-home__lead">Loading your numbers…</p></div>'
+			. '</div></section>';
+	}
 
+	/**
+	 * What assets/home.js needs, as an attribute for the element around the box.
+	 *
+	 * @param string $from  'home' or 'state': sign-ups are counted as home_own, state_own and so on.
+	 * @param string $state Two letters. The city search then offers that state's cities only.
+	 */
+	public static function settings( $from, $state = '' ) {
+		$cities = rest_url( 'revnm/v1/city-names' );
 		$config = array(
 			'url'    => dos_accounts_url(),
-			'cities' => esc_url_raw( rest_url( 'revnm/v1/city-names' ) ),
+			'from'   => $from,
+			'cities' => esc_url_raw( $state ? add_query_arg( 'state', $state, $cities ) : $cities ),
 			'log'    => function_exists( 'dos_city_search_rest_lookup' ) ? esc_url_raw( rest_url( 'dos-city-search/v1/lookup' ) ) : '',
 			'beds'   => self::choices( Next_Home::BEDS, 'beds' ),
 			'baths'  => self::choices( Next_Home::BATHS, 'baths' ),
 		);
+		return 'data-revnm-home="' . esc_attr( wp_json_encode( $config ) ) . '"';
+	}
+
+	/** The box of tabs, in the order given: array( own, buy or follow => its label ). A tab whose lookups are off is left out. */
+	public static function box( array $order, $which, $follow ) {
+		$all  = array(
+			'own'    => array( 'What is your address?', 'Get a value range from similar homes that sold nearby.', dos_accounts_url() . '#homes', 'See my home’s value', Lookup::ready() ),
+			'buy'    => array( 'What kind of home, and where?', 'See what it costs in the cities you’re weighing.', dos_accounts_url() . '#next', 'Compare cities', Lookup::connected() ),
+			'follow' => array( $which, $follow, self::state_list_url(), 'See the market', true ),
+		);
 		$list   = '';
 		$panels = '';
 		$first  = true;
-		foreach ( $tabs as $id => $t ) {
-			$list   .= '<button type="button" role="tab" id="rm-tab-' . $id . '" data-tab="' . $id . '" aria-controls="rm-panel-' . $id . '" aria-selected="' . ( $first ? 'true' : 'false' ) . '"' . ( $first ? '' : ' tabindex="-1"' ) . '>' . esc_html( $t[0] ) . '</button>';
-			$panels .= '<div role="tabpanel" id="rm-panel-' . $id . '" aria-labelledby="rm-tab-' . $id . '"' . ( $first ? '' : ' hidden' ) . '><h2>' . esc_html( $t[1] ) . '</h2><p>' . esc_html( $t[2] ) . '</p>'
-				. '<div class="rm-home__form" data-form="' . $id . '"><a class="dos-acct-btn" href="' . esc_url( $t[3] ) . '">' . esc_html( $t[4] ) . '</a></div></div>';
+		foreach ( $order as $id => $label ) {
+			$t = $all[ $id ];
+			if ( ! $t[4] ) {
+				continue;
+			}
+			$list   .= '<button type="button" role="tab" id="rm-tab-' . $id . '" data-tab="' . $id . '" aria-controls="rm-panel-' . $id . '" aria-selected="' . ( $first ? 'true' : 'false' ) . '"' . ( $first ? '' : ' tabindex="-1"' ) . '>' . esc_html( $label ) . '</button>';
+			$panels .= '<div role="tabpanel" id="rm-panel-' . $id . '" aria-labelledby="rm-tab-' . $id . '"' . ( $first ? '' : ' hidden' ) . '><h2>' . esc_html( $t[0] ) . '</h2><p>' . esc_html( $t[1] ) . '</p>'
+				. '<div class="rm-home__form" data-form="' . $id . '"><a class="dos-acct-btn" href="' . esc_url( $t[2] ) . '">' . esc_html( $t[3] ) . '</a></div></div>';
 			$first   = false;
 		}
-		return '<section class="rm-home__hero" data-revnm-home="' . esc_attr( wp_json_encode( $config ) ) . '"><div class="rm-home__art" style="background-image:url(' . esc_url( plugins_url( 'assets/home-hero.webp', PLUGIN_FILE ) ) . ')"></div><div class="rm-home__wrap">'
-			. '<div class="rm-home__out"><h1>What’s My Home Worth?</h1><p class="rm-home__lead">Real sale prices for cities across the country. Tell us what you’re here for and we’ll start there.</p>'
-			. '<div class="rm-home__box rm-door"><div class="rm-home__tabs" role="tablist" aria-label="What brings you here?">' . $list . '</div>' . $panels . '</div></div>'
-			. '<div class="rm-home__in" aria-live="polite"><p class="rm-home__hi">Welcome back</p><p class="rm-home__lead">Loading your numbers…</p></div>'
-			. '</div></section>';
+		return '<div class="rm-home__box rm-door"><div class="rm-home__tabs" role="tablist" aria-label="What brings you here?">' . $list . '</div>' . $panels . '</div>';
 	}
 
 	/** Lists, because a script puts number-like keys in its own order. */
@@ -217,7 +238,7 @@ final class Home_Page {
 	}
 
 	/** Published top-level pages by slug, in the order asked: array( slug => id ). */
-	private static function pages( array $slugs ) {
+	public static function pages( array $slugs ) {
 		global $wpdb;
 		if ( ! $slugs ) {
 			return array();
@@ -274,7 +295,7 @@ final class Home_Page {
 			. '<p class="rm-home__more">' . ( $more ? ( $cards ? 'More cities: ' : '' ) . implode( ' · ', $more ) . ' · ' : '' ) . '<a href="' . esc_url( $every ) . '"><strong>See every market</strong></a></p></div></section>';
 	}
 
-	private static function state_list_url() {
+	public static function state_list_url() {
 		$page = self::pages( array( 'by-state' ) );
 		return $page ? get_permalink( $page['by-state'] ) : home_url( '/' );
 	}
@@ -292,7 +313,7 @@ final class Home_Page {
 		return $links ? '<section class="rm-home__band rm-home__band--flush"><div class="rm-home__wrap"><h2>Find your city</h2><p class="rm-home__sub">Pick a state. Each city’s report shows recent sales, prices by ZIP code and how fast homes are selling.</p><ul class="rm-home__states">' . $links . '</ul></div></section>' : '';
 	}
 
-	private static function guides() {
+	public static function guides() {
 		$guide = get_page_by_path( 'how-to-estimate-home-value', OBJECT, 'post' );
 		$pages = self::pages( array( 'methodology', 'blog' ) );
 		$items = array();

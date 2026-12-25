@@ -8,8 +8,8 @@ Real Estate Values Near Me: the member dashboard. Needs DoS Accounts.
    README). Nothing on the public site changes yet.
 2. Send city data from n8n (below) and check the dashboard.
 3. Publish the account page, then turn on the switches under
-   **Tools → REVNM Members**: the home value box on city pages, the homepage and the
-   monthly email.
+   **Tools → REVNM Members**: the home value box on city pages, the homepage, the
+   state pages and the monthly email.
 
 ## City data
 
@@ -37,6 +37,14 @@ home, want to buy, follow a market), or a signed-in member's own numbers. The pa
 changed, so turning the switch off brings the old one back. The questions, explanations and city
 pictures are read from the page, so edit them there. Someone who can edit pages can see it at
 `/?revnm_home=1` before it is on.
+
+## State pages
+
+`includes/class-state-page.php` does the same for the state pages (`/washington/` and so on), with a report built from
+the stored city data: the state's typical city, its busiest markets and a table of every city. The list of cities, and
+which are smaller towns, is read from the page, after DoS Market Images has split it. Each state's rows are kept for an
+hour, and dropped when one of its cities gets new numbers. Editors can see a page at `/washington/?revnm_state=1`
+before the switch is on. Tests: `tests/test-revnm-state-page.php`.
 
 ## Market speed on city pages
 

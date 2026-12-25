@@ -5,6 +5,26 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.19.0
+
+State pages in the homepage's design. Off until they are switched on.
+
+- **Why:** a state page was a list of links with no main heading, and only Washington, Oregon and California showed
+  prices, from a monthly roundup that could be six weeks old. The owner asked for the homepage's design there too.
+- **Every state gets the same report,** worked out from the numbers its city pages already show: the typical city, how
+  many homes sold, the busiest markets, and a table of every city with its price and market speed.
+- **Asking prices are never mixed with sale prices.** Where most of a state's cities only have homes for sale, the page
+  says "asking price" throughout. A city of the other kind is marked in the table and left out of the state's figures.
+- **The state is described only when five or more cities have numbers** from about the same weeks. The highest and lowest
+  city need 20 homes behind them, because a handful of sales can make any town look cheapest.
+- **A count that our source cut short is shown as "3,000+".** It leads the table, because only the biggest cities hit that limit.
+- **The page itself is not edited.** The cities, and which are smaller towns, are read out of it, so DoS Market Images
+  still decides which links Google sees first. On the three roundup states the live numbers take the roundup's place.
+- The box of tabs is the homepage's own, with "Find a city" first and only that state's cities offered. Members keep the
+  page, and the other two tabs lead to their dashboard. Sign-ups are counted as state_own and state_buy.
+- GET revnm/v1/city-names takes an optional two-letter `state`.
+- Tools → REVNM Members has the switch, and previews that only editors can open.
+
 ## 0.18.2
 
 - **Fixed:** on the homepage, address suggestions opened behind the section below on a wide screen.

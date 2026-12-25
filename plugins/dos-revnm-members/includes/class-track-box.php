@@ -22,6 +22,8 @@ final class Track_Box {
 		'home_search'  => 'Homepage search',
 		'home_own'     => 'Homepage, own a home',
 		'home_buy'     => 'Homepage, want to buy',
+		'state_own'    => 'State page, own a home',
+		'state_buy'    => 'State page, want to buy',
 		'city_address' => 'City page, address',
 		'city_follow'  => 'City page, follow',
 		'account'      => 'Account page',

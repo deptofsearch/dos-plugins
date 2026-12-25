@@ -5,6 +5,34 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.13.0
+
+A new tab, My next home, and a fuller Your info.
+
+- **Why:** the owner wanted members to describe the home they'd like to find, with everything the listing data
+  can really search on. The hook is what that home costs and how fast it sells from one city to the next.
+- **My next home:** price, size, type, beds, baths, year built, lot and four must-haves, compared in up to six
+  cities. A price chart puts every city on one scale with the member's price range behind it, then each city
+  has a card. The owner picked this look from three.
+- **Homes for sale that fit**, one city at a time, each with a button to its Zillow page. The owner asked for
+  it after seeing the same on another site. No listing photos: they belong to photographers and
+  listing services, and the owner chose to leave them out. The brokerage is named, as listing services ask.
+- Only details that proved right are offered. Each was checked against property records. The basement filter
+  returned homes recorded as "No Basement", and HOA fees, views and parking are ignored or hardly ever filled
+  in. The feed can also leave out communities for people 55 and over: that is about age, so it is never offered.
+- Price is not part of the search. A new price range costs nothing, and members who want the same kind of home
+  share one answer. An answer is asked for again after two days, because homes for sale go fast, and the old
+  numbers stay up meanwhile. At most 30 new city searches a member and 150 for the site a day.
+- Where sale prices are private, or too few homes like it sold, asking prices stand in and say so.
+- **Your info** was one or two select boxes. It is now every question that fits, in three groups, answered with
+  a tap and cleared with another. New questions: what brings them here, what matters most when selling, why
+  they are buying, whether it is their first home, how they'd pay, whether they must sell first and whether
+  they have an agent. The price range question is gone, because the home they want has it.
+- Describing a home counts as a buyer on the admin list, which has a column for it. It is in the member's data
+  download and goes when they clear it or delete the account.
+- Needs the n8n workflow `REVNM v2 - Home Match`. Until it is published, the form saves and each city says its
+  numbers can't be had right now.
+
 ## 0.12.0
 
 My cities has a card for each city and a button that stands out.

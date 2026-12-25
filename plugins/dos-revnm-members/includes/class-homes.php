@@ -298,6 +298,10 @@ final class Homes {
 			$home['value range']               = $range ? Market::money( $range['low'] ) . ' to ' . Market::money( $range['high'] ) . '. ' . $range['note'] : '';
 			$groups[ 'Home ' . $home['id'] ] = array_diff_key( $home, array( 'id' => 1, 'page_id' => 1, 'analysis' => 1, 'analyzed' => 1 ) );
 		}
+		$next = Next_Home::line( $user_id );
+		if ( '' !== $next ) {
+			$groups['My next home'] = array( 'The home you want' => $next );
+		}
 		$answers = array();
 		foreach ( Questions::state( $user_id ) as $key => $a ) {
 			if ( isset( $a['a'] ) ) {

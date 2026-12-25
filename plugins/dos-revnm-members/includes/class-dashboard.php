@@ -37,6 +37,7 @@ final class Dashboard {
 		dos_accounts_register_tab( 'overview', array( 'label' => 'Overview', 'order' => 10 ) + $assets );
 		dos_accounts_register_tab( 'cities', array( 'label' => 'My cities', 'order' => 20 ) + $assets );
 		dos_accounts_register_tab( 'homes', array( 'label' => 'My homes', 'order' => 30 ) + $assets );
+		dos_accounts_register_tab( 'next', array( 'label' => 'My next home', 'order' => 35 ) + $assets );
 		dos_accounts_register_tab( 'info', array( 'label' => 'Your info', 'order' => 40 ) + $assets );
 		dos_accounts_register_list(
 			self::LIST_ID,
@@ -77,6 +78,10 @@ final class Dashboard {
 		$add( 'homes/(?P<id>\d+)', 'DELETE', 'remove_home' );
 		$add( 'homes/(?P<id>\d+)/value', 'POST', 'value' );
 		$add( 'homes/(?P<id>\d+)/opened', 'POST', 'opened' );
+		$add( 'next', 'GET', 'next_home' );
+		$add( 'next', 'POST', 'save_next' );
+		$add( 'next', 'DELETE', 'clear_next' );
+		$add( 'next/(?P<id>\d+)', 'POST', 'search_next' );
 		$add( 'answers', 'GET', 'answers' );
 		$add( 'answers', 'POST', 'answer' );
 	}
@@ -228,6 +233,7 @@ final class Dashboard {
 		return array(
 			'homes'    => array_map( array( __CLASS__, 'home_line' ), $homes ),
 			'cities'   => $cards,
+			'next'     => Next_Home::saved( $user->ID ) ? Next_Home::view( $user->ID ) : null,
 			'advice'   => Value::ADVICE,
 			'news'     => self::news( array_keys( $cities ) ),
 			'question' => Questions::for_member( $user ),
@@ -324,7 +330,32 @@ final class Dashboard {
 	}
 
 	private static function answers( $user ) {
-		return array( 'questions' => Questions::info( $user->ID ) );
+		$next = Next_Home::saved( $user->ID );
+		return Questions::info( $user->ID ) + array(
+			'next' => $next ? array(
+				'budget'  => Next_Home::budget( $next['home'] ),
+				'details' => Next_Home::details( $next['home'] ),
+			) : null,
+		);
+	}
+
+	private static function next_home( $user ) {
+		return Next_Home::tab( $user->ID );
+	}
+
+	private static function save_next( $user, $req ) {
+		$ok = Next_Home::save( $user->ID, (array) $req->get_json_params() );
+		return is_wp_error( $ok ) ? $ok : self::next_home( $user );
+	}
+
+	private static function clear_next( $user ) {
+		Next_Home::clear( $user->ID );
+		return self::next_home( $user );
+	}
+
+	/** One city of the comparison. The page asks for each city that has no answer yet. */
+	private static function search_next( $user, $req ) {
+		return Next_Home::search( $user->ID, (int) $req['id'] );
 	}
 
 	private static function answer( $user, $req ) {

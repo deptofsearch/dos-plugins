@@ -111,6 +111,7 @@ final class Admin {
 						$homes
 					)
 				),
+				'next'    => Next_Home::line( $user->ID ),
 				'answers' => implode( '; ', $answers ),
 				'email_on' => dos_accounts_is_member( $user ) && \DOS_Accounts\Lists::is_on( $user->ID, Dashboard::LIST_ID ) && ! \DOS_Accounts\Lists::is_paused( $user->ID ) ? 'yes' : 'no',
 			);
@@ -147,7 +148,7 @@ final class Admin {
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="revnm-members-' . gmdate( 'Y-m-d' ) . '.csv"' );
 		$out = fopen( 'php://output', 'w' );
-		fputcsv( $out, array( 'Email', 'First name', 'Stage', 'Joined', 'Last visit', 'Cities', 'Homes', 'Answers', 'Monthly email' ), ',', '"', '' );
+		fputcsv( $out, array( 'Email', 'First name', 'Stage', 'Joined', 'Last visit', 'Cities', 'Homes', 'Next home', 'Answers', 'Monthly email' ), ',', '"', '' );
 		foreach ( self::members() as $m ) {
 			fputcsv( $out, array_map( array( __CLASS__, 'cell' ), array_values( $m ) ), ',', '"', '' );
 		}
@@ -170,7 +171,7 @@ final class Admin {
 		wp_nonce_field( 'revnm_members_save' );
 		echo '<p><label><input type="checkbox" name="track_box" value="1"' . checked( self::setting( 'track_box' ), true, false ) . '> Show the "Track home values" box on every city page</label></p>';
 		echo '<p><label><input type="checkbox" name="monthly" value="1"' . checked( self::setting( 'monthly' ), true, false ) . '> Send the monthly email, starting on the ' . (int) Monthly::DAY . 'th of each month</label></p>';
-		echo '<p>Adding a home by its address is <strong>' . ( Lookup::ready() ? 'on' : 'off' ) . '</strong>. It needs DoS City Search and the n8n workflow "REVNM v2 - Home Lookup".</p>';
+		echo '<p>Adding a home by its address is <strong>' . ( Lookup::ready() ? 'on' : 'off' ) . '</strong>. It needs DoS City Search and the n8n workflow "REVNM v2 - Home Lookup". My next home uses the workflow "REVNM v2 - Home Match" beside it.</p>';
 		echo '<p><button class="button button-primary">Save</button></p></form>';
 
 		$all    = self::members( 500 );
@@ -182,7 +183,7 @@ final class Admin {
 		}
 		echo '</p><p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=revnm_members_csv' ), 'revnm_members_csv' ) ) . '">Download CSV</a> The newest 500 show here; the CSV has everyone. Members were told their details are not shared.</p>';
 		self::table(
-			array( 'Email', 'First name', 'Stage', 'Joined', 'Last visit', 'Cities', 'Homes', 'Answers', 'Monthly email' ),
+			array( 'Email', 'First name', 'Stage', 'Joined', 'Last visit', 'Cities', 'Homes', 'Next home', 'Answers', 'Monthly email' ),
 			array_filter(
 				$all,
 				static function ( $m ) use ( $stage ) {

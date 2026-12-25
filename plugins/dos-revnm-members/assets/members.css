@@ -229,13 +229,84 @@
 .rm-news__summary { display: -webkit-box; overflow: hidden; font-size: 14px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .rm-start { padding: 26px 24px; border-radius: 14px; background: var(--revnm-accent-tint, #eff6ff); }
 .dos-acct .rm-start h4 { margin: 0 0 6px; font-size: 20px; }
+/* My next home: the home wanted, its price in each city on one scale, and a card per city. */
+.rm-wish { margin-bottom: 16px; padding: 20px 24px; border-radius: 14px; background: var(--revnm-accent-tint, #eff6ff); }
+.rm-wish__top { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+.dos-acct .rm-wish h3 { margin: 0; font-size: 15px; color: var(--acct-accent); }
+.dos-acct .rm-wish p { margin: 0; }
+.dos-acct .rm-wish .rm-wish__budget { font-size: 28px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.rm-wish .rm-chip { background: var(--acct-paper); }
+.rm-next { container-type: inline-size; }
+.dos-acct .rm-next__say { margin: 0 0 16px; font-size: 18px; font-weight: 600; }
+.rm-next__line { margin-top: 12px; font-weight: 600; }
+.rm-key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0 0 8px; font-size: 13px; }
+.rm-key span { display: inline-flex; gap: 7px; align-items: center; }
+.rm-key__bar { width: 26px; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--acct-accent) 50%, var(--acct-paper)); }
+.rm-key__dot { width: 12px; height: 12px; border: 2px solid var(--acct-paper); border-radius: 50%; background: var(--acct-accent); box-shadow: 0 0 0 1px var(--acct-accent); }
+.rm-key__budget { width: 20px; height: 16px; border: solid var(--revnm-buyer, #059669); border-width: 0 1px; background: var(--revnm-buyer-tint, #ecfdf5); }
+.dos-acct .rm-costs ol { margin: 0; padding: 0; list-style: none; }
+.dos-acct .rm-costs li,
+.rm-costs__axis { display: grid; grid-template-columns: 150px minmax(0, 1fr) 100px; gap: 0 16px; align-items: center; margin: 0; list-style: none; }
+.rm-costs strong { font-weight: 700; }
+.rm-costs small { display: block; font-size: 12px; font-weight: 400; color: var(--acct-muted); }
+.rm-costs__price { font-size: 17px; text-align: right; font-variant-numeric: tabular-nums; }
+.rm-span { position: relative; display: block; height: 46px; }
+.rm-span i { position: absolute; }
+.rm-span__budget { top: 0; bottom: 0; border: solid color-mix(in srgb, var(--revnm-buyer, #059669) 60%, var(--acct-paper)); border-width: 0 1px; background: var(--revnm-buyer-tint, #ecfdf5); }
+.rm-span__budget--up { border-right: 0; }
+.rm-span__budget--down { border-left: 0; }
+.rm-span__bar { top: 16px; height: 14px; min-width: 6px; border-radius: 7px; background: color-mix(in srgb, var(--acct-accent) 50%, var(--acct-paper)); }
+.rm-span__dot { top: 14px; width: 18px; height: 18px; margin-left: -9px; border: 3px solid var(--acct-paper); border-radius: 50%; background: var(--acct-accent); box-shadow: 0 0 0 1px var(--acct-accent); }
+.rm-costs__axis .rm-span { grid-column: 2; height: 22px; border-top: 1px solid var(--acct-border); }
+.rm-costs__axis em { position: absolute; top: 3px; font-size: 12px; font-style: normal; color: var(--acct-muted); transform: translateX(-50%); }
+.rm-costs + .rm-over__grid { margin-top: 16px; }
+.dos-acct .rm-over__head h3 { margin: 0; font-size: 18px; }
+.dos-acct .rm-match p { margin: 0; }
+.dos-acct .rm-match .rm-match__note { font-size: 14px; }
+.rm-match > .dos-acct-btn { align-self: flex-start; }
+.rm-match:hover,
+.rm-fit:hover { box-shadow: none; }
+.rm-match > .dos-acct-btn { margin-top: auto; }
+/* The homes for sale that fit. */
+.rm-fits { margin-top: 28px; scroll-margin-top: 90px; }
+.rm-fits:focus { outline: 0; }
+.dos-acct .rm-fits > h3 { margin: 0 0 12px; font-size: 20px; }
+.dos-acct .rm-fits ul { margin: 14px 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.dos-acct .rm-fit { margin: 0; font-size: 14px; }
+.rm-fit > strong { font-size: 16px; }
+.rm-fit__out { margin-left: 6px; }
+.rm-fit__price { font-size: 24px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.rm-fit__facts { margin-top: 8px; font-weight: 600; }
+.rm-fit__by { margin-bottom: 14px; }
+.dos-acct .rm-fit > .dos-acct-btn { align-self: flex-start; margin-top: auto; }
+.dos-acct .rm-fits > .rm-few { margin: 14px 0; }
+.rm-next > .rm-notes { margin-top: 20px; }
+.dos-acct a.rm-next__tile { display: block; }
+/* Answers to tap, in the form and on Your info. */
+.rm-ask { margin-top: 18px; }
+.rm-ask > strong { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 700; }
+.dos-acct .rm-ask > .rm-fine { margin: -6px 0 8px; }
+.rm-asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 0 28px; }
+.rm-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.rm-choices__x { margin-left: 8px; }
+.rm-choices + div > .rm-picker { max-width: 420px; margin: 14px 0 0; }
+.rm-pair { display: flex; gap: 10px; align-items: center; }
+.dos-acct .rm-wishform > .dos-acct__error { margin: 14px 0 0; }
+.rm-wishform > .dos-acct__row { margin-top: 22px; }
+.dos-acct .rm-wish .rm-info__told { font-size: 20px; font-weight: 700; }
+.rm-info { display: grid; gap: 16px; }
+.dos-acct .rm-info .rm-over__head h3 { font-size: 20px; }
+.rm-info .rm-chips { margin: 0 0 8px; }
+.dos-acct .rm-info .rm-info__next { margin: 0; }
+.rm-info__track { display: block; height: 10px; margin-top: 14px; border-radius: 5px; background: var(--acct-paper); overflow: hidden; }
+.rm-info__track i { display: block; height: 100%; border-radius: 5px; background: var(--acct-accent); }
 /* By the card's width, not the screen's: themes differ in how much room the page gets. */
 /* One of the site's own colors per kind of figure and per section, so they are easy to tell apart.
    --rm-hue is the color, --rm-tint the pale version behind it. Text uses the hue darkened to stay readable. */
 .rm-tile--count, .rm-figure--count { --rm-hue: var(--revnm-accent, #2563eb); --rm-tint: var(--revnm-accent-tint, #eff6ff); }
 .rm-tile--pace, .rm-figure--pace { --rm-hue: var(--revnm-condo, #0891b2); --rm-tint: var(--revnm-condo-tint, #ecfeff); }
 .rm-tile--days, .rm-figure--days { --rm-hue: var(--revnm-warn, #92400e); --rm-tint: var(--revnm-warn-tint, #fffbeb); }
-.rm-tile--ppsf, .rm-figure--ppsf { --rm-hue: var(--revnm-buyer, #059669); --rm-tint: var(--revnm-buyer-tint, #ecfdf5); }
+.rm-tile--ppsf, .rm-figure--ppsf, .rm-figure--fit { --rm-hue: var(--revnm-buyer, #059669); --rm-tint: var(--revnm-buyer-tint, #ecfdf5); }
 .rm-tile[class*=rm-tile--] { border-left: 4px solid var(--rm-hue); background: var(--rm-tint); }
 .rm-tile[class*=rm-tile--] .rm-tile__value { color: color-mix(in srgb, var(--rm-hue) 75%, #000); }
 
@@ -246,6 +317,11 @@
 	.rm-city > summary > .rm-figures, .dos-acct .rm-city__none { grid-column: 2 / -1; }
 }
 @container (max-width: 640px) {
+	.dos-acct .rm-costs li { grid-template-columns: minmax(0, 1fr) auto; padding-top: 10px; }
+	.rm-costs li > .rm-span { grid-column: 1 / -1; grid-row: 2; height: 36px; }
+	.rm-costs li .rm-span__bar { top: 11px; }
+	.rm-costs li .rm-span__dot { top: 9px; }
+	.rm-costs__axis { display: block; }
 	.rm-hero { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 18px; }
 	.rm-hero__range { font-size: clamp(20px, 7.6cqi, 34px); }
 	.dos-acct .rm-home > summary { grid-template-columns: 10px minmax(0, 1fr); gap: 6px 12px; padding: 14px 16px; }

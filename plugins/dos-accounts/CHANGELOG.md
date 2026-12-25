@@ -5,6 +5,21 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-accounts-v<version>`.
 
+## 0.4.0
+
+An administrator's email can have a dashboard.
+
+- **Why:** the owner runs the site from one email and wants a dashboard under it. Refusing it, even with a
+  clearer message, meant keeping a second address only for that.
+- **It is a separate member account,** never the staff account. An emailed code opens the member account only,
+  so a mailbox still never opens wp-admin, and what runs in the dashboard never has staff rights.
+- **The member account has no email of its own,** because WordPress allows one account per address. It points to
+  the staff account and `Members::email()` reads the address there. Other plugins use `dos_accounts_email()`.
+- **"Open my dashboard":** someone signed in to WordPress as staff goes in with one button instead of a code.
+  It is a button, not automatic, so signing out of the dashboard stays possible.
+- If the staff account is deleted, its email moves to the member account, which keeps its dashboard.
+- This replaces the 0.3.3 message that told staff to use another email.
+
 ## 0.3.3
 
 An administrator who types their own WordPress email is told to use another one before a code is sent.

@@ -19,6 +19,11 @@ final class Members {
 	const HINT_COOKIE  = 'dos_member';
 	/** Which button or box the account was opened from. */
 	const FROM         = 'dos_acct_from';
+	/**
+	 * On a member account that belongs to a staff account: that staff account's ID. WordPress allows one
+	 * account per email, so the member account has no email of its own and email() reads the owner's.
+	 */
+	const OWNER        = 'dos_acct_owner';
 	/** Our script sends this header with every call it makes for a member. */
 	const HEADER       = 'HTTP_X_DOS_MEMBER';
 
@@ -34,6 +39,7 @@ final class Members {
 		add_action( 'wp_logout', array( __CLASS__, 'logged_out' ) );
 		// Before WordPress removes the user, so other plugins can still read what they need.
 		add_action( 'delete_user', array( __CLASS__, 'announce_delete' ) );
+		add_action( 'deleted_user', array( __CLASS__, 'owner_deleted' ), 10, 3 );
 	}
 
 	public static function add_role() {
@@ -58,9 +64,61 @@ final class Members {
 		return ! $extra;
 	}
 
-	/** A WordPress account that an emailed code will never sign in. A plain subscriber can still become a member. */
+	/** A WordPress account that never signs in as a member itself; its member account is a separate one. A plain subscriber can become a member. */
 	public static function is_staff( $user ) {
 		return $user->exists() && ! self::is_member( $user ) && ! self::is_plain_subscriber( $user );
+	}
+
+	/** The member account that belongs to a staff account, if it has one. */
+	public static function account_of( $owner_id ) {
+		$found = get_users(
+			array(
+				'role'       => self::ROLE,
+				'meta_key'   => self::OWNER, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'meta_value' => (int) $owner_id, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'number'     => 1,
+			)
+		);
+		return $found ? $found[0] : null;
+	}
+
+	/** Where a member's email goes. Use this, never $user->user_email. */
+	public static function email( $user ) {
+		$owner = (int) get_user_meta( $user->ID, self::OWNER, true );
+		if ( ! $owner ) {
+			return (string) $user->user_email;
+		}
+		$owner = get_userdata( $owner );
+		return $owner ? (string) $owner->user_email : '';
+	}
+
+	/** The member account for an address: its own, or the one a staff account has. */
+	public static function by_email( $email ) {
+		$user = get_user_by( 'email', $email );
+		if ( ! $user || self::is_member( $user ) ) {
+			return $user ? $user : null;
+		}
+		$account = self::account_of( $user->ID );
+		return $account && self::is_member( $account ) ? $account : null;
+	}
+
+	/** Once the staff account is gone, its email is free, and the dashboard keeps it. */
+	public static function owner_deleted( $id, $reassign = null, $owner = null ) {
+		$account = self::account_of( $id );
+		if ( ! $account || ! $owner instanceof \WP_User ) {
+			return;
+		}
+		add_filter( 'send_email_change_email', '__return_false' );
+		$done = wp_update_user(
+			array(
+				'ID'         => $account->ID,
+				'user_email' => $owner->user_email,
+			)
+		);
+		remove_filter( 'send_email_change_email', '__return_false' );
+		if ( ! is_wp_error( $done ) ) {
+			delete_user_meta( $account->ID, self::OWNER );
+		}
 	}
 
 	private static function is_plain_subscriber( $user ) {
@@ -196,18 +254,31 @@ final class Members {
 	public static function sign_in( $email, $context = array() ) {
 		$user    = get_user_by( 'email', $email );
 		$created = false;
+		$owner   = 0;
+		if ( $user && ! self::is_member( $user ) ) {
+			$account = self::account_of( $user->ID );
+			if ( $account ) {
+				$user = $account;
+			} elseif ( self::is_staff( $user ) ) {
+				$owner = $user->ID;
+				$user  = null;
+			}
+		}
 		if ( ! $user ) {
-			$id = wp_insert_user(
-				array(
-					'user_login'           => 'member-' . strtolower( wp_generate_password( 14, false ) ),
-					'user_nicename'        => 'member-' . strtolower( wp_generate_password( 14, false ) ),
-					'user_email'           => $email,
-					'user_pass'            => wp_generate_password( 40, true, true ),
-					'display_name'         => __( 'Member', 'dos-accounts' ),
-					'role'                 => self::ROLE,
-					'show_admin_bar_front' => 'false',
-				)
+			$new = array(
+				// One name per staff account, so two sign-ins at once can't make two.
+				'user_login'           => $owner ? 'member-of-' . $owner : 'member-' . strtolower( wp_generate_password( 14, false ) ),
+				'user_nicename'        => 'member-' . strtolower( wp_generate_password( 14, false ) ),
+				'user_email'           => $owner ? '' : $email,
+				'user_pass'            => wp_generate_password( 40, true, true ),
+				'display_name'         => __( 'Member', 'dos-accounts' ),
+				'role'                 => self::ROLE,
+				'show_admin_bar_front' => 'false',
 			);
+			if ( $owner ) {
+				$new['meta_input'] = array( self::OWNER => $owner );
+			}
+			$id = wp_insert_user( $new );
 			if ( is_wp_error( $id ) ) {
 				return new \WP_Error( 'dos_account', __( 'Your account could not be created. Please try again.', 'dos-accounts' ), array( 'status' => 500 ) );
 			}
@@ -232,6 +303,14 @@ final class Members {
 		}
 		do_action( 'dos_accounts_signed_in', $user->ID, $context );
 		return $user;
+	}
+
+	/** Sign a staff account in to its own member account. The caller has checked the WordPress login and a nonce. */
+	public static function open_own( $user, $context = array() ) {
+		if ( ! self::is_staff( $user ) || '' === (string) $user->user_email ) {
+			return new \WP_Error( 'dos_not_staff', __( 'Please sign in with your email.', 'dos-accounts' ), array( 'status' => 403 ) );
+		}
+		return self::sign_in( $user->user_email, $context );
 	}
 
 	/** A new visit starts after an hour away. The one before it is kept, so a tab can say what is new. */

@@ -106,6 +106,8 @@ final class Front {
 			'turnstile' => Security::turnstile_enabled() ? (string) Settings::get( 'turnstile_key' ) : '',
 			'consent'   => '' !== $consent ? $consent : __( 'Your free account includes our email updates. You can turn them off at any time.', 'dos-accounts' ),
 			'tabs'      => $tabs,
+			// Worth asking who it is. Only a request saved: the session answer decides, so a cached copy does no harm.
+			'wpLogin'   => is_user_logged_in(),
 		);
 	}
 

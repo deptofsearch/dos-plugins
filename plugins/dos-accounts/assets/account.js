@@ -119,13 +119,30 @@
 				.then( function ( r ) { pending = r.pending; tell( 'code_sent' ); } );
 		}
 
-		/** Staff who type their own WordPress email hear it before a code goes out. */
-		function notStaff() {
-			return ( session ? Promise.resolve( session ) : loadSession().catch( function () { return {}; } ) ).then( function ( s ) {
-				if ( s.staffEmail && s.staffEmail.toLowerCase() === email.toLowerCase() ) {
-					throw new Error( 'This is the email of your WordPress login, which can’t have a dashboard. Use a different email. You will stay signed in to WordPress.' );
-				}
-			} );
+		/** Someone signed in to WordPress as staff can go straight in. Their dashboard is a separate member account. */
+		function offerOwn( el ) {
+			if ( ! cfg.wpLogin ) { return; }
+			( session ? Promise.resolve( session ) : loadSession() ).then( function ( s ) {
+				if ( ! s.open ) { return; }
+				var problem = h( 'p', { class: 'dos-acct__error', role: 'alert' } );
+				var button = h( 'button', { type: 'button', class: 'dos-acct-btn', onclick: function () {
+					problem.textContent = '';
+					button.disabled = true;
+					fetch( cfg.ajax, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams( { action: 'dos_accounts_open', nonce: s.open, from: ( opts.context || {} ).from || 'account' } ) } )
+						.then( function ( r ) { return r.json(); } )
+						.then( function ( r ) {
+							if ( ! r.ok ) { throw new Error( r.message ); }
+							tell( 'signed_in' );
+							return opts.done();
+						} )
+						.catch( function ( e ) { problem.textContent = e.message || 'Please reload the page and try again.'; button.disabled = false; } );
+				} }, 'Open my dashboard' );
+				fill( el,
+					h( 'p', {}, 'You are signed in to WordPress as ', h( 'strong', {}, s.staffEmail ), '.' ),
+					button, problem,
+					h( 'p', { class: 'dos-acct__fine' }, 'Or use another email:' )
+				);
+			} ).catch( function () {} );
 		}
 
 		function emailStep() {
@@ -137,7 +154,7 @@
 				email = input.value.trim();
 				note.textContent = '';
 				busy( form, true );
-				notStaff().then( askCode ).then( codeStep ).catch( function ( e ) {
+				askCode().then( codeStep ).catch( function ( e ) {
 					fail( e );
 					busy( form, false );
 					if ( widget !== null && window.turnstile ) { window.turnstile.reset( widget ); }
@@ -150,7 +167,9 @@
 				note,
 				h( 'p', { class: 'dos-acct__fine' }, cfg.consent, ' ', cfg.privacy ? h( 'a', { href: cfg.privacy }, 'Privacy policy' ) : null )
 			);
-			fill( root, form );
+			var own = h( 'div', { class: 'dos-acct__own' } );
+			fill( root, own, form );
+			offerOwn( own );
 			widget = null;
 			if ( cfg.turnstile ) { drawHuman( human, 0 ); }
 		}
@@ -217,7 +236,6 @@
 			fill( root, h( 'div', { class: 'dos-acct__signin' },
 				h( 'h2', {}, 'Sign in or open a free account' ),
 				h( 'p', {}, 'Enter your email and we’ll send you a ', h( 'span', { class: 'dos-acct__whole' }, '6-digit code' ), '. There is no password.' ),
-				s.staff ? h( 'p', { class: 'dos-acct__fine' }, 'You are signed in to WordPress with a staff account, which has no dashboard. Use another email to see what members see. You will stay signed in to WordPress.' ) : null,
 				box
 			) );
 			signIn( box, { context: { from: from }, done: function () { return dashboard( root ); } } );

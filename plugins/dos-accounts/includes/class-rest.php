@@ -61,10 +61,13 @@ final class Rest {
 			if ( isset( $_COOKIE[ Members::HINT_COOKIE ] ) ) {
 				Members::clear_hint();
 			}
+			$staff = Members::is_staff( $user );
 			wp_send_json(
 				array(
-					'signedIn' => false,
-					'staff'    => $user->exists(),
+					'signedIn'   => false,
+					'staff'      => $staff,
+					// Their own address, to their own login only. Anyone else who types it must not learn it is a staff account.
+					'staffEmail' => $staff ? $user->user_email : '',
 				)
 			);
 		}

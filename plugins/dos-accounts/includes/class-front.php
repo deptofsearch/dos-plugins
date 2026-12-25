@@ -26,6 +26,7 @@ final class Front {
 		add_filter( 'wp_robots', array( __CLASS__, 'robots' ), 30 );
 		add_filter( 'wp_sitemaps_posts_query_args', array( __CLASS__, 'sitemap' ) );
 		add_filter( 'wp_nav_menu_items', array( __CLASS__, 'menu_item' ), 10, 2 );
+		add_filter( 'wp_nav_menu_args', array( __CLASS__, 'menu_args' ) );
 		add_action( 'wp_head', array( __CLASS__, 'mark_member' ), 1 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_menu' ) );
 	}
@@ -217,6 +218,18 @@ final class Front {
 			}
 		}
 		return $words;
+	}
+
+	/**
+	 * Themify themes keep a finished menu for a month, filed under its arguments, so a menu saved before
+	 * ours was switched on would go on showing without it. A mark that changes with our part of the menu
+	 * makes them build it again.
+	 */
+	public static function menu_args( $args ) {
+		if ( self::menu_on() && isset( $args['theme_location'] ) && $args['theme_location'] === (string) Settings::get( 'menu_location' ) ) {
+			$args['dos_accounts'] = md5( self::menu_item( '', (object) $args ) );
+		}
+		return $args;
 	}
 
 	private static function menu_on() {

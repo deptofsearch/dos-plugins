@@ -58,6 +58,15 @@ final class Members {
 		return ! $extra;
 	}
 
+	/** A WordPress account that an emailed code will never sign in. A plain subscriber can still become a member. */
+	public static function is_staff( $user ) {
+		return $user->exists() && ! self::is_member( $user ) && ! self::is_plain_subscriber( $user );
+	}
+
+	private static function is_plain_subscriber( $user ) {
+		return array( 'subscriber' ) === array_values( (array) $user->roles );
+	}
+
 	/**
 	 * The member sign-in has its own cookie, apart from the WordPress login, so signing in as a member
 	 * never replaces an administrator's login in the same browser. The name starts like WordPress's own
@@ -204,7 +213,7 @@ final class Members {
 			}
 			$user    = get_userdata( $id );
 			$created = true;
-		} elseif ( array( 'subscriber' ) === array_values( (array) $user->roles ) ) {
+		} elseif ( self::is_plain_subscriber( $user ) ) {
 			// A plain WordPress subscriber proved the email is theirs; make them a member too.
 			$user->add_role( self::ROLE );
 			$user    = get_userdata( $user->ID );

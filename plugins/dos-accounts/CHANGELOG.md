@@ -5,6 +5,24 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-accounts-v<version>`.
 
+## 0.3.3
+
+An administrator who types their own WordPress email is told to use another one before a code is sent.
+
+- **Why:** the refusal came only after the code was entered, which looked like a broken sign-in. The refusal
+  itself stays: a mailbox alone must never open a staff account.
+- **Only that login hears it.** Showing it to anyone who types the address would tell strangers which emails are
+  staff accounts, so everyone else still learns nothing until they have entered the code.
+- A plain subscriber is no longer told they have a staff account. They can become a member.
+
+## 0.3.2
+
+The header menu shows as soon as it is switched on, on Themify themes too.
+
+- **Why:** those themes keep the finished menu for a month, so Sign in and the sign-up button stayed missing
+  after the setting was saved. The menu's arguments now carry a mark that changes with our part of it, and
+  the theme files its copy under those arguments. A new word, tab or address is picked up the same way.
+
 ## 0.3.1
 
 The signed-out account page is centered: email, code and any first step a tab shows visitors.

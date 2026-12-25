@@ -119,6 +119,15 @@
 				.then( function ( r ) { pending = r.pending; tell( 'code_sent' ); } );
 		}
 
+		/** Staff who type their own WordPress email hear it before a code goes out. */
+		function notStaff() {
+			return ( session ? Promise.resolve( session ) : loadSession().catch( function () { return {}; } ) ).then( function ( s ) {
+				if ( s.staffEmail && s.staffEmail.toLowerCase() === email.toLowerCase() ) {
+					throw new Error( 'This is the email of your WordPress login, which can’t have a dashboard. Use a different email. You will stay signed in to WordPress.' );
+				}
+			} );
+		}
+
 		function emailStep() {
 			var id = 'dos-acct-email-' + Math.random().toString( 36 ).slice( 2 );
 			var input = h( 'input', { id: id, type: 'email', name: 'email', autocomplete: 'email', required: 'required', placeholder: 'you@example.com', value: email } );
@@ -128,7 +137,7 @@
 				email = input.value.trim();
 				note.textContent = '';
 				busy( form, true );
-				askCode().then( codeStep ).catch( function ( e ) {
+				notStaff().then( askCode ).then( codeStep ).catch( function ( e ) {
 					fail( e );
 					busy( form, false );
 					if ( widget !== null && window.turnstile ) { window.turnstile.reset( widget ); }

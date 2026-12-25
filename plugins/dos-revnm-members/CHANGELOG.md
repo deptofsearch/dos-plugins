@@ -5,6 +5,15 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.10.0
+
+The pipeline can ask which cities members follow, so those refresh every week.
+
+- **Why:** a city's numbers were up to three months old, because every page waits its turn. The owner wants
+  followed cities refreshed weekly.
+- `GET revnm/v1/followed-cities` answers with page IDs only, to the same user that may send city data. It
+  never says who follows a city or how many do, so members' choices stay on the site.
+
 ## 0.9.0
 
 My cities is a list that opens in place, with each city's numbers on its line.

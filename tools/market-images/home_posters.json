@@ -1,0 +1,66 @@
+{
+  "style": "STYLE in generate_all.py, plus: \"The whole building sits in the middle of the picture with sky above and lawn or street below, so it still reads when the top and bottom are cropped. No people, no vehicles.\"",
+  "size": "4:3 at 1K, trimmed 3%, cropped to 16:9, saved as 800x450 WebP",
+  "items": [
+    {
+      "key": "house-classic-1",
+      "palette": "sky blue, cream, brick red, forest green, golden ochre, deep navy ink",
+      "scene": "A 1920s American Craftsman bungalow with a deep front porch, tapered porch columns, a low gabled roof and a brick chimney, under tall maple trees on a quiet residential street."
+    },
+    {
+      "key": "house-classic-2",
+      "palette": "burnt orange, warm cream, dusty slate blue, olive green, terracotta, deep navy ink",
+      "scene": "A prewar American two-story Tudor cottage with a steep front gable, an arched front door, a tall chimney and a curving stone path, among round hedges and old trees."
+    },
+    {
+      "key": "house-midcentury-1",
+      "palette": "sky blue, cream, brick red, forest green, golden ochre, deep navy ink",
+      "scene": "A long, low 1950s American ranch house with a wide picture window, a low-pitched roof with broad eaves, a brick planter and one shade tree on a wide lawn."
+    },
+    {
+      "key": "house-midcentury-2",
+      "palette": "burnt orange, warm cream, dusty slate blue, olive green, terracotta, deep navy ink",
+      "scene": "A 1960s mid-century modern single-story house with a butterfly roofline, tall windows, a stone accent wall and a carport, with low shrubs and distant rolling hills."
+    },
+    {
+      "key": "house-suburban-1",
+      "palette": "sky blue, cream, brick red, forest green, golden ochre, deep navy ink",
+      "scene": "A 1990s American two-story suburban house with an attached two-car garage, several front gables, a covered entry and a neat front lawn with young trees."
+    },
+    {
+      "key": "house-suburban-2",
+      "palette": "burnt orange, warm cream, dusty slate blue, olive green, terracotta, deep navy ink",
+      "scene": "A 1980s American split-level house with a wide front gable, an attached garage, a bay window and tall evergreen trees behind it."
+    },
+    {
+      "key": "house-new-1",
+      "palette": "sky blue, cream, brick red, forest green, golden ochre, deep navy ink",
+      "scene": "A newly built modern farmhouse with vertical board siding, a dark metal roof, tall black-framed windows, a covered front porch and a newly planted tree."
+    },
+    {
+      "key": "house-new-2",
+      "palette": "burnt orange, warm cream, dusty slate blue, olive green, terracotta, deep navy ink",
+      "scene": "A newly built contemporary two-story house of simple stacked boxes with flat roof planes, large windows, wood accent panels and clean landscaping of ornamental grasses."
+    },
+    {
+      "key": "townhome-1",
+      "palette": "sky blue, cream, brick red, forest green, golden ochre, deep navy ink",
+      "scene": "A row of four attached three-story American brick townhomes with front steps, tall narrow windows and small street trees, seen from across the street at a slight angle."
+    },
+    {
+      "key": "townhome-2",
+      "palette": "burnt orange, warm cream, dusty slate blue, olive green, terracotta, deep navy ink",
+      "scene": "A row of attached modern townhomes with stepped rooflines, small balconies and individual front doors along a tree-lined walkway."
+    },
+    {
+      "key": "condo-1",
+      "palette": "sky blue, cream, brick red, forest green, golden ochre, deep navy ink",
+      "scene": "A six-story American condominium building with rounded Art Deco corners, rows of balconies and a planted entry court with trees."
+    },
+    {
+      "key": "condo-2",
+      "palette": "burnt orange, warm cream, dusty slate blue, olive green, terracotta, deep navy ink",
+      "scene": "A mid-rise modern condominium building with stacked balconies and large windows rising above treetops, with lower city buildings behind it."
+    }
+  ]
+}

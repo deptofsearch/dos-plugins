@@ -712,6 +712,7 @@
 		var each = x.sqft ? Math.round( x.price / x.sqft ) : 0, gap = each && c.ppsf ? Math.round( ( each / c.ppsf - 1 ) * 100 ) : 0;
 		var listed = x.days === null ? '' : x.days ? 'Listed ' + some( x.days, 'day', 'days' ) + ' ago' : 'Listed today';
 		return h( 'li', { class: 'rm-over__tile rm-fit' },
+			x.poster ? h( 'span', { class: 'rm-fit__art' }, h( 'img', { src: c.homes.posters + x.poster + '.webp', alt: '', width: '800', height: '450', loading: 'lazy' } ), h( 'small', {}, 'Illustration' ) ) : null,
 			h( 'span', { class: 'rm-over__head' }, h( 'span', { class: 'rm-fit__price' }, ctx.money( x.price ) ), x.days !== null && x.days <= 7 ? h( 'span', { class: 'rm-new' }, 'New' ) : null ),
 			h( 'strong', {}, x.street || 'Address on Zillow' ),
 			h( 'span', {}, c.name + ' ' + x.zip ),
@@ -1061,7 +1062,7 @@
 			function group( key ) {
 				var list = d.questions.filter( function ( q ) { return q.group === key; } );
 				if ( ! list.length ) { return null; }
-				return h( 'section', { class: 'dos-acct-card' },
+				return h( 'section', { class: 'dos-acct-card rm-group rm-group--' + key },
 					h( 'div', { class: 'rm-over__head' }, h( 'h3', {}, d.groups[ key ] ), h( 'span', { class: 'rm-pill' }, list.filter( function ( q ) { return q.answer; } ).length + ' of ' + list.length ) ),
 					key === 'buy' ? h( 'div', { class: 'rm-ask' }, h( 'strong', {}, 'The home you want' ), d.next ? details( ( d.next.budget ? [ d.next.budget ] : [] ).concat( d.next.details ) ) : null, h( 'p', { class: 'rm-info__next' }, h( 'a', { href: '#next' }, d.next ? 'See it in each city, or change it' : 'Describe it, and see what it costs in each city' ) ) ) : null,
 					list.map( ask )

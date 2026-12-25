@@ -95,7 +95,7 @@
 .rm-ranges { display: flex; flex-wrap: wrap; gap: 8px; }
 .rm-flat { margin-top: 14px; }
 .rm-flat .rm-tiles { margin: 0; }
-.dos-acct .rm-range { min-height: 40px; margin: 0; padding: 6px 14px; border: 1px solid var(--acct-border); border-radius: 8px; background: var(--acct-paper); color: var(--acct-ink); font: 600 14px/1.4 var(--dos-font, inherit); cursor: pointer; }
+.dos-acct .rm-range { min-height: 40px; margin: 0; padding: 6px 14px; border: 1px solid var(--acct-border); border-radius: 8px; background: var(--acct-paper); color: var(--acct-ink); font: 600 14px/1.4 var(--dos-font, inherit); text-transform: none; letter-spacing: 0; cursor: pointer; }
 .dos-acct .rm-range:hover { border-color: var(--acct-accent); }
 .dos-acct .rm-range[aria-pressed=true] { border-color: var(--acct-accent); background: var(--acct-accent); color: var(--acct-paper); }
 .dos-acct .rm-few { margin: 14px 0 0; padding: 16px 18px; border-radius: 10px; background: var(--acct-surface); }
@@ -273,6 +273,10 @@
 .dos-acct .rm-fits > h3 { margin: 0 0 12px; font-size: 20px; }
 .dos-acct .rm-fits ul { margin: 14px 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 .dos-acct .rm-fit { margin: 0; font-size: 14px; }
+/* A poster drawing of the kind of home, edge to edge. The label keeps it from passing for a photo of this one. */
+.rm-fit__art { position: relative; display: block; margin: -18px -20px 10px; overflow: hidden; border-radius: 11px 11px 0 0; background: var(--revnm-accent-tint, #eff6ff); }
+.dos-acct .rm-fit__art img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.dos-acct .rm-fit__art small { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #1f2937; font-size: 12px; line-height: 1.5; }
 .rm-fit > strong { font-size: 16px; }
 .rm-fit__out { margin-left: 6px; }
 .rm-fit__price { font-size: 24px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
@@ -298,6 +302,15 @@
 .dos-acct .rm-info .rm-over__head h3 { font-size: 20px; }
 .rm-info .rm-chips { margin: 0 0 8px; }
 .dos-acct .rm-info .rm-info__next { margin: 0; }
+/* Each group has its own pale color: blue for plans, green for buying, orange for selling. The answers stay
+   white on it, so they read as things to tap, and a chosen one is the same blue as everywhere else. */
+.dos-acct .rm-group { --rm-hue: var(--revnm-accent, #2563eb); margin: 0; padding: 22px 24px 26px; border: 1px solid color-mix(in srgb, var(--rm-hue) 22%, var(--acct-paper)); border-top: 4px solid var(--rm-hue); background: color-mix(in srgb, var(--rm-hue) 7%, var(--acct-paper)); }
+.dos-acct .rm-group--buy { --rm-hue: var(--revnm-buyer, #059669); }
+.dos-acct .rm-group--sell { --rm-hue: var(--revnm-seller, #c2410c); }
+.dos-acct .rm-group h3 { color: color-mix(in srgb, var(--rm-hue) 70%, #000); }
+.rm-group .rm-pill { background: color-mix(in srgb, var(--rm-hue) 16%, var(--acct-paper)); color: color-mix(in srgb, var(--rm-hue) 60%, #000); }
+.dos-acct .rm-group .rm-range:not([aria-pressed=true]):not(:hover) { border-color: color-mix(in srgb, var(--rm-hue) 28%, var(--acct-paper)); }
+.rm-group .rm-chip { border-color: transparent; background: color-mix(in srgb, var(--rm-hue) 16%, var(--acct-paper)); }
 .rm-info__track { display: block; height: 10px; margin-top: 14px; border-radius: 5px; background: var(--acct-paper); overflow: hidden; }
 .rm-info__track i { display: block; height: 100%; border-radius: 5px; background: var(--acct-accent); }
 /* By the card's width, not the screen's: themes differ in how much room the page gets. */

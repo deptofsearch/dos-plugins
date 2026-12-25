@@ -5,6 +5,25 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.14.0
+
+A poster drawing on each home for sale in My next home, and color on Your info.
+
+- **Why:** the owner wanted thumbnails on the listings in the site's own WPA poster style, since listing photos
+  are left out on purpose.
+- Twelve drawings in `assets/posters`, two for each kind: a house from before 1946, 1946 to 1979, 1980 to 2009
+  and 2010 on, a townhome and a condo. They take turns down the list, so the same one isn't on every card.
+- Every one is labelled "Illustration", so it can't pass for a picture of the home on the card.
+- A home whose type the feed doesn't name gets the type the member asked for, if they asked for just one, or no
+  poster. A drawing of the wrong kind of home is worse than none.
+- The drawings ship in the plugin, so a cleanup of the media library can't blank the cards.
+- Needs the `REVNM v2 - Home Match` workflow to send each home's `type`. Until it does, only searches for a
+  single type show posters.
+- **Your info has color.** The owner found the page too white. Each group has its own pale color from the
+  site's palette: blue for plans, green for buying, orange for selling. The answers stay white on it, so they
+  read as things to tap, and a chosen one is still blue.
+- The answer buttons no longer pick up the theme's capitals and wide letter spacing, on every tab.
+
 ## 0.13.0
 
 A new tab, My next home, and a fuller Your info.

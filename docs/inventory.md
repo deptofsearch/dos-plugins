@@ -27,7 +27,7 @@ Every DoS plugin's source is in one of two repositories. Nothing is released fro
 | DoS SAAB Gallery | 0.3.1 | `plugins/dos-saab-gallery` | shotandabeer.com |
 | DoS Tax Votes | 0.6.3 | `plugins/dos-tax-votes` | Elected or Appointed |
 | DoS Accounts | 0.5.0 | `plugins/dos-accounts` | platform: any site with visitor accounts. First user: Real Estate Values Near Me (live) |
-| DoS REVNM Members | 0.19.0 | `plugins/dos-revnm-members` | Real Estate Values Near Me |
+| DoS REVNM Members | 0.20.0 | `plugins/dos-revnm-members` | Real Estate Values Near Me |
 | DoS Open Houses In Core | 0.14.0 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
 | DoS Open Houses Accounts | 0.5.3 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |
 | DoS Open Houses Homes | 0.1.3 | `deptofsearch/openhousesin-plugins` (private) | every Open Houses In market |

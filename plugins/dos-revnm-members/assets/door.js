@@ -189,6 +189,8 @@
 		},
 		/** The address that was carried here, once. */
 		take: function () { var v = peek(); drop(); return v; },
+		/** The two steps, for the homepage's own box. */
+		ask: ask, email: email,
 		count: count
 	};
 

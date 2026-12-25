@@ -5,6 +5,26 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.18.0
+
+A homepage built around why someone came. Off until it is switched on.
+
+- **Why:** the old homepage was mostly article categories, all ten of its article cards were about one city, and
+  its address box led to a city report instead of a home's value range. The owner chose this layout from four.
+- **Three tabs: I own a home, I want to buy, I follow a market.** Each leads to its own part of the dashboard. The
+  first two ask for an email before anything is looked up, for the same reason as on city pages. City reports stay
+  open to everybody.
+- **A home described under "I want to buy" is saved after sign-in,** with the city. Someone who already saved one
+  gets the form to check first, so an old answer is never replaced without them seeing it.
+- **Members see their own home and city there** instead of the tabs.
+- **The page itself is not edited.** The new layout takes the place of its content when it is shown, and reads the
+  cities, the questions and the explanations from it. Switching it off brings the old homepage back.
+- **A city's numbers show only when they are whole:** sold homes, not asking prices, and no count that was cut off.
+  Other cities are plain links. The sample home is labeled "Example".
+- Tools → REVNM Members has the switch and a preview that only editors can open. Sign-ups from the two tabs are
+  counted separately, and searched addresses still go to DoS City Search's log.
+- New public route: GET revnm/v1/cities?q= gives the names and addresses of city pages.
+
 ## 0.17.0
 
 The weekly member report (DoS Accounts 0.5.0) says what members track.

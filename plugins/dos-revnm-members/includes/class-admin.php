@@ -64,6 +64,7 @@ final class Admin {
 			self::OPTION,
 			array(
 				'track_box' => ! empty( $_POST['track_box'] ), // phpcs:ignore WordPress.Security.NonceVerification -- guard().
+				'home_page' => ! empty( $_POST['home_page'] ), // phpcs:ignore WordPress.Security.NonceVerification -- guard().
 				'monthly'   => ! empty( $_POST['monthly'] ), // phpcs:ignore WordPress.Security.NonceVerification -- guard().
 			)
 		);
@@ -224,6 +225,7 @@ final class Admin {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="revnm_members_save">';
 		wp_nonce_field( 'revnm_members_save' );
 		echo '<p><label><input type="checkbox" name="track_box" value="1"' . checked( self::setting( 'track_box' ), true, false ) . '> Show the "What’s your home worth?" box on every city page, and carry an address from the homepage search to it</label></p>';
+		echo '<p><label><input type="checkbox" name="home_page" value="1"' . checked( self::setting( 'home_page' ), true, false ) . '> Show the new homepage, with a tab each for owners, buyers and people who follow a market</label> (<a href="' . esc_url( Home_Page::preview_url() ) . '">preview it</a>, only you can see it)</p>';
 		echo '<p><label><input type="checkbox" name="monthly" value="1"' . checked( self::setting( 'monthly' ), true, false ) . '> Send the monthly email, starting on the ' . (int) Monthly::DAY . 'th of each month</label></p>';
 		echo '<p>Adding a home by its address is <strong>' . ( Lookup::ready() ? 'on' : 'off' ) . '</strong>. It needs DoS City Search and the n8n workflow "REVNM v2 - Home Lookup". My next home uses the workflow "REVNM v2 - Home Match" beside it.</p>';
 		echo '<p><button class="button button-primary">Save</button></p></form>';

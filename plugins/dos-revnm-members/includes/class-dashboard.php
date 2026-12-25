@@ -70,6 +70,7 @@ final class Dashboard {
 		};
 		$add( 'overview', 'GET', 'overview' );
 		$add( 'search', 'GET', 'search' );
+		$add( 'front', 'GET', 'front' );
 		$add( 'door/(?P<id>\d+)', 'GET', 'door' );
 		$add( 'cities', 'GET', 'cities' );
 		$add( 'cities', 'POST', 'follow' );
@@ -281,18 +282,28 @@ final class Dashboard {
 		);
 		if ( $here ) {
 			// Homes come with "My home" first.
-			$line        = self::home_line( $here[0] );
-			$e           = $line['estimate'];
-			$out['home'] = array(
-				'id'         => $line['id'],
-				'title'      => $line['title'],
-				'range'      => $e ? '$' . number_format( $e['low'] ) . ' – $' . number_format( $e['high'] ) : '',
-				'confidence' => $e ? (string) $e['confidence'] : '',
-				'speed'      => $line['label'],
-				'months'     => $line['months'],
-			);
+			$out['home'] = self::home_brief( $here[0] );
 		}
 		return $out;
+	}
+
+	/** A home in a few words, for the box on a city page and the homepage. */
+	public static function home_brief( array $home ) {
+		$line = self::home_line( $home );
+		$e    = $line['estimate'];
+		return array(
+			'id'         => $line['id'],
+			'title'      => $line['title'],
+			'range'      => $e ? '$' . number_format( $e['low'] ) . ' – $' . number_format( $e['high'] ) : '',
+			'confidence' => $e ? (string) $e['confidence'] : '',
+			'speed'      => $line['label'],
+			'months'     => $line['months'],
+		);
+	}
+
+	/** The top of the homepage. */
+	private static function front( $user ) {
+		return Home_Page::mine( $user->ID );
 	}
 
 	/** "Kennewick's median sale price is down 1% since Dec 16.", or '' when there is nothing to compare. */

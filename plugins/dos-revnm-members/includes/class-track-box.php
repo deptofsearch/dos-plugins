@@ -20,6 +20,8 @@ final class Track_Box {
 	const SOURCES = array(
 		'header'       => 'Header button',
 		'home_search'  => 'Homepage search',
+		'home_own'     => 'Homepage, own a home',
+		'home_buy'     => 'Homepage, want to buy',
 		'city_address' => 'City page, address',
 		'city_follow'  => 'City page, follow',
 		'account'      => 'Account page',
@@ -46,7 +48,7 @@ final class Track_Box {
 		) + (array) $words;
 	}
 
-	private static function ready() {
+	public static function ready() {
 		// The box needs what DoS Accounts 0.3.0 added. The two plugins update on their own.
 		return function_exists( 'dos_accounts_sign_in_form' ) && defined( '\DOS_Accounts\Members::FROM' ) && dos_accounts_url() !== home_url( '/' );
 	}
@@ -57,7 +59,7 @@ final class Track_Box {
 		wp_register_style( 'revnm-door', plugins_url( 'assets/door.css', PLUGIN_FILE ), array( 'dos-accounts' ), VERSION );
 	}
 
-	private static function enqueue() {
+	public static function enqueue() {
 		// The form's own markup isn't used, but making one loads DoS Accounts' script with its settings.
 		dos_accounts_sign_in_form();
 		wp_enqueue_script( 'revnm-door' );

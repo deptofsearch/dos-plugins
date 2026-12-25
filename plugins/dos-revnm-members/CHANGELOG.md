@@ -5,6 +5,12 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.18.2
+
+- **Fixed:** on the homepage, address suggestions opened behind the section below on a wide screen.
+- **Fixed:** the homepage gave two counts for one city and month (1,476 and 1,459). Both now leave out transfers at a
+  token price, as the dashboard does.
+
 ## 0.18.1
 
 - **Fixed:** the homepage's city search asks `revnm/v1/city-names`. 0.18.0 used `revnm/v1/cities`, which DoS City

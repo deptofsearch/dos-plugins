@@ -131,7 +131,9 @@ final class Home_Page {
 
 	/** Sales in three 30-day windows, oldest first, or an empty list. A first window under half of the next one was probably still loading. */
 	public static function windows( $s ) {
-		$n = $s && 3 === count( $s['buckets'] ) ? array_map( 'intval', array_column( $s['buckets'], 'count' ) ) : array();
+		// The price ranges' own counts leave out transfers at a token price, as the city's count does (City_Data::settle()).
+		$own = $s && ! empty( $s['prices']['all']['buckets'] ) ? array_map( 'intval', array_column( $s['prices']['all']['buckets'], 0 ) ) : array();
+		$n   = 3 === count( $own ) && $own[2] > 0 ? $own : ( $s && 3 === count( $s['buckets'] ) ? array_map( 'intval', array_column( $s['buckets'], 'count' ) ) : array() );
 		return 3 === count( $n ) && min( $n ) > 0 && $n[0] * 2 >= $n[1] ? $n : array();
 	}
 

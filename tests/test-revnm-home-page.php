@@ -51,6 +51,7 @@ namespace REVNM_Members {
 	$is( 'nor no data', (bool) Home_Page::shows( null ), false );
 	$is( 'three windows', Home_Page::windows( $snap() ), array( 94, 102, 82 ) );
 	$is( 'a first window still loading', Home_Page::windows( $snap( array(), array( 303, 703, 834 ) ) ), array() );
+	$is( 'windows without token transfers', Home_Page::windows( $snap( array( 'prices' => array( 'all' => array( 'buckets' => array( array( 90, 40 ), array( 99, 40 ), array( 80, 40 ) ) ) ) ) ) ), array( 90, 99, 80 ) );
 	$is( 'a missing window', Home_Page::windows( $snap( array(), array( 94, 102 ) ) ), array() );
 
 	// City Search runs on the same site and answers one address under revnm/v1 itself.

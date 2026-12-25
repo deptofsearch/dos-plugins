@@ -719,7 +719,7 @@
 				return;
 			}
 			var form = h( 'div', {} );
-			var follow = h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: function () {
+			var follow = h( 'button', { type: 'button', class: 'dos-acct-btn rm-plus', onclick: function () {
 				follow.hidden = true;
 				fill( form, followForm( function () { follow.hidden = false; fill( form ); follow.focus(); } ) );
 				form.querySelector( 'input' ).focus();
@@ -727,7 +727,7 @@
 			fill( el,
 				h( 'div', { class: 'rm-head' }, h( 'h2', {}, 'My cities' ), d.cities.length < d.max ? follow : null ),
 				form,
-				h( 'div', { class: 'rm-homes' }, d.cities.map( card ) )
+				h( 'div', { class: 'rm-homes rm-cities' }, d.cities.map( card ) )
 			);
 			var at = go ? known.indexOf( go ) : -1;
 			if ( at > 0 ) { el.querySelectorAll( '.rm-city' )[ at ].scrollIntoView( { block: 'start' } ); }

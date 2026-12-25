@@ -5,6 +5,18 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.12.0
+
+My cities has a card for each city and a button that stands out.
+
+- **Why:** the owner found the page bland and the "Follow a city" button easy to miss, and picked this look
+  from three.
+- Each city is its own card with the blue top edge its Overview card has. "Follow a city" is solid blue with a
+  plus sign. City names and "Sold, 30 days" fit on one line.
+- Seattle's line said 515 on the last bar and 516 in "Sold, 30 days". The price ranges leave out transfers at
+  a token price and the city's own count did not. Every count of the last 30 days now comes from the ranges,
+  where a city has them.
+
 ## 0.11.0
 
 A city shows its market speed and which way it is heading, not days to close.

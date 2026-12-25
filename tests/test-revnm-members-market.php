@@ -165,6 +165,10 @@ namespace REVNM_Members {
 	$r      = Market::ranges( $c, 'Kennewick', '2026-12-24', $wa );
 	$is( 'range names, without an empty top one', array_column( $r['groups'], 'name' ), array( 'All prices', '$0 to $350,000', '$350,000 to $450,000', '$450,000 to $2,000,000' ) );
 	$is( 'pace over 90 days', $r['groups'][1]['perDay'], 0.467 );
+$two    = City_Data::settle( array( 'mode' => 'sold', 'summary' => array( 'All' => array( 'count' => 516, 'perDay' => 17.2 ) ), 'prices' => array( 'all' => array( 'buckets' => array( array( 690, 0 ), array( 607, 0 ), array( 515, 0 ) ) ) ) ) );
+$is( 'one count of the last 30 days', $two['summary']['All'], array( 'count' => 515, 'perDay' => 17.17 ) );
+$is( 'no ranges, no change', City_Data::settle( array( 'mode' => 'sold', 'summary' => 1, 'prices' => null ) ), array( 'mode' => 'sold', 'summary' => 1, 'prices' => null ) );
+$is( 'no snapshot', City_Data::settle( null ), null );
 	$is( 'a busy range has a direction', $r['groups'][1]['speed']['heat']['level'], 2 );
 	$is( 'four sales show only the count', array_slice( $r['groups'][2], 1 ), array( 'count' => 4, 'few' => true, 'perDay' => 0, 'days' => 0, 'ppsf' => 0, 'speed' => null ) );
 	$is( 'six sales have a pace, no direction and no days', array( $r['groups'][3]['perDay'], $r['groups'][3]['days'], $r['groups'][3]['speed']['heat'] ), array( 0.067, 0, null ) );

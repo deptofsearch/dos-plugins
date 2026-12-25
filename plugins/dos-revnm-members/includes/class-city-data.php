@@ -373,7 +373,22 @@ final class City_Data {
 	}
 
 	public static function snapshot( $id ) {
-		return self::read( $id, self::SNAPSHOT );
+		return self::settle( self::read( $id, self::SNAPSHOT ) );
+	}
+
+	/**
+	 * The price ranges leave out transfers recorded at a token price, and the city's own count does not,
+	 * so one line could say 515 and 516. The ranges' count of the last 30 days is the one to show.
+	 */
+	public static function settle( $s ) {
+		if ( $s && 'sold' === $s['mode'] && ! empty( $s['prices']['all']['buckets'] ) && 3 === count( $s['prices']['all']['buckets'] ) ) {
+			$sold = $s['prices']['all']['buckets'][2][0];
+			if ( $sold > 0 ) {
+				$s['summary']['All']['count']  = $sold;
+				$s['summary']['All']['perDay'] = round( $sold / 30, 2 );
+			}
+		}
+		return $s;
 	}
 
 	public static function history( $id ) {

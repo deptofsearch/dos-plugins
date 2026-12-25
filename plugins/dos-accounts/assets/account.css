@@ -36,7 +36,10 @@ a.dos-acct-btn--quiet { border-color: var(--acct-border); background: var(--acct
 .dos-acct__error:empty { display: none; }
 .dos-acct__trap { position: absolute; left: -9999px; }
 .dos-acct__human:not(:empty) { margin-top: 10px; }
-.dos-acct__signin { max-width: 520px; }
+.dos-acct__signin { max-width: 520px; margin: 0 auto; text-align: center; }
+.dos-acct__signin .dos-acct__row { justify-content: center; }
+.dos-acct__signin p { text-wrap: balance; }
+.dos-acct__whole { white-space: nowrap; }
 
 /* On a colored box, such as a call to action: the small print follows the box's text color. */
 .dos-acct-form--on-accent { color: var(--acct-on); text-align: left; }

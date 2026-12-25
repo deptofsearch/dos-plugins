@@ -3,6 +3,24 @@
 Every entry says why, not only what. Versions are tagged
 `dos-revnm-styles-v<version>`.
 
+## 0.4.0
+
+The "Median sale price by month" chart on city pages is redrawn. Its text grew
+and shrank with the picture (huge on a computer, about 6px on a phone), the last
+price was printed on top of the line, the axis used odd values and a tight range
+that made small moves look like cliffs, and a month with no figures was bridged
+by a solid line.
+
+- `includes/city-chart.php` draws it when a page is shown, from the numbers
+  already in the page under "Show the numbers", so no page has to be re-rendered.
+- Round axis steps covering at least 30% of the price, one text size on every
+  screen, labels clear of the line, a white card like the other sections, and the
+  latest month in words above it.
+- A missing month is dashed and named. A month whose median is under a third of
+  the typical month (token-price transfers) is left off, and the note says so.
+- Off without a release: `add_filter( 'dos_revnm_city_chart', '__return_false' );`
+  shows the saved chart again.
+
 ## 0.3.2
 
 Footer menu links are readable. The site now has a footer menu (About,

@@ -5,6 +5,16 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-revnm-members-v<version>`.
 
+## 0.17.0
+
+The weekly member report (DoS Accounts 0.5.0) says what members track.
+
+- **Why:** the owner asked for a report on registered users. Sign-ups alone don't say whether the dashboard is used.
+- Adds how many members follow a city or track a home, the most-followed cities, and the names of the sign-up
+  buttons. Its link opens Tools → REVNM Members.
+- **No answers and no likely-seller labels,** not even as counts: the owner decided answers stay on the site, and the
+  labels are worked out from them.
+
 ## 0.16.0
 
 City pages label market speed by the dashboard's rule.

@@ -9,6 +9,8 @@
  *   dos_accounts_signed_in           action  ( $user_id, $context ) $context is what the sign-in form passed.
  *   dos_accounts_delete_user         action  ( $user_id ) Remove everything you hold about this member.
  *   dos_accounts_export              filter  ( $groups, $user_id ) Add array( 'Label' => array( 'Name' => 'Value' ) ).
+ *   dos_accounts_report              filter  ( $report, $new_ids, $all_ids ) The owner's weekly report. Rename 'sources', add
+ *                                            'sections' (title => array( label => number )), set 'url'. Counts only: it is emailed.
  *   dos_accounts_build_<list>        filter  ( null, $user, $issue ) Return subject, html, text; null skips the member.
  *
  * @package DOS_Accounts

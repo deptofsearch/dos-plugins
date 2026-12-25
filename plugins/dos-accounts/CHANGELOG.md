@@ -5,6 +5,21 @@ later change quietly undoing a deliberate decision.
 
 Versions are the plugin's, tagged `dos-accounts-v<version>`.
 
+## 0.5.0
+
+A weekly report on registered members, emailed to the site's owner.
+
+- **Why:** the owner asked for one. The numbers were only in wp-admin, where nobody looks unless they remember to.
+- **Off until an address is set** under Settings → DoS Accounts. Then it goes out on Monday from 7 AM site time and
+  covers the full week before, Monday to Sunday. "Send me last week's member report" sends one at any time.
+- **Counts only.** Names, emails and answers stay on the site, behind a link to wp-admin that needs a login. An
+  email gets forwarded and sits in mailboxes for years, and members were told their details stay here.
+- **The owner's own accounts aren't counted:** administrators' addresses, the report's own address and any listed
+  under "Not real members", with their "+anything" versions. The email says how many were left out.
+- **It goes out when nobody joined too,** so a missing report always means something broke.
+- A closed account is counted by its time only. Nothing about who it was is kept.
+- Site plugins add their own counts with the `dos_accounts_report` filter.
+
 ## 0.4.0
 
 An administrator's email can have a dashboard.

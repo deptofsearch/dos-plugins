@@ -18,6 +18,7 @@ final class Admin {
 		add_action( 'admin_post_dos_accounts_save', array( __CLASS__, 'save' ) );
 		add_action( 'admin_post_dos_accounts_page', array( __CLASS__, 'create_page' ) );
 		add_action( 'admin_post_dos_accounts_test', array( __CLASS__, 'test_mail' ) );
+		add_action( 'admin_post_dos_accounts_report', array( __CLASS__, 'send_report' ) );
 		add_action( 'admin_post_dos_accounts_bounced', array( __CLASS__, 'bounced' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( PLUGIN_FILE ), array( __CLASS__, 'link' ) );
@@ -100,6 +101,12 @@ final class Admin {
 		self::done( $sent ? 'test-ok' : 'test-bad' );
 	}
 
+	/** Last week's report with the real numbers, to whoever asks. The Monday one still goes out. */
+	public static function send_report() {
+		self::guard( 'dos_accounts_report' );
+		self::done( Report::send( wp_get_current_user()->user_email ) ? 'report-ok' : 'test-bad' );
+	}
+
 	/** Paste addresses from bounce messages; list mail to them stops. */
 	public static function bounced() {
 		self::guard( 'dos_accounts_bounced' );
@@ -133,7 +140,8 @@ final class Admin {
 			'bad-key'  => 'Settings saved, except the Turnstile keys: what was in those fields isn\'t a Cloudflare key, so it was not kept. Your browser may have filled them in.',
 			'page'     => 'The account page is ready as a draft. Publish it when you want members to sign in.',
 			'test-ok'  => 'The test email was accepted by the mail server. Check your inbox and the spam folder.',
-			'test-bad' => 'The mail server refused the test email.',
+			'test-bad' => 'The mail server refused the email.',
+			'report-ok' => 'Last week\'s report was sent to the email on your WordPress account.',
 			'paused'   => 'Email to those members is paused.',
 		);
 		$msg  = isset( $_GET['dos_msg'] ) ? sanitize_key( $_GET['dos_msg'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
@@ -175,6 +183,8 @@ final class Admin {
 		$text( 'menu_label', 'Header text when signed in', 'Empty uses the site\'s own wording, or My account.' );
 		$text( 'turnstile_key', 'Turnstile site key', 'Optional: Cloudflare\'s free bot check. Starts with 0x. Empty turns it off.' );
 		$text( 'turnstile_secret', 'Turnstile secret', '' !== Settings::turnstile_secret() ? 'Saved. Leave empty to keep it.' : '' );
+		$text( 'report_to', 'Weekly member report to', 'Counts of sign-ups and visits, every Monday morning. Empty turns it off.', 'email' );
+		echo '<tr><th><label for="dos-report_skip">Not real members</label></th><td><textarea class="regular-text" rows="3" id="dos-report_skip" name="report_skip">' . esc_textarea( $o['report_skip'] ) . '</textarea><p class="description">Your test addresses, one per line. The report leaves them out. Administrators are always left out.</p></td></tr>';
 		echo '</table><p><button class="button button-primary">Save settings</button></p></form>';
 
 		$smtp = Settings::smtp();
@@ -182,6 +192,7 @@ final class Admin {
 			? 'Sending through ' . esc_html( $smtp['host'] ) . ' as ' . esc_html( $smtp['user'] ) . '.'
 			: 'Sending through the site\'s normal mail path. For signed mail that stays out of spam, set <code>DOS_ACCOUNTS_SMTP_HOST</code>, <code>DOS_ACCOUNTS_SMTP_USER</code> and <code>DOS_ACCOUNTS_SMTP_PASS</code> in <code>wp-config.php</code> (port 465 with SSL unless <code>_PORT</code> and <code>_SECURE</code> say otherwise).' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		self::form( 'dos_accounts_test', 'Send me a test email' );
+		self::form( 'dos_accounts_report', 'Send me last week\'s member report' );
 
 		$stats = Digests::stats();
 		if ( $stats ) {

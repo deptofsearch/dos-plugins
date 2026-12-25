@@ -1,15 +1,16 @@
 <?php
 /**
  * DoS REVNM Members: the numbers and rules that need no database. Home value, market speed,
- * city names, stored-data cleaning, questions, stages, CSV cells.
+ * city names, stored-data cleaning, questions, stages, the home a member wants, CSV cells.
  */
 
 namespace {
 	define( 'ABSPATH', __DIR__ );
 	define( 'DAY_IN_SECONDS', 86400 );
 	function wp_strip_all_tags( $s ) { return strip_tags( $s ); }
+	function wp_json_encode( $v ) { return json_encode( $v ); }
 	$inc = dirname( __DIR__ ) . '/plugins/dos-revnm-members/includes/';
-	foreach ( array( 'market', 'city-data', 'value', 'questions', 'lookup', 'link', 'admin', 'dashboard' ) as $f ) {
+	foreach ( array( 'market', 'city-data', 'value', 'questions', 'next-home', 'lookup', 'link', 'admin', 'dashboard' ) as $f ) {
 		require $inc . "class-$f.php";
 	}
 }
@@ -179,14 +180,68 @@ $is( 'no snapshot', City_Data::settle( null ), null );
 
 	// Questions.
 	$now = 1800000000;
-	$is( 'no home, no questions', Questions::fitting( array(), array(), array( 'watching' ) ), array() );
+	$fit = static function ( $answers, $homes = array(), $wants = false ) {
+		return Questions::fitting( array_map( static function ( $a ) { return array( 'a' => $a ); }, $answers ), $homes, array(), $wants );
+	};
+	$is( 'someone new is asked two things', $fit( array() ), array( 'intent', 'own' ) );
+	$is( 'a buyer is not asked about selling', array_intersect( $fit( array( 'intent' => 'buy', 'own' => 'rent' ) ), array( 'plans', 'timeline', 'priority', 'rebuy', 'updates', 'sell_first' ) ), array() );
+	$is( 'describing a home brings the buying questions', in_array( 'move_when', $fit( array(), array(), true ), true ), true );
+	$is( 'owners are not asked if it is their first', in_array( 'first', $fit( array( 'intent' => 'buy', 'own' => 'own' ) ), true ), false );
+	$groups = array_unique( array_column( Questions::all(), 'group' ) );
+	$is( 'every question is in a group that shows', array_diff( $groups, array_keys( Questions::GROUPS ) ), array() );
 	$is( 'own first', Questions::next( array(), array( 'own', 'plans' ), $now, $now ), 'own' );
 	$is( 'a skip waits 60 days', Questions::next( array( 'own' => array( 's' => 1, 'st' => $now - 59 * 86400 ) ), array( 'own' ), $now, $now ), null );
 	$is( 'then comes back once', Questions::next( array( 'own' => array( 's' => 1, 'st' => $now - 61 * 86400 ) ), array( 'own' ), $now, $now ), 'own' );
 	$is( 'two skips end it', Questions::next( array( 'own' => array( 's' => 2, 'st' => 0 ) ), array( 'own' ), $now, $now ), null );
 	$is( 'renters are not asked about selling', in_array( 'plans', Questions::fitting( array( 'own' => array( 'a' => 'rent' ) ), array( 'home' ), array() ), true ), false );
 	$text = strtolower( json_encode( Questions::all() ) );
-	$is( 'nothing about protected classes', preg_match( '/\b(family|famil|child|kids|age|race|religio|church|marri|disab|gender|sex|national)/', $text ), 0 );
+	$is( 'nothing about protected classes', preg_match( '/\b(family|famil|child|kids|ages?\b|aged|race|religio|church|marri|disab|gender|sex|national)/', $text ), 0 );
+
+	// My next home: what is kept, how it reads, and what one city's answer says.
+	$home = Next_Home::clean( array( 'min' => 600000, 'max' => '450000', 'sqft_min' => 1812, 'sqft_max' => 'x', 'type' => array( 'condo', 'house', 'castle' ), 'beds' => 3, 'baths' => '9', 'built' => '2000', 'lot' => array(), 'must' => array( 'ac', 'garage', 'basement', 'hide55plus', 1 ) ) );
+	$is( 'swapped prices, odd sizes and unknown details', $home, array( 'min' => 450000, 'max' => 600000, 'sqft_min' => 1800, 'sqft_max' => 0, 'type' => array( 'house', 'condo' ), 'beds' => '3', 'baths' => '', 'built' => '2000', 'lot' => '', 'must' => array( 'garage', 'ac' ) ) );
+	$is( 'its price in words', array( Next_Home::budget( $home ), Next_Home::budget( array( 'min' => 0 ) + $home ), Next_Home::budget( array( 'max' => 0 ) + $home ), Next_Home::budget( Next_Home::clean( array() ) ) ), array( '$450,000 to $600,000', 'Up to $600,000', 'From $450,000', '' ) );
+	$is( 'its details in words', Next_Home::details( $home ), array( 'House or Condo', '3 or more beds', '1,800 or more sq ft', 'Built 2000 or later', 'Garage', 'A/C' ) );
+	$is( 'nothing filled in', Next_Home::details( Next_Home::clean( array() ) ), array( 'Any home type' ) );
+	$is( 'a new price needs no new search', Next_Home::key( 7, $home ), Next_Home::key( '7', array( 'min' => 0, 'max' => 900000 ) + $home ) );
+	$is( 'a new detail or city does', count( array_unique( array( Next_Home::key( 7, $home ), Next_Home::key( 8, $home ), Next_Home::key( 7, array( 'beds' => '4' ) + $home ) ) ) ), 3 );
+	$is( 'no detail about age is offered', preg_match( '/55|senior|\\bage/i', json_encode( array( Next_Home::MUST, Next_Home::TYPES ) ) ), 0 );
+
+	$steps = range( 300000, 700000, 20000 );
+	$is( 'share under a price', array( Next_Home::under( $steps, 299999 ), Next_Home::under( $steps, 500000 ), Next_Home::under( $steps, 510000 ), Next_Home::under( $steps, 700000 ) ), array( 0, 50, 53, 100 ) );
+	$is( 'equal steps do not divide by zero', Next_Home::under( array_merge( array_fill( 0, 11, 400000 ), array_fill( 0, 10, 500000 ) ), 400000 ), 50 );
+	$sent = array(
+		'found' => true,
+		'sold'  => array( 'count' => 90, 'priced' => 88, 'steps' => $steps, 'ppsf' => 250, 'counts' => array( 35, 30, 25 ), 'days' => 0, 'street' => '9 Secret St' ),
+		'sale'  => array( 'count' => 60, 'priced' => 60, 'steps' => array_map( static function ( $v ) { return $v + 50000; }, $steps ), 'ppsf' => 270, 'days' => 41 ),
+	);
+	$c    = Next_Home::card( Next_Home::clean_answer( $sent ), $home );
+	$is( 'sold prices', array( $c['asking'], $c['low'], $c['median'], $c['high'], $c['from'], $c['under'], $c['buys'] ), array( false, 400000, 500000, 600000, 88, 75, 2400 ) );
+	$is( 'speed and supply', array( $c['perDay'], $c['months'], $c['label'], $c['saleDays'], $c['counts'] ), array( 1.0, 2.0, 'fast', 41, array( 35, 30, 25 ) ) );
+	$is( 'no top price, no share under it', Next_Home::card( Next_Home::clean_answer( $sent ), array( 'max' => 0 ) + $home )['under'], null );
+	$sent['sold']['steps'] = array();
+	$c                     = Next_Home::card( Next_Home::clean_answer( $sent ), $home );
+	$is( 'no sale prices: asking prices, and it says so', array( $c['asking'], $c['median'], $c['from'] ), array( true, 550000, 60 ) );
+	$none = array( 'count' => 0, 'priced' => 0, 'steps' => array(), 'ppsf' => 0, 'days' => 0, 'counts' => array() );
+	$c    = Next_Home::card( Next_Home::clean_answer( array( 'found' => true, 'sold' => array( 'count' => 2 ) + $none, 'sale' => $none ) ), $home );
+	$is( 'two sales are not a price or a speed', array( $c['median'], $c['perDay'], $c['label'], $c['counts'] ), array( 0, 0, '', array() ) );
+	$is( 'a broken answer is no answer', array( Next_Home::clean_answer( null ), Next_Home::clean_answer( array( 'found' => true, 'sold' => $none ) ), Next_Home::clean_answer( array( 'message' => 'x' ) ) ), array( null, null, null ) );
+	$is( 'nothing but the numbers is kept', false === strpos( json_encode( Next_Home::clean_answer( $sent ) ), 'Secret' ), true );
+
+	// The homes for sale: what is kept, and which fit.
+	$sale  = static function ( $id, $price, $over = array() ) {
+		return $over + array( 'id' => $id, 'price' => $price, 'street' => '<b>1 Example St</b>', 'zip' => '99336', 'beds' => 3, 'baths' => 2.5, 'sqft' => 1900, 'built' => 1998, 'listed' => 1000 + $id, 'broker' => 'Example Realty', 'zestimate' => 5, 'photo' => 'x.jpg' );
+	};
+	$homes = Next_Home::clean_homes( array( 'sale' => array( 'homes' => array( $sale( 1, 500000 ), $sale( 2, 0 ), 'x', $sale( 3, 600000, array( 'street' => null, 'beds' => 'x' ) ), $sale( 4, 610000 ) ) ) ) );
+	$is( 'homes without a price or broken ones are left out', array_column( $homes, 'id' ), array( 1, 3, 4 ) );
+	$is( 'plain text, no photo and no feed estimate', array( $homes[0]['street'], $homes[1]['street'], $homes[1]['beds'], preg_match( '/zestimate|photo/', json_encode( $homes ) ) ), array( '1 Example St', '', 0, 0 ) );
+	$g = Next_Home::gallery( $homes, $home, 1000 + 3 * 86400 );
+	$is( 'only the price range, newest first', array( $g['count'], array_column( $g['list'], 'price' ), $g['list'][0]['days'] ), array( 2, array( 600000, 500000 ), 2 ) );
+	$is( 'each links to its own page', $g['list'][1]['url'], 'https://www.zillow.com/homedetails/1_zpid/' );
+	$is( 'no price range: all of them', Next_Home::gallery( $homes, Next_Home::clean( array() ), 5000 )['count'], 3 );
+	$many = Next_Home::gallery( array_fill( 0, 60, $homes[0] ), $home, 5000 );
+	$is( 'a long list is counted whole and sent in part', array( $many['count'], count( $many['list'] ) ), array( 60, 24 ) );
+	$is( 'no homes in the answer', Next_Home::clean_homes( array( 'found' => true ) ), array() );
 
 	// Stages and CSV.
 	$is( 'likely seller', Questions::stage( array( 'plans' => array( 'a' => 'soon' ) ), array( 'home' ), array(), 0 ), 'Likely seller' );

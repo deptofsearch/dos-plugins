@@ -368,14 +368,22 @@ final class Lookup {
 	 * @return array|\WP_Error
 	 */
 	public static function ask( array $asked, $timeout = 25 ) {
+		return self::call( get_option( self::URL ), array( 'address' => $asked['address'], 'zpid' => $asked['zpid'] ) + ( isset( $asked['want'] ) ? array( 'want' => $asked['want'] ) : array() ), $timeout );
+	}
+
+	/**
+	 * Hands a webhook a one-time ID for what is asked, and reads its answer. Next_Home uses it too.
+	 *
+	 * @return array|\WP_Error
+	 */
+	public static function call( $url, array $what, $timeout ) {
 		if ( get_transient( self::PAUSE ) ) {
 			return self::sorry();
 		}
-		$id   = wp_generate_password( 32, false );
-		$what = array( 'address' => $asked['address'], 'zpid' => $asked['zpid'] ) + ( isset( $asked['want'] ) ? array( 'want' => $asked['want'] ) : array() );
+		$id = wp_generate_password( 32, false );
 		set_transient( 'revnm_ask_' . $id, $what, 2 * MINUTE_IN_SECONDS );
 		$res = wp_safe_remote_post(
-			get_option( self::URL ),
+			$url,
 			array(
 				'timeout' => $timeout,
 				'headers' => array( 'Content-Type' => 'application/json' ),

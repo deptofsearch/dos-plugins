@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       DoS REVNM Members
- * Description:       The free member dashboard for Real Estate Values Near Me: followed cities, home value ranges, market speed for similar homes and a monthly email. Runs on DoS Accounts.
- * Version:           0.12.0
+ * Description:       The free member dashboard for Real Estate Values Near Me: followed cities, home value ranges, market speed for similar homes, what the home they want costs in other cities and a monthly email. Runs on DoS Accounts.
+ * Version:           0.13.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Requires Plugins:  dos-accounts
@@ -19,10 +19,10 @@ namespace REVNM_Members;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '0.12.0';
+const VERSION     = '0.13.0';
 const PLUGIN_FILE = __FILE__;
 
-foreach ( array( 'market', 'city-data', 'homes', 'value', 'lookup', 'link', 'questions', 'dashboard', 'track-box', 'monthly', 'admin' ) as $revnm_members_part ) {
+foreach ( array( 'market', 'city-data', 'homes', 'value', 'lookup', 'link', 'questions', 'next-home', 'dashboard', 'track-box', 'monthly', 'admin' ) as $revnm_members_part ) {
 	require_once __DIR__ . '/includes/class-' . $revnm_members_part . '.php';
 }
 

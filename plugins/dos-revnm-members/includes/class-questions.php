@@ -6,6 +6,10 @@
  *
  * A skipped question waits 60 days; skipped twice, it is gone. At most 8 answers in the first 90 days.
  *
+ * Your info shows every question that fits, in groups, so a member can answer them all at once. What
+ * brings them here decides which groups they see. Their price range is not a question: it is part of
+ * the home they describe under My next home.
+ *
  * @package DOS_REVNM_Members
  */
 
@@ -19,48 +23,98 @@ final class Questions {
 	const ASKED = 'revnm_question_day';
 	const OPENS = 'revnm_report_days';
 
-	/** key => text, why (what the answer changes), options. */
+	const GROUPS = array(
+		'you'  => 'Your plans',
+		'buy'  => 'Buying',
+		'sell' => 'Selling',
+	);
+
+	/** key => group, text, why (what the answer changes), options. */
 	public static function all() {
 		return array(
-			'own'       => array(
+			'intent'     => array(
+				'group'   => 'you',
+				'text'    => 'What brings you here?',
+				'why'     => 'So we only ask what fits your plans.',
+				'options' => array( 'buy' => 'Buying', 'sell' => 'Selling', 'both' => 'Both', 'watch' => 'Just keeping an eye on it' ),
+			),
+			'own'        => array(
+				'group'   => 'you',
 				'text'    => 'Do you own or rent your home?',
 				'why'     => 'So we show you the right side of the market first.',
 				'options' => array( 'own' => 'I own it', 'rent' => 'I rent' ),
 			),
-			'plans'     => array(
+			'plans'      => array(
+				'group'   => 'sell',
 				'text'    => 'Any plans to sell?',
 				'why'     => 'We put the numbers that matter for your timing on top.',
 				'options' => array( 'stay' => 'Staying put', 'later' => 'Maybe in 1 to 2 years', 'soon' => 'Within a year', 'unsure' => 'Not sure' ),
 			),
-			'timeline'  => array(
+			'timeline'   => array(
+				'group'   => 'sell',
 				'text'    => 'When would you like to sell?',
 				'why'     => 'We compare that window with how fast homes like yours sell.',
-				'options' => array( '0-3' => 'In the next 3 months', '3-6' => 'In 3 to 6 months', '6-12' => 'In 6 to 12 months' ),
+				'options' => array( '0-3' => 'In the next 3 months', '3-6' => 'In 3 to 6 months', '6-12' => 'In 6 to 12 months', 'later' => 'Later', 'unsure' => 'Not sure' ),
 			),
-			'rebuy'     => array(
+			'priority'   => array(
+				'group'   => 'sell',
+				'text'    => 'What matters most when you sell?',
+				'why'     => 'It tells us which numbers will help you most.',
+				'options' => array( 'price' => 'The best price', 'speed' => 'A quick sale', 'easy' => 'An easy sale', 'unsure' => 'Not sure' ),
+			),
+			'rebuy'      => array(
+				'group'   => 'sell',
 				'text'    => 'Would you buy again in the same area?',
 				'why'     => 'If so, prices on both sides matter to you.',
 				'options' => array( 'yes' => 'Yes', 'no' => 'No', 'unsure' => 'Not sure' ),
 			),
-			'updates'   => array(
+			'updates'    => array(
+				'group'   => 'sell',
 				'text'    => 'Planning any updates before you sell?',
 				'why'     => 'Your value range can’t see condition. It assumes a home in typical shape.',
 				'options' => array( 'none' => 'None', 'kitchen' => 'Kitchen', 'bath' => 'Bathroom', 'roof' => 'Roof', 'several' => 'More than one' ),
 			),
-			'rented'    => array(
+			'rented'     => array(
+				'group'   => 'you',
 				'text'    => 'Is your investment home rented out now?',
 				'why'     => 'It tells us which numbers will help you most.',
 				'options' => array( 'yes' => 'Yes', 'no' => 'No' ),
 			),
-			'budget'    => array(
-				'text'    => 'What price range are you looking at for your move?',
-				'why'     => 'So you can set it next to the median in each city.',
-				'options' => array( 'u300' => 'Under $300,000', '300-500' => '$300,000 to $500,000', '500-750' => '$500,000 to $750,000', '750-1m' => '$750,000 to $1 million', 'o1m' => 'Over $1 million' ),
-			),
-			'move_when' => array(
+			'move_when'  => array(
+				'group'   => 'buy',
 				'text'    => 'When might you move?',
 				'why'     => 'We watch the trend over that window.',
 				'options' => array( '0-6' => 'Within 6 months', '6-12' => 'In 6 to 12 months', 'later' => 'Later', 'unsure' => 'Not sure' ),
+			),
+			'reason'     => array(
+				'group'   => 'buy',
+				'text'    => 'What’s the main reason?',
+				'why'     => 'It tells us which numbers will help you most.',
+				'options' => array( 'more' => 'More space', 'less' => 'Less space', 'area' => 'A new area', 'costs' => 'Lower costs', 'invest' => 'An investment', 'other' => 'Something else' ),
+			),
+			'first'      => array(
+				'group'   => 'buy',
+				'text'    => 'Would this be the first home you buy?',
+				'why'     => 'Buying for the first time brings up different questions.',
+				'options' => array( 'yes' => 'Yes', 'no' => 'No' ),
+			),
+			'pay'        => array(
+				'group'   => 'buy',
+				'text'    => 'How would you pay for it?',
+				'why'     => 'It changes what you’ll want to know before you buy.',
+				'options' => array( 'approved' => 'A loan, already pre-approved', 'loan' => 'A loan, not started yet', 'cash' => 'Cash', 'unsure' => 'Not sure' ),
+			),
+			'sell_first' => array(
+				'group'   => 'buy',
+				'text'    => 'Do you need to sell a home first?',
+				'why'     => 'If so, the market speed on both sides matters to you.',
+				'options' => array( 'yes' => 'Yes', 'no' => 'No', 'unsure' => 'Not sure' ),
+			),
+			'agent'      => array(
+				'group'   => 'buy',
+				'text'    => 'Are you working with an agent?',
+				'why'     => 'So we know if you have someone to ask.',
+				'options' => array( 'yes' => 'Yes', 'notyet' => 'Not yet', 'no' => 'No plans to' ),
 			),
 		);
 	}
@@ -75,29 +129,43 @@ final class Questions {
 		return isset( $state[ $key ]['a'] ) ? $state[ $key ]['a'] : '';
 	}
 
-	/** Which questions fit this member right now, in order. */
-	public static function fitting( array $state, array $home_tags, array $city_tags ) {
-		$fit = array();
-		if ( in_array( 'home', $home_tags, true ) ) {
-			$fit[] = 'own';
-			if ( 'rent' !== self::answer_of( $state, 'own' ) ) {
-				$fit[] = 'plans';
-			}
-		}
-		$plans = in_array( 'plans', $fit, true ) ? self::answer_of( $state, 'plans' ) : '';
-		if ( 'soon' === $plans ) {
-			$fit[] = 'timeline';
-		}
-		if ( 'soon' === $plans || 'later' === $plans ) {
-			$fit[] = 'rebuy';
-			$fit[] = 'updates';
-		}
+	/**
+	 * Which questions fit this member right now, in the order they are asked.
+	 *
+	 * @param bool $wants Whether they described a home under My next home.
+	 */
+	public static function fitting( array $state, array $home_tags, array $city_tags, $wants = false ) {
+		$intent = self::answer_of( $state, 'intent' );
+		$own    = self::answer_of( $state, 'own' );
+		$plans  = self::answer_of( $state, 'plans' );
+		$says   = in_array( $intent, array( 'sell', 'both' ), true );
+		$fit    = array( 'intent', 'own' );
 		if ( in_array( 'investment', $home_tags, true ) ) {
 			$fit[] = 'rented';
 		}
-		if ( in_array( 'move', $city_tags, true ) ) {
-			$fit[] = 'budget';
-			$fit[] = 'move_when';
+		if ( 'rent' !== $own || $says ) {
+			// Someone who came to sell has already said so.
+			if ( ! $says && ( 'own' === $own || in_array( 'home', $home_tags, true ) ) ) {
+				$fit[] = 'plans';
+			}
+			$soon = $says || 'soon' === $plans;
+			if ( $soon ) {
+				$fit[] = 'timeline';
+			}
+			if ( $soon || 'later' === $plans ) {
+				array_push( $fit, 'priority', 'rebuy', 'updates' );
+			}
+		}
+		if ( $wants || in_array( $intent, array( 'buy', 'both' ), true ) || in_array( 'move', $city_tags, true ) ) {
+			array_push( $fit, 'move_when', 'reason' );
+			if ( 'own' !== $own ) {
+				$fit[] = 'first';
+			}
+			$fit[] = 'pay';
+			if ( 'rent' !== $own ) {
+				$fit[] = 'sell_first';
+			}
+			$fit[] = 'agent';
 		}
 		return $fit;
 	}
@@ -129,7 +197,7 @@ final class Questions {
 	}
 
 	private static function fitting_member( $user_id, array $state ) {
-		return self::fitting( $state, array_column( Homes::homes( $user_id ), 'tag' ), array_values( Homes::cities( $user_id ) ) );
+		return self::fitting( $state, array_column( Homes::homes( $user_id ), 'tag' ), array_values( Homes::cities( $user_id ) ), (bool) Next_Home::saved( $user_id ) );
 	}
 
 	/** Answer, skip or (from Your info) clear a question. */
@@ -162,7 +230,7 @@ final class Questions {
 		return true;
 	}
 
-	/** Every question that fits or was answered, for the Your info tab. */
+	/** Every question that fits or was answered, for the Your info tab, in the groups' order. */
 	public static function info( $user_id ) {
 		$state = self::state( $user_id );
 		$fit   = self::fitting_member( $user_id, $state );
@@ -173,7 +241,10 @@ final class Questions {
 				$out[] = array( 'key' => $key, 'answer' => $a ) + $q;
 			}
 		}
-		return $out;
+		return array(
+			'groups'    => self::GROUPS,
+			'questions' => $out,
+		);
 	}
 
 	/** Opening "If you listed today" on two different days is a seller signal (admin view only). */
@@ -189,20 +260,30 @@ final class Questions {
 	/** The stage the admin screen shows for a member. */
 	public static function stage_of( $user_id ) {
 		$opens = count( array_filter( explode( ',', (string) get_user_meta( $user_id, self::OPENS, true ) ) ) );
-		return self::stage( self::state( $user_id ), array_column( Homes::homes( $user_id ), 'tag' ), array_values( Homes::cities( $user_id ) ), $opens );
+		return self::stage( self::state( $user_id ), array_column( Homes::homes( $user_id ), 'tag' ), array_values( Homes::cities( $user_id ) ), $opens, (bool) Next_Home::saved( $user_id ) );
 	}
 
-	/** Watching, Buyer, Owner, Possible seller or Likely seller. */
-	public static function stage( array $state, array $home_tags, array $city_tags, $report_days ) {
-		$plans = self::answer_of( $state, 'plans' );
-		$owner = array_intersect( $home_tags, array( 'home', 'investment', 'second' ) ) && ( 'rent' !== self::answer_of( $state, 'own' ) || array_intersect( $home_tags, array( 'investment', 'second' ) ) );
-		if ( $owner && 'soon' === $plans ) {
+	/**
+	 * Watching, Buyer, Owner, Possible seller or Likely seller.
+	 *
+	 * @param bool $wants Whether they described a home under My next home.
+	 */
+	public static function stage( array $state, array $home_tags, array $city_tags, $report_days, $wants = false ) {
+		$plans  = self::answer_of( $state, 'plans' );
+		$intent = self::answer_of( $state, 'intent' );
+		$own    = self::answer_of( $state, 'own' );
+		$others = array_intersect( $home_tags, array( 'investment', 'second' ) );
+		$owner  = $others || ( 'rent' !== $own && ( 'own' === $own || in_array( 'home', $home_tags, true ) ) );
+		$sells  = in_array( $intent, array( 'sell', 'both' ), true );
+		$within = in_array( self::answer_of( $state, 'timeline' ), array( '0-3', '3-6', '6-12' ), true );
+		// "Selling" comes after "Any plans to sell?" and says more, so it wins over an older "Staying put".
+		if ( ( $owner && 'soon' === $plans ) || ( $sells && $within ) ) {
 			return 'Likely seller';
 		}
-		if ( $owner && ( 'later' === $plans || ( 'stay' !== $plans && $report_days >= 2 ) ) ) {
+		if ( $sells || ( $owner && ( 'later' === $plans || ( 'stay' !== $plans && $report_days >= 2 ) ) ) ) {
 			return 'Possible seller';
 		}
-		if ( in_array( 'move', $city_tags, true ) ) {
+		if ( $wants || 'buy' === $intent || in_array( 'move', $city_tags, true ) ) {
 			return 'Buyer';
 		}
 		return $owner ? 'Owner' : 'Watching';

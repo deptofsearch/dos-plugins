@@ -38,6 +38,14 @@ Hand" trigger once: it posts its webhook address to `revnm/v1/home-lookup`.
 **Tools → REVNM Members** says whether it is on. Post an empty `url` to turn it
 off; members then can't add a home until it is back.
 
+## My next home
+
+What the home a member wants costs in up to six cities, and the homes for sale that fit
+(`includes/class-next-home.php`). It asks the n8n workflow `REVNM v2 - Home Match`, whose webhook
+`revnm-home-match` sits beside the home lookup's, so it needs no setting of its own: publish both
+workflows on the same n8n. One new city takes two to four calls to the listing feed. Answers are shared
+between members, asked for again after two days and thrown away after 14.
+
 The numbers are in `includes/class-market.php` and tested in
 `tests/test-revnm-members-market.php`.
 

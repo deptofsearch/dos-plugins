@@ -1,5 +1,5 @@
 /*
- * DoS REVNM Members: the Overview, My cities, My homes and Your info tabs on DoS Accounts.
+ * DoS REVNM Members: the Overview, My cities, My homes, My next home and Your info tabs on DoS Accounts.
  * Everything is built with ctx.h, which only ever writes text, never HTML.
  */
 ( function () {
@@ -639,6 +639,253 @@
 		);
 	}
 
+	/* ---------- My next home ---------- */
+
+	/* "$465K" or "$1.07M", for a chart's axis and tight labels. */
+	function short( n ) { return n >= 999500 ? '$' + Math.round( n / 1e4 ) / 100 + 'M' : '$' + Math.round( n / 1e3 ) + 'K'; }
+
+	function details( list ) { return h( 'div', { class: 'rm-chips' }, list.map( function ( t ) { return h( 'span', { class: 'rm-chip' }, t ); } ) ); }
+
+	/* "The same kind of home runs from $412,000 in Spokane to $1,074,500 in Seattle." */
+	function headline( cities, ctx ) {
+		var list = cities.filter( function ( c ) { return c.median; } ).sort( function ( a, b ) { return a.median - b.median; } );
+		var last = list[ list.length - 1 ];
+		if ( list.length < 2 || list[ 0 ].median === last.median ) { return ''; }
+		function at( c ) { return ctx.money( c.median ) + ( c.asking ? ' (asking)' : '' ) + ' in ' + c.city; }
+		return 'This kind of home runs from ' + at( list[ 0 ] ) + ' to ' + at( last ) + '.';
+	}
+
+	/* Each city's middle half of prices on one scale, with the member's price range behind them. */
+	function costs( cities, home, ctx ) {
+		var lows = cities.map( function ( c ) { return c.low; } ), highs = cities.map( function ( c ) { return c.high; } );
+		var lo = Math.min.apply( null, lows.concat( home.min || home.max || [] ) ), hi = Math.max.apply( null, highs.concat( home.max || home.min || [] ) );
+		var room = ( hi - lo || hi * 0.2 ) * 0.06;
+		lo = Math.max( 0, lo - room ); hi += room;
+		var step = [ 1, 2, 2.5, 5, 10 ].map( function ( m ) { return m * Math.pow( 10, Math.floor( Math.log( ( hi - lo ) / 4 ) / Math.LN10 ) ); } ).filter( function ( s ) { return ( hi - lo ) / s <= 5; } )[ 0 ];
+		var ticks = [];
+		for ( var t = Math.ceil( lo / step ) * step; t <= hi; t += step ) { ticks.push( t ); }
+		function x( v ) { return ( Math.max( lo, Math.min( hi, v ) ) - lo ) / ( hi - lo ) * 100; }
+		function put( el, from, to ) { el.style.left = x( from ) + '%'; if ( to !== undefined ) { el.style.width = x( to ) - x( from ) + '%'; } return el; }
+		var priced = home.min || home.max;
+		function bar( c ) {
+			return h( 'span', { class: 'rm-span', role: 'img', 'aria-label': 'Middle half of prices: ' + ctx.money( c.low ) + ' to ' + ctx.money( c.high ) },
+				priced ? put( h( 'i', { class: 'rm-span__budget' + ( home.max ? '' : ' rm-span__budget--up' ) + ( home.min ? '' : ' rm-span__budget--down' ) } ), home.min || lo, home.max || hi ) : null,
+				put( h( 'i', { class: 'rm-span__bar' } ), c.low, c.high ), put( h( 'i', { class: 'rm-span__dot' } ), c.median ) );
+		}
+		return h( 'section', { class: 'dos-acct-card rm-costs' }, h( 'h3', {}, 'What this home costs in each city' ),
+			h( 'div', { class: 'rm-key', 'aria-hidden': 'true' }, h( 'span', {}, h( 'i', { class: 'rm-key__bar' } ), 'Middle half of prices' ), h( 'span', {}, h( 'i', { class: 'rm-key__dot' } ), 'Median' ), priced ? h( 'span', {}, h( 'i', { class: 'rm-key__budget' } ), 'Your price range' ) : null ),
+			h( 'ol', {}, cities.map( function ( c ) {
+				return h( 'li', {}, h( 'strong', {}, c.name, c.asking ? h( 'small', {}, 'Asking prices' ) : null ), bar( c ), h( 'strong', { class: 'rm-costs__price' }, ctx.money( c.median ) ) );
+			} ) ),
+			h( 'div', { class: 'rm-costs__axis', 'aria-hidden': 'true' }, h( 'span', { class: 'rm-span' }, ticks.map( function ( n ) { return put( h( 'em', {}, short( n ) ), n ); } ) ) )
+		);
+	}
+
+	/* One city: the price next to the lead city's, how much of it fits the price range, and how fast it sells. */
+	function match( c, lead, home, ctx, open ) {
+		function figure( kind, label, value, note ) { return h( 'span', { class: 'rm-figure rm-figure--' + kind }, h( 'span', {}, label ), h( 'strong', {}, value ), note ? h( 'span', {}, note ) : null ); }
+		var gap = lead && lead !== c && lead.median && c.median ? Math.round( ( c.median / lead.median - 1 ) * 100 ) : 0;
+		var than = c === lead ? ( c.mine ? 'Your city' : 'The others are compared with this city' )
+			: ! lead || ! lead.median ? '' : gap ? ( gap > 0 ? '▲ ' : '▼ ' ) + Math.abs( gap ) + '% ' + ( gap > 0 ? 'more' : 'less' ) + ' than ' + lead.city : 'About the same as ' + lead.city;
+		var sales = some( ctx.num( c.sold ), 'sale', 'sales' ).replace( /^1 sales$/, '1 sale' );
+		return h( 'article', { class: 'rm-over__tile rm-over__tile--city rm-match' },
+			h( 'span', { class: 'rm-over__head' }, h( 'h3', {}, c.name ), pill( c.label ) ),
+			c.median ? h( 'span', { class: 'rm-over__price' },
+				h( 'span', {}, h( 'span', { class: 'rm-over__label' }, c.asking ? 'Median asking price' : 'Median sale price' ), h( 'span', { class: 'rm-over__median' }, ctx.money( c.median ) ), than ? h( 'span', { class: 'rm-change' }, than ) : null ),
+				spark( { speed: { counts: c.counts, filling: true } }, ctx )
+			) : h( 'p', { class: 'rm-few' }, 'Too few homes like this to give a price. Try fewer details, or a wider size range.' ),
+			h( 'span', { class: 'rm-figures' },
+				c.median && c.under !== null ? figure( 'fit', 'Under ' + short( home.max ), c.under + '%', c.asking ? 'of homes for sale' : 'of sales' ) : c.median && c.ppsf ? figure( 'fit', 'Per sq ft', ctx.money( c.ppsf ), 'median' ) : null,
+				figure( 'pace', 'Market speed', c.perDay ? rate( c.perDay ) : some( c.sold, 'sale', 'sales' ), c.perDay ? tenth( c.months ) + ' mo. of supply' : 'in 90 days' ),
+				figure( 'count', 'For sale now', ctx.num( c.sale ), c.saleDays ? 'listed ' + some( c.saleDays, 'day', 'days' ) : null )
+			),
+			c.median ? h( 'p', { class: 'rm-match__note' },
+				c.asking ? 'From ' + ctx.num( c.from ) + ' homes for sale. ' + ( c.private ? c.private + ' doesn’t make sale prices public. ' : 'Too few sold lately to use sale prices. ' ) : 'From ' + sales + ' in 90 days. ',
+				c.buys ? [ 'At ' + ctx.money( c.ppsf ) + ' a square foot, ' + ctx.money( home.max ) + ' is about ', h( 'strong', {}, ctx.num( c.buys ) + ' sq ft' ), '.' ] : null
+			) : null,
+			c.homes.count ? h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: function () { open( c.id ); } }, c.homes.count === 1 ? 'See the home that fits' : 'See ' + ctx.num( c.homes.count ) + ' homes that fit' ) : null
+		);
+	}
+
+	/* One home for sale. Its photos and the rest are on Zillow. */
+	function fitting( x, c, ctx ) {
+		var each = x.sqft ? Math.round( x.price / x.sqft ) : 0, gap = each && c.ppsf ? Math.round( ( each / c.ppsf - 1 ) * 100 ) : 0;
+		var listed = x.days === null ? '' : x.days ? 'Listed ' + some( x.days, 'day', 'days' ) + ' ago' : 'Listed today';
+		return h( 'li', { class: 'rm-over__tile rm-fit' },
+			h( 'span', { class: 'rm-over__head' }, h( 'span', { class: 'rm-fit__price' }, ctx.money( x.price ) ), x.days !== null && x.days <= 7 ? h( 'span', { class: 'rm-new' }, 'New' ) : null ),
+			h( 'strong', {}, x.street || 'Address on Zillow' ),
+			h( 'span', {}, c.name + ' ' + x.zip ),
+			h( 'span', { class: 'rm-fit__facts' }, [ x.beds ? some( x.beds, 'bed', 'beds' ) : '', x.baths ? some( x.baths, 'bath', 'baths' ) : '', x.sqft ? ctx.num( x.sqft ) + ' sq ft' : '', x.built ? 'Built ' + x.built : '' ].filter( Boolean ).join( ' · ' ) ),
+			each ? h( 'span', {}, ctx.money( each ) + ' a sq ft', c.ppsf ? ', ' + ( gap ? Math.abs( gap ) + '% ' + ( gap > 0 ? 'above' : 'below' ) : 'about the same as' ) + ( c.asking ? ' the median asking price' : ' the median sale' ) : null ) : null,
+			h( 'span', { class: 'rm-fit__by' }, listed + ( x.broker ? ( listed ? ' by ' : 'Listed by ' ) + x.broker : '' ) ),
+			h( 'a', { class: 'dos-acct-btn', href: x.url, target: '_blank', rel: 'nofollow noopener noreferrer', 'aria-label': 'View ' + ( x.street || 'this home' ) + ' on Zillow (opens in a new tab)' }, 'View on Zillow', h( 'span', { class: 'rm-fit__out', 'aria-hidden': 'true' }, '↗' ) )
+		);
+	}
+
+	/* The homes for sale that fit, one city at a time. `at` remembers the city and how many are open. */
+	function gallery( cities, at, home, ctx ) {
+		var box = h( 'section', { class: 'rm-fits', tabindex: '-1', 'aria-label': 'Homes for sale that fit' } );
+		function draw( focus ) {
+			var c = cities.filter( function ( x ) { return x.id === at.city; } )[ 0 ] || cities.filter( function ( x ) { return x.homes.count; } )[ 0 ] || cities[ 0 ];
+			var list = c.homes.list.slice( 0, at.open ), rest = c.homes.list.length - list.length;
+			fill( box,
+				h( 'h3', {}, 'Homes for sale that fit' ),
+				h( 'div', { class: 'rm-choices', role: 'group', 'aria-label': 'City' }, cities.map( function ( x ) {
+					return h( 'button', { type: 'button', class: 'rm-range', id: 'rm-fits-' + x.id, 'aria-pressed': x === c ? 'true' : 'false', onclick: function () { box.show( x.id ); document.getElementById( 'rm-fits-' + x.id ).focus(); } }, x.name + ' (' + ctx.num( x.homes.count ) + ')' );
+				} ) ),
+				list.length ? h( 'ul', { class: 'rm-over__grid' }, list.map( function ( x ) { return fitting( x, c, ctx ); } ) )
+					: h( 'p', { class: 'rm-few' }, c.sale && ( home.min || home.max ) ? 'Nothing in your price range is for sale in ' + c.city + ' right now. ' + ( c.sale === 1 ? 'One home like this is' : ctx.num( c.sale ) + ' homes like this are' ) + ' for sale at other prices.' : 'Nothing like this is for sale in ' + c.city + ' right now.' ),
+				rest > 0 ? h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: function () { at.open += 6; draw( list.length ); } }, 'Show more homes' )
+					: c.homes.count > c.homes.list.length ? h( 'p', { class: 'rm-fine' }, 'These are the ' + c.homes.list.length + ' newest of ' + ctx.num( c.homes.count ) + '. Add a detail or narrow the price to see fewer.' ) : null
+			);
+			if ( focus ) { box.querySelectorAll( '.rm-fit a' )[ focus ].focus(); }
+		}
+		box.show = function ( id ) { at.city = id; at.open = 6; draw(); };
+		draw();
+		return box;
+	}
+
+	/* The kind of home and the cities to compare it in. */
+	function wishForm( d, ctx, done, cancel ) {
+		var was = d.home || { type: [ 'house' ], must: [], beds: '', baths: '', built: '', lot: '' };
+		var now = { type: was.type.slice(), must: was.must.slice(), beds: was.beds, baths: was.baths, built: was.built, lot: was.lot };
+		var cities = d.cities.map( function ( c ) { return { id: c.id, name: c.name }; } );
+		var problem = h( 'p', { class: 'dos-acct__error', role: 'alert' } );
+		function group( label, body, hint ) {
+			var id = 'rm-g-' + ( ++uid );
+			return h( 'div', { class: 'rm-ask', role: 'group', 'aria-labelledby': id }, h( 'strong', { id: id }, label ), hint ? h( 'p', { class: 'rm-fine' }, hint ) : null, body );
+		}
+		/* One answer, or with many, any number of them. */
+		function choose( key, label, many ) {
+			var buttons = d.options[ key ].map( function ( o ) {
+				return h( 'button', { type: 'button', class: 'rm-range', onclick: function () {
+					if ( ! many ) { now[ key ] = o[ 0 ]; }
+					else if ( now[ key ].indexOf( o[ 0 ] ) < 0 ) { now[ key ].push( o[ 0 ] ); }
+					else { now[ key ].splice( now[ key ].indexOf( o[ 0 ] ), 1 ); }
+					mark();
+				} }, o[ 1 ] );
+			} );
+			function mark() { buttons.forEach( function ( b, i ) { var v = d.options[ key ][ i ][ 0 ]; b.setAttribute( 'aria-pressed', ( many ? now[ key ].indexOf( v ) > -1 : now[ key ] === v ) ? 'true' : 'false' ); } ); }
+			mark();
+			return group( label, h( 'div', { class: 'rm-choices' }, buttons ) );
+		}
+		/* A number typed any way people type one: 450000, $450,000, 450k or 1.2m. A price under 10,000 means thousands. */
+		function read( input, price ) {
+			var m = input.value.replace( /[$,\s]/g, '' ).match( /^(\d*\.?\d+)([km]?)$/i );
+			if ( ! m ) { return input.value.trim() ? NaN : 0; }
+			var n = Number( m[ 1 ] ) * ( { k: 1e3, m: 1e6 }[ m[ 2 ].toLowerCase() ] || 1 );
+			return Math.round( price && ! m[ 2 ] && n < 10000 ? n * 1000 : n );
+		}
+		function number( value, label, price ) {
+			return h( 'input', { type: 'text', inputmode: price ? 'text' : 'numeric', autocomplete: 'off', maxlength: '14', 'aria-label': label, placeholder: / from$/.test( label ) ? 'No minimum' : 'No maximum', value: value ? ( price ? ctx.money( value ) : ctx.num( value ) ) : '',
+				onchange: function ( ev ) { var n = read( ev.target, price ); if ( n ) { ev.target.value = price ? ctx.money( n ) : ctx.num( n ); } } } );
+		}
+		function range( label, from, to ) { return group( label, h( 'div', { class: 'rm-pair' }, from, h( 'span', {}, 'to' ), to ) ); }
+		var min = number( was.min, 'Price from', true ), max = number( was.max, 'Price to', true );
+		var small = number( was.sqft_min, 'Size from' ), big = number( was.sqft_max, 'Size to' );
+
+		var chosen = h( 'div', { class: 'rm-choices' } ), adding = h( 'div', {} );
+		function showCities( focus ) {
+			var add = cities.length < d.max ? h( 'button', { type: 'button', class: 'rm-range', onclick: function () {
+				add.hidden = true;
+				fill( adding, cityPicker( ctx, function ( c ) {
+					if ( ! c ) { return; }
+					if ( ! cities.some( function ( x ) { return x.id === c.id; } ) ) { cities.push( c ); }
+					fill( adding );
+					showCities( true );
+				}, 'Which city?' ) );
+				adding.querySelector( 'input' ).focus();
+			} }, '+ Add a city' ) : null;
+			fill( chosen, cities.map( function ( c, i ) {
+				return h( 'button', { type: 'button', class: 'rm-range', 'aria-label': 'Remove ' + c.name, onclick: function () { cities.splice( i, 1 ); fill( adding ); showCities( true ); } }, c.name, h( 'span', { class: 'rm-choices__x', 'aria-hidden': 'true' }, '×' ) );
+			} ), add );
+			if ( focus ) { ( add || chosen.lastChild ).focus(); }
+		}
+		showCities();
+
+		var go = h( 'button', { type: 'submit', class: 'dos-acct-btn' }, 'Compare cities' );
+		return h( 'form', { class: 'dos-acct-card rm-form rm-wishform', oninput: function () { problem.textContent = ''; }, onsubmit: function ( ev ) {
+			ev.preventDefault();
+			var body = Object.assign( { min: read( min, true ), max: read( max, true ), sqft_min: read( small ), sqft_max: read( big ), cities: cities.map( function ( c ) { return c.id; } ) }, now );
+			var bad = [ [ min, body.min, 'a price like 450,000' ], [ max, body.max, 'a price like 600,000' ], [ small, body.sqft_min, 'a size like 1,800' ], [ big, body.sqft_max, 'a size like 2,400' ] ].filter( function ( f ) { return isNaN( f[ 1 ] ); } )[ 0 ];
+			if ( bad ) { problem.textContent = 'Type ' + bad[ 2 ] + ', or leave it empty.'; bad[ 0 ].focus(); return; }
+			if ( ! cities.length ) { problem.textContent = 'Add at least one city to compare.'; return; }
+			problem.textContent = '';
+			go.disabled = true;
+			ctx.api( api + 'next', { method: 'POST', body: body } ).then( done ).catch( function ( e ) { problem.textContent = e.message; go.disabled = false; } );
+		} },
+			h( 'h3', {}, 'The home you want' ), h( 'p', { class: 'rm-fine' }, 'Fill in what matters and leave the rest. Everything here is optional, and we don’t give it to agents, lenders or advertisers.' ),
+			h( 'div', { class: 'rm-asks' }, range( 'Price', min, max ), range( 'Size, sq ft', small, big ) ),
+			choose( 'type', 'Home type', true ),
+			h( 'div', { class: 'rm-asks' }, choose( 'beds', 'Bedrooms' ), choose( 'baths', 'Bathrooms' ), choose( 'built', 'Year built' ), choose( 'lot', 'Lot size' ) ),
+			choose( 'must', 'Must have', true ),
+			group( 'Compare these cities', [ chosen, adding ], 'Up to ' + d.max + '.' + ( d.home || ! cities.length ? '' : ' The cities you follow are here already.' ) ),
+			problem,
+			h( 'div', { class: 'dos-acct__row' }, go, cancel ? h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: cancel }, 'Cancel' ) : null )
+		);
+	}
+
+	/* The comparison. Cities without numbers yet are asked for two at a time and drawn as they arrive. Old numbers stay up while new ones are on the way. */
+	function comparison( d, ctx, redraw ) {
+		var box = h( 'div', { class: 'rm-next' } ), waiting = {}, failed = {}, at = { city: 0, open: 6 };
+		function draw() {
+			var ready = d.cities.filter( function ( c ) { return c.date; } ), priced = ready.filter( function ( c ) { return c.median; } );
+			var lead = d.cities[ 0 ], open = d.cities.some( function ( c ) { return waiting[ c.id ] && ! c.date; } );
+			// The lead city stays on top, then the cheapest first.
+			function order( a, b ) { return ( b === lead ) - ( a === lead ) || a.median - b.median; }
+			var text = headline( ready, ctx ), homes = ready.length ? gallery( ready.slice().sort( order ), at, d.home, ctx ) : null;
+			function show( id ) {
+				homes.show( id );
+				homes.focus( { preventScroll: true } );
+				homes.scrollIntoView( { block: 'start' } );
+			}
+			fill( box,
+				open ? null : text ? h( 'p', { class: 'rm-next__say' }, text ) : null,
+				priced.length > 1 ? costs( priced.sort( order ), d.home, ctx ) : null,
+				h( 'div', { class: 'rm-over__grid' }, ready.sort( order ).map( function ( c ) { return match( c, d.cities.length > 1 && lead.date ? lead : null, d.home, ctx, show ); } ), d.cities.filter( function ( c ) { return ! c.date; } ).map( function ( c ) {
+					return h( 'article', { class: 'rm-over__tile rm-over__tile--city rm-match' }, h( 'span', { class: 'rm-over__head' }, h( 'h3', {}, c.name ) ),
+						failed[ c.id ] ? [ h( 'p', { class: 'rm-few' }, failed[ c.id ] ), h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet', onclick: function () { ask( [ c ] ); } }, 'Try again' ) ] : h( 'p', { class: 'rm-few', role: 'status' }, 'Finding homes like this in ' + c.city + '…' ) );
+				} ) ),
+				homes,
+				ready.length ? h( 'div', { class: 'rm-notes' }, h( 'p', {}, 'Homes sold in the last 90 days, next to homes for sale now, as of ' + ready[ 0 ].date + '. Half cost more than the median, half less. A fast market has under 3 months of homes for sale, a slow one over 6. The last bar is still filling in, because new sales take a few weeks to be recorded. Details such as a garage or A/C come from listing records, which can miss some homes.' ), h( 'p', {}, 'Homes for sale come from Zillow listings and are checked again every two days, so one may already be gone. This site isn’t affiliated with Zillow or the brokerages.' ), h( 'p', { class: 'rm-notes__advice' }, d.advice ) ) : null
+			);
+		}
+		function ask( list ) {
+			list = list.slice();
+			list.forEach( function ( c ) { waiting[ c.id ] = true; delete failed[ c.id ]; } );
+			function next() {
+				var c = list.shift();
+				if ( ! c ) { return; }
+				ctx.api( api + 'next/' + c.id, { method: 'POST', body: {} } ).then( function ( n ) {
+					var got = n.cities.filter( function ( x ) { return x.id === c.id; } )[ 0 ];
+					if ( got && ! got.due ) { d.cities[ d.cities.findIndex( function ( x ) { return x.id === c.id; } ) ] = got; }
+					else { failed[ c.id ] = 'We couldn’t get the numbers for this city right now.'; }
+				} ).catch( function ( e ) { failed[ c.id ] = e.message; } ).then( function () { delete waiting[ c.id ]; draw(); next(); } );
+			}
+			draw();
+			next(); next();
+		}
+		var clear = h( 'button', { type: 'button', class: 'dos-acct-link', onclick: function () {
+			if ( clear.textContent === 'Clear' ) { clear.textContent = 'Clear it for good?'; return; }
+			ctx.api( api + 'next', { method: 'DELETE' } ).then( function ( n ) { ctx.say( 'Cleared.' ); redraw( n ); } ).catch( fail( ctx ) );
+		}, onblur: function () { clear.textContent = 'Clear'; } }, 'Clear' );
+		var due = d.cities.filter( function ( c ) { return c.due; } );
+		if ( due.length ) { ask( due ); } else { draw(); }
+		return [ h( 'section', { class: 'rm-wish' },
+			h( 'div', { class: 'rm-wish__top' }, h( 'div', {}, h( 'h3', {}, 'The home you want' ), h( 'p', { class: 'rm-wish__budget' }, d.budget || 'Any price' ) ), h( 'button', { type: 'button', class: 'dos-acct-btn dos-acct-btn--quiet rm-wish__change', onclick: function () { redraw( d, true ); } }, 'Change' ) ),
+			details( d.details )
+		), box, h( 'p', { class: 'rm-after' }, clear ) ];
+	}
+
+	/* The Overview's card for it: what the comparison says, from numbers already here. */
+	function nextTile( next, ctx ) {
+		return h( 'a', { class: 'rm-hero rm-next__tile', href: '#next' }, h( 'span', { class: 'rm-hero__main' },
+			h( 'strong', { class: 'rm-hero__name' }, next.budget || 'The home you want' ),
+			h( 'span', { class: 'rm-hero__where' }, next.details.join( ' · ' ) ),
+			h( 'span', { class: 'rm-next__line' }, headline( next.cities, ctx ) || 'See what this home costs in ' + ( next.cities.length > 1 ? next.cities.length + ' cities.' : next.cities.length ? next.cities[ 0 ].name + '.' : 'other cities.' ) )
+		) );
+	}
+
 	/* ---------- Tabs ---------- */
 
 	window.DosAccounts.tab( 'overview', { render: function ( el, ctx ) {
@@ -657,6 +904,7 @@
 				] : start( 'homes', 'What’s your home worth?', 'Add your address to see a value range from recent sales of similar homes nearby.', 'Add your home' ) ),
 				part( o.cities.length > 1 ? 'Your cities' : 'Your city', o.cities.length ? h( 'div', { class: 'rm-over__grid' }, o.cities.map( function ( c ) { return cityTile( c, ctx ); } ) )
 					: start( 'cities', 'What are homes selling for in your city?', 'Follow a city to see its prices, sales and market speed here.', 'Follow a city' ) ),
+				part( 'Your next home', o.next ? nextTile( o.next, ctx ) : start( 'next', 'What would your next home cost in another city?', 'Describe the home you want and compare its price and market speed from city to city.', 'Describe your next home' ) ),
 				o.question ? question( o.question, ctx ) : null,
 				o.news.length ? part( 'News for your cities', h( 'div', { class: 'rm-over__grid' }, o.news.map( function ( n ) {
 					return h( 'a', { class: 'rm-over__tile rm-news', href: n.url },
@@ -779,18 +1027,58 @@
 		} );
 	} } );
 
+	window.DosAccounts.tab( 'next', { render: function ( el, ctx ) {
+		return ctx.api( api + 'next' ).then( function draw( d, change ) {
+			if ( d.home && change !== true ) {
+				fill( el, h( 'h2', {}, 'My next home' ), comparison( d, ctx, function ( n, edit ) {
+					draw( n, edit );
+					if ( edit ) { el.querySelector( '.rm-wishform input' ).focus(); }
+				} ) );
+				return;
+			}
+			fill( el, h( 'h2', {}, 'My next home' ),
+				d.home ? null : h( 'p', {}, 'Describe the home you’d like to find, and see what that kind of home costs and how fast it sells from city to city.' ),
+				d.ready ? wishForm( d, ctx, draw, d.home ? function () { draw( d ); el.querySelector( '.rm-wish__change' ).focus(); } : null ) : h( 'div', { class: 'dos-acct-card' }, h( 'p', {}, 'Comparing homes isn’t available right now. Please try again later.' ) )
+			);
+		} );
+	} } );
+
 	window.DosAccounts.tab( 'info', { render: function ( el, ctx ) {
-		return ctx.api( api + 'answers' ).then( function draw( d ) {
+		return ctx.api( api + 'answers' ).then( function draw( d, focus ) {
+			var told = d.questions.filter( function ( q ) { return q.answer; } ).length;
+			var bar = h( 'i', {} );
+			bar.style.width = told / d.questions.length * 100 + '%';
+			function answer( q, k, id ) {
+				var on = q.answer === k;
+				return h( 'button', { type: 'button', class: 'rm-range', id: id, 'aria-pressed': on ? 'true' : 'false', onclick: function () {
+					ctx.api( api + 'answers', { method: 'POST', body: { key: q.key, answer: on ? '' : k } } ).then( function ( n ) { ctx.say( on ? 'Cleared.' : 'Saved.' ); draw( n, id ); } ).catch( fail( ctx ) );
+				} }, q.options[ k ] );
+			}
+			function ask( q ) {
+				var id = 'rm-q-' + q.key;
+				return h( 'div', { class: 'rm-ask', role: 'group', 'aria-labelledby': id }, h( 'strong', { id: id }, q.text ), h( 'div', { class: 'rm-choices' }, Object.keys( q.options ).map( function ( k ) { return answer( q, k, id + '-' + k ); } ) ) );
+			}
+			function group( key ) {
+				var list = d.questions.filter( function ( q ) { return q.group === key; } );
+				if ( ! list.length ) { return null; }
+				return h( 'section', { class: 'dos-acct-card' },
+					h( 'div', { class: 'rm-over__head' }, h( 'h3', {}, d.groups[ key ] ), h( 'span', { class: 'rm-pill' }, list.filter( function ( q ) { return q.answer; } ).length + ' of ' + list.length ) ),
+					key === 'buy' ? h( 'div', { class: 'rm-ask' }, h( 'strong', {}, 'The home you want' ), d.next ? details( ( d.next.budget ? [ d.next.budget ] : [] ).concat( d.next.details ) ) : null, h( 'p', { class: 'rm-info__next' }, h( 'a', { href: '#next' }, d.next ? 'See it in each city, or change it' : 'Describe it, and see what it costs in each city' ) ) ) : null,
+					list.map( ask )
+				);
+			}
 			fill( el,
 				h( 'h2', {}, 'Your info' ),
-				h( 'p', {}, 'What you’ve told us, which you can change or clear here. We use it only for your dashboard and updates, and we don’t share it.' ),
-				d.questions.length ? h( 'div', { class: 'dos-acct-card' }, d.questions.map( function ( q ) {
-					return field( q.text, select( Object.assign( { '': 'No answer' }, q.options ), q.answer, { onchange: function ( ev ) {
-						ctx.api( api + 'answers', { method: 'POST', body: { key: q.key, answer: ev.target.value } } ).then( function ( n ) { ctx.say( 'Saved.' ); draw( n ); } ).catch( fail( ctx ) );
-					} } ) );
-				} ) ) : h( 'p', {}, 'Nothing here yet. Add your home first, and we may ask a question now and then.' ),
-				h( 'p', {}, h( 'a', { href: '#homes' }, 'Change your homes' ), ' or ', h( 'a', { href: '#account' }, 'download or delete all your data' ), '.' )
+				h( 'div', { class: 'rm-wish' },
+					h( 'p', { class: 'rm-info__told' }, told + ' of ' + d.questions.length + ' answered' ),
+					h( 'p', {}, 'Tell us what you’re planning. All of it is optional and we never share it. Tap an answer again to clear it.' ),
+					h( 'span', { class: 'rm-info__track', 'aria-hidden': 'true' }, bar )
+				),
+				h( 'div', { class: 'rm-info' }, Object.keys( d.groups ).map( group ) ),
+				h( 'p', { class: 'rm-after' }, h( 'a', { href: '#homes' }, 'Change your homes' ), ' or ', h( 'a', { href: '#account' }, 'download or delete all your data' ), '.' )
 			);
+			// The answers were drawn again, so put the keyboard back where it was.
+			if ( typeof focus === 'string' && document.getElementById( focus ) ) { document.getElementById( focus ).focus( { preventScroll: true } ); }
 		} );
 	} } );
 }() );

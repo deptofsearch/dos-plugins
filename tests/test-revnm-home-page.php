@@ -53,6 +53,18 @@ namespace REVNM_Members {
 	$is( 'a first window still loading', Home_Page::windows( $snap( array(), array( 303, 703, 834 ) ) ), array() );
 	$is( 'a missing window', Home_Page::windows( $snap( array(), array( 94, 102 ) ) ), array() );
 
+	// City Search runs on the same site and answers one address under revnm/v1 itself.
+	$routes = static function ( $plugin ) {
+		$out = array();
+		foreach ( glob( dirname( __DIR__ ) . "/plugins/$plugin/includes/*.php" ) as $file ) {
+			preg_match_all( "#register_rest_route\(\s*'revnm/v1',\s*'([^']+)'#", file_get_contents( $file ), $m );
+			$out = array_merge( $out, $m[1] );
+		}
+		return $out;
+	};
+	$is( 'both plugins\' addresses are found', array( in_array( '/city-names', $routes( 'dos-revnm-members' ), true ), $routes( 'dos-city-search' ) ), array( true, array( '/cities' ) ) );
+	$is( 'no address is taken twice', array_values( array_intersect( $routes( 'dos-revnm-members' ), $routes( 'dos-city-search' ) ) ), array() );
+
 	echo "home page: $pass passed, $fail failed\n";
 	exit( $fail ? 1 : 0 );
 }

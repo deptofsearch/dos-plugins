@@ -61,7 +61,7 @@ final class Home_Page {
 	public static function routes() {
 		register_rest_route(
 			'revnm/v1',
-			'/cities',
+			'/city-names', // City Search answers revnm/v1/cities, for pages saved before its 2.0.0.
 			array(
 				'methods'             => 'GET',
 				'permission_callback' => '__return_true', // Names and addresses of public pages.
@@ -168,7 +168,7 @@ final class Home_Page {
 
 		$config = array(
 			'url'    => dos_accounts_url(),
-			'cities' => esc_url_raw( rest_url( 'revnm/v1/cities' ) ),
+			'cities' => esc_url_raw( rest_url( 'revnm/v1/city-names' ) ),
 			'log'    => function_exists( 'dos_city_search_rest_lookup' ) ? esc_url_raw( rest_url( 'dos-city-search/v1/lookup' ) ) : '',
 			'beds'   => self::choices( Next_Home::BEDS, 'beds' ),
 			'baths'  => self::choices( Next_Home::BATHS, 'baths' ),

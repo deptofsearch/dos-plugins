@@ -160,10 +160,15 @@
 .rm-over__tile strong,
 .rm-spark b { font-weight: 700; }
 .rm-hero__name { font-size: 20px; }
-/* A followed city's line: the same pieces as its Overview card, side by side. */
-.dos-acct .rm-city > summary { grid-template-columns: 10px minmax(0, 1fr) minmax(170px, auto) 92px minmax(300px, 340px); padding: 18px 20px; }
+/* A followed city's line: the same pieces as its Overview card, side by side, in a card with the same top edge. */
+.rm-cities { display: grid; gap: 14px; border: 0; background: none; overflow: visible; }
+.dos-acct .rm-cities > .rm-city { border: 1px solid var(--acct-border); border-top: 4px solid var(--acct-accent); border-radius: 12px; background: var(--acct-paper); box-shadow: 0 1px 3px rgb(31 41 55 / .08); overflow: hidden; }
+.dos-acct .rm-plus::before { content: '+'; content: '+' / ''; margin: -3px 8px 0 0; font-size: 21px; line-height: 1; }
+.dos-acct .rm-city > summary { grid-template-columns: 10px minmax(0, 1fr) auto 92px minmax(300px, 322px); gap: 14px; padding: 18px 20px; }
+.rm-city > summary .rm-moved,
+.rm-city > summary .rm-figure > span { white-space: nowrap; }
 .rm-city__name { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.dos-acct .rm-city__name h3 { margin: 0; font-size: 18px; }
+.dos-acct .rm-city__name h3 { margin: 0; font-size: 17px; }
 .rm-city .rm-over__median { font-size: 26px; }
 .rm-city[open] .rm-figure { background: var(--acct-paper); }
 .dos-acct .rm-city__none { grid-column: 3 / -1; margin: 0; }
@@ -209,7 +214,7 @@
 .rm-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .rm-figure { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; background: var(--rm-tint); font-size: 12px; }
 .rm-figure strong { font-size: 18px; color: color-mix(in srgb, var(--rm-hue) 75%, #000); }
-.rm-figures--speed { grid-template-columns: minmax(max-content, 1.5fr) repeat(2, minmax(0, 1fr)); }
+.rm-figures--speed { grid-template-columns: minmax(max-content, 1.35fr) minmax(max-content, 1fr) minmax(max-content, .9fr); }
 /* Orange is heating up, blue is cooling, gray is steady. The arrow, the words and the lit step say it too. */
 .rm-heat { --rm-heat: var(--acct-muted); display: inline-flex; flex-direction: column; gap: 4px; }
 .rm-heat--hot { --rm-heat: var(--revnm-seller, #c2410c); }

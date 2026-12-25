@@ -164,7 +164,7 @@
 					.catch( function ( e ) { fail( e ); busy( form, false ); input.select(); } );
 			}
 			form = h( 'form', { onsubmit: function ( ev ) { ev.preventDefault(); submit(); } },
-				h( 'p', {}, 'We sent a 6-digit code to ', h( 'strong', {}, email ), '. It works for 10 minutes.' ),
+				h( 'p', {}, 'We sent a ', h( 'span', { class: 'dos-acct__whole' }, '6-digit code' ), ' to ', h( 'strong', {}, email ), '. It works for 10 minutes.' ),
 				h( 'label', { for: id }, 'Your code' ),
 				h( 'div', { class: 'dos-acct__row' }, input, h( 'button', { type: 'submit', class: 'dos-acct-btn' }, 'Sign in' ) ),
 				note,
@@ -207,7 +207,7 @@
 			var box = h( 'div', { class: 'dos-acct-form' } );
 			fill( root, h( 'div', { class: 'dos-acct__signin' },
 				h( 'h2', {}, 'Sign in or open a free account' ),
-				h( 'p', {}, 'Enter your email and we’ll send you a 6-digit code. There is no password.' ),
+				h( 'p', {}, 'Enter your email and we’ll send you a ', h( 'span', { class: 'dos-acct__whole' }, '6-digit code' ), '. There is no password.' ),
 				s.staff ? h( 'p', { class: 'dos-acct__fine' }, 'You are signed in to WordPress with a staff account, which has no dashboard. Use another email to see what members see. You will stay signed in to WordPress.' ) : null,
 				box
 			) );
